@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import FavoriteButton from "../components/FavoriteButton";
@@ -32,6 +33,7 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 function CompanyResult({ c }: { c: CompanyHit }) {
+  const tr = useTranslation();
   return (
     <li className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0">
       <Link to={`/company/${c.ticker}`} className="flex min-w-0 flex-1 items-baseline gap-2 hover:underline">
@@ -43,21 +45,22 @@ function CompanyResult({ c }: { c: CompanyHit }) {
           {c.industry}
         </Link>
       )}
-      <span className={`text-[11px] ${c.in_library ? "text-good" : "text-muted"}`}>{c.in_library ? "已入库" : "未入库"}</span>
+      <span className={`text-[11px] ${c.in_library ? "text-good" : "text-muted"}`}>{tr(c.in_library ? "已入库" : "未入库")}</span>
       <FavoriteButton kind="company" itemKey={c.ticker} initial={c.favorite} />
     </li>
   );
 }
 
 function IndustryResult({ i }: { i: IndustryRow }) {
+  const tr = useTranslation();
   return (
     <li className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0">
-      <span className="w-16 shrink-0 text-[11px] text-muted">行业</span>
+      <span className="w-16 shrink-0 text-[11px] text-muted">{tr("行业")}</span>
       <Link to={`/industry/${i.slug}`} className="flex-1 hover:underline">
         {i.name}
       </Link>
       <span className="text-xs text-muted">{i.sector}</span>
-      <span className="num text-xs text-muted">{i.member_count} 家</span>
+      <span className="num text-xs text-muted">{i.member_count} {tr("家")}</span>
       <FavoriteButton kind="industry" itemKey={i.name} initial={i.favorite} />
     </li>
   );
@@ -93,6 +96,7 @@ function mergeHits(q: string, companies: CompanyHit[], industries: IndustryRow[]
 }
 
 function FavoriteCard({ c, onRemoved }: { c: FavoriteCompany; onRemoved: () => void }) {
+  const tr = useTranslation();
   return (
     <article className="flex flex-col gap-2 rounded-xl border border-line bg-card p-4">
       <div className="flex items-start justify-between gap-2">
@@ -103,18 +107,18 @@ function FavoriteCard({ c, onRemoved }: { c: FavoriteCompany; onRemoved: () => v
         <FavoriteButton kind="company" itemKey={c.ticker} initial={true} onChange={(on) => !on && onRemoved()} />
       </div>
       {c.unavailable_reason ? (
-        <div className="text-xs text-muted">暂无数据：{c.unavailable_reason}</div>
+        <div className="text-xs text-muted">{tr("暂无数据：")}{tr(c.unavailable_reason)}</div>
       ) : c.unsupported ? (
-        <div className="text-xs text-bad">暂不支持的行业：{c.unsupported.label}</div>
+        <div className="text-xs text-bad">{tr("暂不支持的行业：")}{tr(c.unsupported.label)}</div>
       ) : (
         <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">
           {c.metrics.map((m) => (
             <div key={m.metric_id}>
-              <dt className="text-[11px] text-muted">{m.name_en}</dt>
+              <dt className="text-[11px] text-muted">{tr(m.name_en)}</dt>
               <dd className="flex items-center gap-1">
                 <span className="num text-sm font-semibold">{m.value ? formatValue(m.value.value, m.unit) : "—"}</span>
                 {m.status && (
-                  <span className={`rounded px-1 text-[10px] ${STATUS_CLASS[m.status]}`}>{m.status_label}</span>
+                  <span className={`rounded px-1 text-[10px] ${STATUS_CLASS[m.status]}`}>{tr(m.status_label)}</span>
                 )}
               </dd>
             </div>
@@ -125,7 +129,7 @@ function FavoriteCard({ c, onRemoved }: { c: FavoriteCompany; onRemoved: () => v
         <ul className="space-y-0.5 border-t border-line pt-2 text-xs">
           {c.red_flags.items.map((f) => (
             <li key={f.name} className={f.status === "alert" ? "text-bad" : "text-amber-700 dark:text-amber-400"}>
-              {f.status_label}：{f.name}
+              {tr(f.status_label)}{tr("：")}{tr(f.name)}
             </li>
           ))}
         </ul>
@@ -135,6 +139,7 @@ function FavoriteCard({ c, onRemoved }: { c: FavoriteCompany; onRemoved: () => v
 }
 
 function BrowseIndustries({ rows, reason }: { rows: IndustryRow[]; reason: string | null }) {
+  const tr = useTranslation();
   const bySector = useMemo(() => {
     const m = new Map<string, IndustryRow[]>();
     for (const r of rows) {
@@ -143,7 +148,7 @@ function BrowseIndustries({ rows, reason }: { rows: IndustryRow[]; reason: strin
     }
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [rows]);
-  if (reason) return <div className="text-sm text-muted">暂无数据：{reason}</div>;
+  if (reason) return <div className="text-sm text-muted">{tr("暂无数据：")}{tr(reason)}</div>;
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {bySector.map(([sector, list]) => (
@@ -166,6 +171,7 @@ function BrowseIndustries({ rows, reason }: { rows: IndustryRow[]; reason: strin
 }
 
 export default function HomePage() {
+  const tr = useTranslation();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const dq = useDebounced(q.trim(), 250);
@@ -204,12 +210,12 @@ export default function HomePage() {
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="公司名、股票代码或行业"
-          aria-label="搜索"
+          placeholder={tr("公司名、股票代码或行业")}
+          aria-label={tr("搜索")}
           className="w-full rounded-xl border border-line bg-card px-4 py-3 text-base outline-none focus:border-good"
           autoFocus
         />
-        <div className="flex gap-1.5" role="group" aria-label="筛选">
+        <div className="flex gap-1.5" role="group" aria-label={tr("筛选")}>
           {FILTERS.map((f) => (
             <button
               key={f.id}
@@ -220,19 +226,19 @@ export default function HomePage() {
                 filter === f.id ? "border-good bg-good-soft text-good" : "border-line bg-card text-muted hover:text-ink"
               }`}
             >
-              {f.label}
+              {tr(f.label)}
             </button>
           ))}
         </div>
-        {error && <div className="text-sm text-bad">{error}</div>}
+        {error && <div className="text-sm text-bad">{tr(error)}</div>}
       </section>
 
       {searching ? (
         <section className="space-y-4">
           {results === null || results.q !== dq ? (
-            <div className="text-sm text-muted">搜索中…</div>
+            <div className="text-sm text-muted">{tr("搜索中…")}</div>
           ) : results.companies.length + results.industries.length === 0 ? (
-            <div className="text-sm text-muted">没有匹配结果</div>
+            <div className="text-sm text-muted">{tr("没有匹配结果")}</div>
           ) : (
             <ul className="rounded-xl border border-line bg-card">
               {mergeHits(results.q, results.companies, results.industries).map((h) =>
@@ -249,11 +255,11 @@ export default function HomePage() {
       ) : (
         <>
           <section className="space-y-3">
-            <h2 className="text-base font-bold">我的收藏</h2>
+            <h2 className="text-base font-bold">{tr("我的收藏")}</h2>
             {!favs ? (
-              <div className="text-sm text-muted">加载中…</div>
+              <div className="text-sm text-muted">{tr("加载中…")}</div>
             ) : favs.companies.length + favs.industries.length === 0 ? (
-              <div className="text-sm text-muted">还没有收藏。搜索公司或行业后点“收藏”。</div>
+              <div className="text-sm text-muted">{tr("还没有收藏。搜索公司或行业后点“收藏”。")}</div>
             ) : (
               <>
                 {favs.companies.length > 0 && (
@@ -276,13 +282,13 @@ export default function HomePage() {
 
           {!showFavsOnly && filter !== "company" && (
             <section className="space-y-3">
-              <h2 className="text-base font-bold">浏览行业</h2>
+              <h2 className="text-base font-bold">{tr("浏览行业")}</h2>
               {!inds ? (
-                <div className="text-sm text-muted">加载中…</div>
+                <div className="text-sm text-muted">{tr("加载中…")}</div>
               ) : (
                 <BrowseIndustries rows={inds.industries} reason={inds.unavailable_reason} />
               )}
-              <p className="text-[11px] text-muted">行业分类：Damodaran（NYU Stern）；绿色代码为库里已有的公司。</p>
+              <p className="text-[11px] text-muted">{tr("行业分类：Damodaran（NYU Stern）；绿色代码为库里已有的公司。")}</p>
             </section>
           )}
         </>
@@ -290,8 +296,8 @@ export default function HomePage() {
 
       {health && !(health.database && health.configured.sec_user_agent) && (
         <section role="status" className="rounded-lg border border-bad bg-bad-soft p-3 text-sm text-bad">
-          {!health.database && "数据库不可用。"}
-          {!health.configured.sec_user_agent && "backend/.env 未设置 SEC_USER_AGENT，无法从 SEC 下载数据。"}
+          {tr(!health.database && "数据库不可用。")}
+          {tr(!health.configured.sec_user_agent && "backend/.env 未设置 SEC_USER_AGENT，无法从 SEC 下载数据。")}
         </section>
       )}
     </div>

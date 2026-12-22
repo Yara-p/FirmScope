@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/language";
 import { type ReactNode } from "react";
 import { InfoScopeProvider, useInfoOpen, useInfoScope } from "../InfoExpand";
 import type { SectionInfo } from "../../lib/valuation";
@@ -63,6 +64,7 @@ function SectionBody({
   toggle: ReactNode;
   children: ReactNode;
 }) {
+  const tr = useTranslation();
   const [open, setOpenToggle] = useInfoOpen();
   return (
     <section className="space-y-3" data-module={title}>
@@ -74,7 +76,7 @@ function SectionBody({
           </span>
           {title}
         </h2>
-        {info && <InfoButton open={open} onClick={setOpenToggle} title="板块说明" />}
+        {info && <InfoButton open={open} onClick={setOpenToggle} title={tr("板块说明")} />}
         <div className="ml-auto flex items-center gap-3">
           {actions}
           {toggle}
@@ -85,7 +87,7 @@ function SectionBody({
           {PARTS.map((p) =>
             info[p.key].length ? (
               <div key={p.key}>
-                <div className="mb-0.5 font-medium text-ink">{p.label}</div>
+                <div className="mb-0.5 font-medium text-ink">{tr(p.label)}</div>
                 <ul className="list-disc space-y-0.5 pl-4 leading-relaxed text-ink/80">
                   {info[p.key].map((x) => (
                     <li key={x}>{x}</li>

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/language";
 import type { ReactNode } from "react";
 import { formatChange, formatValue, upDown } from "../../lib/format";
 import type { FinancialSummary, GroupSummary, OverallSummary, SummaryPoint, SummaryValue } from "../../lib/research";
@@ -9,12 +10,13 @@ import { Expandable, ExpandScope } from "./Expand";
 const PH = /\{([a-z0-9_]+)(?::(yoy|FY\d{4}))?\}/g;
 
 function Num({ v }: { v: SummaryValue | undefined }) {
+  const tr = useTranslation();
   if (!v) return <span className="text-muted">—</span>;
   if (v.kind === "change") {
     const ud = upDown(v.change.value);
     return (
-      <span className={`num font-semibold ${ud.cls}`} title={`${v.name_en}：FY${v.fiscal_year} 较 FY${v.base_fiscal_year}（XBRL）`}>
-        {formatChange(v.change)}
+      <span className={`num font-semibold ${ud.cls}`} title={tr(`${v.name_en}：FY${v.fiscal_year} 较 FY${v.base_fiscal_year}（XBRL）`)}>
+        {tr(formatChange(v.change))}
       </span>
     );
   }
@@ -23,7 +25,7 @@ function Num({ v }: { v: SummaryValue | undefined }) {
       className="num font-semibold text-ink"
       title={`${v.name_en}：${v.fiscal_year ? `FY${v.fiscal_year}（XBRL）` : (v.label ?? "")}${v.unavailable_reason ?? ""}`}
     >
-      {formatValue(v.value, v.unit)}
+      {tr(formatValue(v.value, v.unit))}
     </span>
   );
 }
@@ -76,6 +78,7 @@ function PointList({ points, values, marker }: { points: SummaryPoint[]; values:
 
 /** 关键财务分组标题下的 AI 小结：结论一直显示，点开看理由（用户 2026-12-06：观点 + 理由，数据为辅） */
 export function GroupSummaryLine({ summary, values }: { summary: GroupSummary; values: Record<string, SummaryValue> }) {
+  const tr = useTranslation();
   const tone = summary.tone ? TONE[summary.tone] : null;
   return (
     <div className="mb-2 rounded-md bg-neutral-soft px-3 py-1.5">
@@ -93,7 +96,7 @@ export function GroupSummaryLine({ summary, values }: { summary: GroupSummary; v
         }
         head={() => (
           <span className="flex flex-wrap items-center gap-2">
-            <span className="rounded bg-card px-1.5 py-px text-[10px] text-muted">AI 小结</span>
+            <span className="rounded bg-card px-1.5 py-px text-[10px] text-muted">{tr("AI 小结")}</span>
             <span className="text-sm font-medium text-ink">
               <Filled text={summary.conclusion} values={values} />
             </span>
@@ -136,6 +139,7 @@ const SECTIONS: { key: "strengths" | "concerns" | "watch"; title: string; marker
 ];
 
 export function OverallSummaryModule({ summary }: { summary: OverallSummary }) {
+  const tr = useTranslation();
   const v = summary.values;
   return (
     <ExpandScope>
@@ -155,7 +159,7 @@ export function OverallSummaryModule({ summary }: { summary: OverallSummary }) {
           {summary.verdict_reason && (
             <p className="text-[13px] leading-6 text-muted">
               <Filled text={summary.verdict_reason} values={v} />
-              <span className="ml-1 text-[11px]">（不含估值）</span>
+              <span className="ml-1 text-[11px]">{tr("（不含估值）")}</span>
             </p>
           )}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

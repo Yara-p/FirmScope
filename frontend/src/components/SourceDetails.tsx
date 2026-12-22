@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language";
 import type { Inputs, SourceFiling } from "../lib/companyInfo";
 import { formatMoney } from "../lib/format";
 import { useMetricLabel } from "../lib/names";
@@ -56,13 +57,14 @@ function AccessionLinks({ accessions, sources }: { accessions: string[]; sources
 }
 
 function Node({ name, value, sources }: { name: string; value: unknown; sources: Record<string, SourceFiling> }) {
+  const tr = useTranslation();
   const metricLabel = useMetricLabel();
   const label = KEY_LABELS[name] ?? metricLabel(name) ?? name;
   if (value === null || value === undefined) return null;
   if (typeof value === "number") {
     return (
       <li>
-        <span className="text-muted">{label}：</span>
+        <span className="text-muted">{tr(label)}{tr("：")}</span>
         <span className="num">{fmtNumber(name, value)}</span>
       </li>
     );
@@ -70,7 +72,7 @@ function Node({ name, value, sources }: { name: string; value: unknown; sources:
   if (typeof value === "string" || typeof value === "boolean") {
     return (
       <li>
-        <span className="text-muted">{label}：</span>
+        <span className="text-muted">{tr(label)}{tr("：")}</span>
         {String(value)}
       </li>
     );
@@ -78,7 +80,7 @@ function Node({ name, value, sources }: { name: string; value: unknown; sources:
   if (Array.isArray(value)) {
     return (
       <li>
-        <span className="text-muted">{label}：</span>
+        <span className="text-muted">{tr(label)}{tr("：")}</span>
         {value.join("、")}
       </li>
     );
@@ -87,24 +89,24 @@ function Node({ name, value, sources }: { name: string; value: unknown; sources:
   const children = Object.entries(obj).filter(([k]) => !META_KEYS.has(k));
   return (
     <li>
-      <span className="font-medium">{label}</span>
-      {typeof obj.value === "number" && <span className="num">：{fmtNumber(name, obj.value)}</span>}
-      {typeof obj.period_end === "string" && <span className="text-muted">（期末 {obj.period_end}）</span>}
+      <span className="font-medium">{tr(label)}</span>
+      {typeof obj.value === "number" && <span className="num">{tr("：")}{fmtNumber(name, obj.value)}</span>}
+      {typeof obj.period_end === "string" && <span className="text-muted">{tr("（期末")} {obj.period_end}{tr("）")}</span>}
       {Array.isArray(obj.tags) && (
         <div className="break-all font-mono text-[11px] text-muted">{(obj.tags as string[]).join(" + ")}</div>
       )}
       {Array.isArray(obj.accessions) && (
         <div>
-          <span className="text-muted">申报：</span>
+          <span className="text-muted">{tr("申报：")}</span>
           <AccessionLinks accessions={obj.accessions as string[]} sources={sources} />
           {typeof obj.method === "string" && METHOD_LABELS[obj.method] ? (
-            <span className="text-muted">（{METHOD_LABELS[obj.method]}）</span>
+            <span className="text-muted">{tr("（")}{tr(METHOD_LABELS[obj.method])}{tr("）")}</span>
           ) : null}
         </div>
       )}
       {obj.restated === true && (
         <div className="text-bad">
-          已重述，历史值：{(obj.prior_values as number[] | undefined)?.map((v) => formatMoney(v)).join("、")}
+          {tr("已重述，历史值：")}{(obj.prior_values as number[] | undefined)?.map((v) => formatMoney(v)).join("、")}
         </div>
       )}
       {children.length > 0 && (
@@ -119,11 +121,12 @@ function Node({ name, value, sources }: { name: string; value: unknown; sources:
 }
 
 export default function SourceDetails({ inputs, sources }: { inputs: Inputs; sources: Record<string, SourceFiling> }) {
+  const tr = useTranslation();
   // 报表科目本身的 inputs 是扁平的（tags / accessions 在顶层），整体作为一个节点显示
   if ("tags" in inputs || "accessions" in inputs) {
     return (
       <ul className="space-y-1 text-xs">
-        <Node name="XBRL 取数" value={inputs} sources={sources} />
+        <Node name={tr("XBRL 取数")} value={inputs} sources={sources} />
       </ul>
     );
   }

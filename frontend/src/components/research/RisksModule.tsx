@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/language";
 import { useState } from "react";
 import type { RiskEntry, Risks } from "../../lib/research";
 import { Expandable, ExpandScope } from "./Expand";
@@ -56,6 +57,7 @@ function RiskRow({ r, priorFy, qLabel }: { r: RiskEntry; priorFy?: number; qLabe
 }
 
 export default function RisksModule({ risks }: { risks: Risks }) {
+  const tr = useTranslation();
   const [all, setAll] = useState(false);
   const a = risks.annual;
   const items = risks.merged ?? a.items;
@@ -77,8 +79,8 @@ export default function RisksModule({ risks }: { risks: Risks }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs text-muted">
               {a.filing.form} FY{a.filing.fiscal_year}
-              {a.prior_filing && `，变化对比 FY${a.prior_filing.fiscal_year}`}
-              {risks.quarterly && ` 及之后的 ${qLabel}`} · 重点 {important.length} 条
+              {tr(a.prior_filing && `，变化对比 FY${a.prior_filing.fiscal_year}`)}
+              {tr(risks.quarterly && ` 及之后的 ${qLabel}`)} {tr("· 重点")} {important.length} {tr("条")}
             </div>
             {toggle}
           </div>
@@ -96,7 +98,7 @@ export default function RisksModule({ risks }: { risks: Risks }) {
           </div>
           {items.length > important.length && (
             <button type="button" onClick={() => setAll((v) => !v)} className="text-xs text-good hover:underline">
-              {all ? "只看重点" : `显示其余 ${items.length - important.length} 条`}
+              {tr(all ? "只看重点" : `显示其余 ${items.length - important.length} 条`)}
             </button>
           )}
         </div>

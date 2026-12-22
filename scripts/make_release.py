@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "release"
 
-EXCLUDE_PREFIXES = (".claude/", "backend/tests/", "backend/scripts/", "frontend/", "docs/")
+EXCLUDE_PREFIXES = (".claude/", "backend/tests/", "backend/scripts/", "frontend/", "docs/", "deploy/")
 EXCLUDE_FILES = {"CLAUDE.md", ".gitattributes", "scripts/make-icons.ps1", "scripts/make_release.py",
                  "scripts/make-mac-dmg.sh"}
 DOCS_KEEP = {"docs/朋友安装说明.md", "docs/iPhone使用.md"}

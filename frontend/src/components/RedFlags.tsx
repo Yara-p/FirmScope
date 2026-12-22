@@ -1,3 +1,4 @@
+import { useTranslation, ruleText } from "../i18n/language";
 import { formatMoney } from "../lib/format";
 import { useInfoOpen } from "./InfoExpand";
 import { useState } from "react";
@@ -37,6 +38,7 @@ function FlagRow({
   reason?: FlagReasoning;
   values?: Record<string, SummaryValue>;
 }) {
+  const tr = useTranslation();
   const [open, toggleOpen] = useInfoOpen();
   const metricLabel = useMetricLabel();
   return (
@@ -44,12 +46,12 @@ function FlagRow({
       <div className="flex flex-wrap items-start gap-3">
         <span className={`inline-flex w-20 shrink-0 items-center justify-center gap-1 rounded px-2 py-0.5 text-xs font-medium ${BADGE[flag.status]}`}>
           <span aria-hidden>{ICON[flag.status]}</span>
-          {flag.status_label}
+          {tr(flag.status_label)}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-1">
-            <span className="text-sm font-medium">{flag.name}</span>
-            <InfoButton open={open} onClick={toggleOpen} title="规则、依据与出处" />
+            <span className="text-sm font-medium">{tr(flag.name)}</span>
+            <InfoButton open={open} onClick={toggleOpen} title={tr("规则、依据与出处")} />
           </div>
           {reason ? (
             <>
@@ -58,18 +60,18 @@ function FlagRow({
               </p>
               {reason.impact && (
                 <p className="text-sm leading-6">
-                  <span className="mr-1 font-medium text-bad">影响</span>
+                  <span className="mr-1 font-medium text-bad">{tr("影响")}</span>
                   <Filled text={reason.impact} values={values ?? {}} />
                 </p>
               )}
             </>
           ) : (
-            <div className="text-sm">{flag.summary}</div>
+            <div className="text-sm">{tr(flag.summary)}</div>
           )}
           {open && (
             <div className="mt-1 space-y-0.5 text-xs text-muted">
-              {reason && <div>结果：{flag.summary}</div>}
-              {flag.rule && <div>规则：{flag.rule}</div>}
+              {reason && <div>{tr("结果：")}{tr(flag.summary)}</div>}
+              {flag.rule && <div>{tr("规则：")}{ruleText(flag.id, flag.rule)}</div>}
             </div>
           )}
           {open && flag.citations.length > 0 && (
@@ -82,9 +84,9 @@ function FlagRow({
               {flag.evidence.map((e) => (
                 <li key={`${e.metric_id}-${e.fiscal_year}`} className="text-xs">
                   <div>
-                    <span className="font-medium">{metricLabel(e.metric_id) ?? e.metric_id}</span> FY{e.fiscal_year}：
+                    <span className="font-medium">{tr(metricLabel(e.metric_id) ?? e.metric_id)}</span> FY{e.fiscal_year}{tr("：")}
                     {e.value === null ? (
-                      <span className="text-muted">暂无（{e.unavailable_reason}）</span>
+                      <span className="text-muted">{tr("暂无（")}{tr(e.unavailable_reason)}{tr("）")}</span>
                     ) : (
                       <span className="num">{fmtEvidence(e.metric_id, e.value)}</span>
                     )}
@@ -117,6 +119,7 @@ export default function RedFlags({
   reasoning?: Record<string, FlagReasoning>;
   values?: Record<string, SummaryValue>;
 }) {
+  const tr = useTranslation();
   const [showAll, setShowAll] = useState(false);
   const problems = flags.filter((f) => f.status === "alert" || f.status === "watch");
   const rest = flags.length - problems.length;
@@ -131,16 +134,16 @@ export default function RedFlags({
         </ul>
       ) : (
         <div className="py-3 text-sm">
-          <span className="text-good">✓</span> 未发现红旗
+          <span className="text-good">✓</span> {tr("未发现红旗")}
         </div>
       )}
       {rest > 0 && (
         <div className="border-t border-line py-2 text-xs text-muted">
-          {showAll ? "" : `另有 ${rest} 项检查正常或不适用。`}
+          {tr(showAll ? "" : `另有 ${rest} 项检查正常或不适用。`)}
           <button type="button" onClick={() => setShowAll((v) => !v)} className="ml-1 text-good hover:underline">
-            {showAll ? "只看问题项" : "查看全部"}
+            {tr(showAll ? "只看问题项" : "查看全部")}
           </button>
-          {flags[0]?.as_of_fiscal_year && <span className="ml-2">评估期 FY{flags[0].as_of_fiscal_year}</span>}
+          {flags[0]?.as_of_fiscal_year && <span className="ml-2">{tr("评估期 FY")}{flags[0].as_of_fiscal_year}</span>}
         </div>
       )}
     </div>

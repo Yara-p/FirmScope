@@ -49,8 +49,14 @@ _active_lock = threading.Lock()
 
 
 @lru_cache
-def framework_text() -> str:
-    lines = [FRAMEWORK_PATH.read_text(encoding="utf-8").strip(), "", "## 本 App 的指标口径（界面上的数字按这些公式计算）", ""]
+def framework_text(language: str = "en") -> str:
+    instruction = {
+        "en": "Answer in English, including all financial terms and statement labels.",
+        "zh": "用简体中文回答，财务指标和报表科目用中文名，保留股票代码和原文引用。",
+        "mix": "中文回答，财务指标和报表科目用英文名（Revenue、Gross Margin、ROE、Free Cash Flow……）。",
+    }[language]
+    framework = FRAMEWORK_PATH.read_text(encoding="utf-8").strip().replace("{{response_language}}", instruction)
+    lines = [framework, "", "## 本 App 的指标口径（界面上的数字按这些公式计算）", ""]
     for d in load_metric_defs().values():
         note = f"；{d['note']}" if d.get("note") else ""
         lines.append(f"- {d['name_en']}：{d['formula']}{note}")
@@ -195,7 +201,7 @@ def _event(kind: str, **data: Any) -> dict[str, Any]:
 
 
 def stream_reply(session: Session, chat: ChatSession, content: str, quotes: list[dict[str, Any]] | None,
-                 provider_override: Any = None, summary_provider: Any = None) -> Iterator[dict[str, Any]]:
+                 provider_override: Any = None, summary_provider: Any = None, *, language: str = "en") -> Iterator[dict[str, Any]]:
     """保存 user 消息 → 流式调用 → 保存 assistant 消息和用量。产出事件：user / delta / done / error。"""
     company = session.get(Company, chat.company_id) if chat.company_id else None
     now = datetime.now(UTC)
@@ -233,7 +239,7 @@ def stream_reply(session: Session, chat: ChatSession, content: str, quotes: list
                                    .order_by(ChatMessageRow.id)).scalars())
     send, summary = compact_history(session, chat, history, company, provider_override=summary_provider)
     request = LLMRequest(task=TASK, messages=[ChatMessage("user", build_prompt(send, summary))],
-                         stable_system=framework_text(), system=system_prompt(company))
+                         stable_system=framework_text(language), system=system_prompt(company))
     control = ChatControl()
     marker = inflight_path()
     t0 = time.monotonic()

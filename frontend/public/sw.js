@@ -1,6 +1,6 @@
 // FirmScope service worker（需要 HTTPS，例如 tailscale serve；http 下浏览器不会注册）
 // 不缓存数据：数据始终来自本机后端。只预存一个离线页：打开 App 时连不上电脑，就显示它，而不是浏览器的错误页。
-const CACHE = "firmscope-offline-v1";
+const CACHE = "firmscope-offline-v2";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (e) => {
@@ -11,7 +11,7 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("firmscope-offline-") && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

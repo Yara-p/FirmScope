@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/language";
 import { useEffect, useState } from "react";
 import { useInfoSet } from "../InfoExpand";
 import { InfoButton } from "./Section";
@@ -39,6 +40,7 @@ function Editor({
   onDone: () => void;
   onCancel: () => void;
 }) {
+  const tr = useTranslation();
   const [name, setName] = useState(initial.name);
   const [question, setQuestion] = useState(initial.question);
   const [crit, setCrit] = useState<Criterion[]>(initial.criteria.map((c) => ({ ...c })));
@@ -56,8 +58,8 @@ function Editor({
 
   return (
     <div className="space-y-2 rounded-xl border border-good bg-card p-3 text-sm">
-      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="策略名" className="w-full rounded border border-line px-2 py-1" />
-      <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="核心问题" className="w-full rounded border border-line px-2 py-1 text-xs" />
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("策略名")} className="w-full rounded border border-line px-2 py-1" />
+      <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={tr("核心问题")} className="w-full rounded border border-line px-2 py-1 text-xs" />
       {crit.map((c, i) => {
         const p = usesPct(c, opts);
         return (
@@ -65,7 +67,7 @@ function Editor({
             <select value={c.metric} onChange={(e) => set(i, { metric: e.target.value })} className="max-w-[11rem] rounded border border-line px-1 py-0.5">
               {opts.map((o) => (
                 <option key={o.metric_id} value={o.metric_id}>
-                  {o.name_en}
+                  {tr(o.name_en)}
                 </option>
               ))}
             </select>
@@ -82,7 +84,7 @@ function Editor({
               ))}
             </select>
             {c.compare === "industry" ? (
-              <span className="text-muted">行业值</span>
+              <span className="text-muted">{tr("行业值")}</span>
             ) : (
               <span className="flex items-center gap-0.5">
                 <input
@@ -95,7 +97,7 @@ function Editor({
                 {p && <span className="text-muted">%</span>}
               </span>
             )}
-            <button type="button" onClick={() => setCrit(crit.filter((_, j) => j !== i))} className="text-muted hover:text-down" title="删除规则">
+            <button type="button" onClick={() => setCrit(crit.filter((_, j) => j !== i))} className="text-muted hover:text-down" title={tr("删除规则")}>
               ✕
             </button>
           </div>
@@ -106,19 +108,19 @@ function Editor({
         onClick={() => setCrit([...crit, { metric: opts[0]?.metric_id ?? "roic", op: ">=", compare: "value", threshold: 0, note: "" }])}
         className="text-xs text-good hover:underline"
       >
-        + 规则
+        {tr("+ 规则")}
       </button>
       {err && <div className="text-xs text-down">{err}</div>}
       <div className="flex gap-2 pt-1 text-xs">
         <button type="button" onClick={save} className="rounded bg-good px-3 py-1 text-white">
-          保存
+          {tr("保存")}
         </button>
         <button type="button" onClick={onCancel} className="rounded border border-line px-3 py-1">
-          取消
+          {tr("取消")}
         </button>
         {initial.key && initial.customized && (
           <button type="button" onClick={remove} className="ml-auto rounded px-2 py-1 text-muted hover:text-down">
-            {initial.builtin ? "恢复默认" : "删除策略"}
+            {tr(initial.builtin ? "恢复默认" : "删除策略")}
           </button>
         )}
       </div>
@@ -127,6 +129,7 @@ function Editor({
 }
 
 export default function Strategies({ items, onChanged }: { items: StrategyRes[]; onChanged: () => void }) {
+  const tr = useTranslation();
   const [meta, setMeta] = useState<{ metrics: MetricOption[]; ops: string[] } | null>(null);
   const [editing, setEditing] = useState<string | null>(null); // key 或 "__new"
   const info = useInfoSet();
@@ -153,9 +156,9 @@ export default function Strategies({ items, onChanged }: { items: StrategyRes[];
                   <div className="font-medium">
                     {s.name}
                     {(s.description || s.theory) && (
-                      <InfoButton open={info.isOpen(s.key)} onClick={() => info.toggle(s.key)} title="策略释义与理论" />
+                      <InfoButton open={info.isOpen(s.key)} onClick={() => info.toggle(s.key)} title={tr("策略释义与理论")} />
                     )}
-                    {s.customized && <span className="ml-1 text-[10px] text-muted">{s.builtin ? "已修改" : "自定义"}</span>}
+                    {s.customized && <span className="ml-1 text-[10px] text-muted">{tr(s.builtin ? "已修改" : "自定义")}</span>}
                   </div>
                   <div className="text-xs text-muted">
                     {s.name_zh && <span className="mr-1">{s.name_zh} ·</span>}
@@ -168,19 +171,19 @@ export default function Strategies({ items, onChanged }: { items: StrategyRes[];
                 <div className="space-y-1 rounded-lg bg-good-soft/30 p-2 text-xs leading-relaxed">
                   {s.description && (
                     <div>
-                      <span className="text-muted">释义：</span>
+                      <span className="text-muted">{tr("释义：")}</span>
                       {s.description}
                     </div>
                   )}
                   {s.theory && (
                     <div>
-                      <span className="text-muted">理论：</span>
+                      <span className="text-muted">{tr("理论：")}</span>
                       {s.theory}
                     </div>
                   )}
                   {s.caveat && (
                     <div>
-                      <span className="text-muted">局限：</span>
+                      <span className="text-muted">{tr("局限：")}</span>
                       {s.caveat}
                     </div>
                   )}
@@ -192,7 +195,7 @@ export default function Strategies({ items, onChanged }: { items: StrategyRes[];
                   <li key={i} className="flex gap-1.5" title={r.note || undefined}>
                     <span className={`w-3 shrink-0 font-bold ${MARK_CLS[r.status]}`}>{r.mark}</span>
                     <span>
-                      <span className={r.status === "na" ? "text-muted" : ""}>{r.text ?? `${r.name_en}：暂无（${r.unavailable_reason}）`}</span>
+                      <span className={r.status === "na" ? "text-muted" : ""}>{tr(r.text ?? `${r.name_en}：暂无（${r.unavailable_reason}）`)}</span>
                       {r.explain && <span className="mt-0.5 block leading-relaxed text-ink/70">{r.explain}</span>}
                     </span>
                   </li>
@@ -200,7 +203,7 @@ export default function Strategies({ items, onChanged }: { items: StrategyRes[];
               </ul>
               <div className="flex items-center justify-end gap-2 text-[11px] text-muted">
                 <button type="button" onClick={() => setEditing(s.key)} className="shrink-0 hover:text-good">
-                  编辑
+                  {tr("编辑")}
                 </button>
               </div>
             </div>
@@ -218,7 +221,7 @@ export default function Strategies({ items, onChanged }: { items: StrategyRes[];
       </div>
       {editing !== "__new" && (
         <button type="button" onClick={() => setEditing("__new")} className="text-xs text-good hover:underline">
-          + 新增策略
+          {tr("+ 新增策略")}
         </button>
       )}
     </div>

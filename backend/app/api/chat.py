@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
@@ -36,6 +36,7 @@ class SessionPatch(BaseModel):
 
 
 class NewMessage(BaseModel):
+    language: Literal["en", "zh", "mix"] = "en"
     content: str = Field(default="", max_length=50000)
     quotes: list[Quote] = Field(default_factory=list, max_length=20)
     confirm_over_limit: bool = False
@@ -155,7 +156,7 @@ def send_message(chat_id: int, body: NewMessage, session: Session = Depends(get_
         with factory() as s:
             chat = s.get(ChatSession, chat_id)
             assert chat is not None
-            for ev in chat_service.stream_reply(s, chat, body.content, quotes):
+            for ev in chat_service.stream_reply(s, chat, body.content, quotes, language=body.language):
                 yield f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"
 
     return StreamingResponse(events(), media_type="text/event-stream",

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/language";
 import { Fragment, useState } from "react";
 import { useInfoSet } from "../InfoExpand";
 import { Link } from "react-router-dom";
@@ -8,6 +9,7 @@ import Module from "../Module";
 // 行业页 / 公司页“行业”tab（SPEC 8.4）。highlight 为空时是独立行业页，不高亮任何公司。
 
 function Overview({ d }: { d: IndustryPageData }) {
+  const tr = useTranslation();
   const groups = (["damodaran", "qfr"] as const).map((s) => ({
     source: s,
     items: d.overview.filter((o) => o.source === s),
@@ -22,17 +24,17 @@ function Overview({ d }: { d: IndustryPageData }) {
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 text-xs text-muted">
             <span>
               <span className="font-medium text-ink">{g.source === "damodaran" ? "Damodaran" : "Census QFR"}</span>
-              {g.ds && ` · ${g.ds.period}${g.ds.stale ? "（可能已过期）" : ""}`}
+              {tr(g.ds && ` · ${g.ds.period}${g.ds.stale ? "（可能已过期）" : ""}`)}
             </span>
             <span>{g.industry ?? "—"}</span>
           </div>
           {g.items.length === 0 ? (
-            <div className="text-sm text-muted">暂无数据{g.reason ? `：${g.reason}` : ""}</div>
+            <div className="text-sm text-muted">{tr("暂无数据")}{g.reason ? `：${g.reason}` : ""}</div>
           ) : (
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
               {g.items.map((o) => (
-                <div key={o.key} title={o.label}>
-                  <dt className="text-[11px] text-muted">{o.name_en}</dt>
+                <div key={o.key} title={tr(o.label)}>
+                  <dt className="text-[11px] text-muted">{tr(o.name_en)}</dt>
                   <dd className="num text-sm font-semibold">
                     {o.value === null ? "—" : formatStat(o.value, o.unit)}
                   </dd>
@@ -47,22 +49,24 @@ function Overview({ d }: { d: IndustryPageData }) {
 }
 
 function RefCell({ row, source }: { row: CompareRow; source: "damodaran" | "qfr" }) {
+  const tr = useTranslation();
   const r = row.refs.find((x) => x.source === source);
   if (!r) return <td className="px-3 py-2 text-right text-muted">—</td>;
   return (
     <td className="num px-3 py-2 text-right text-muted" title={r.value === null ? r.unavailable_reason ?? "" : r.note}>
-      {formatValue(r.value, row.unit)}
+      {tr(formatValue(r.value, row.unit))}
     </td>
   );
 }
 
 /** 与行业的差：箭头 = 高于 / 低于行业，颜色 = 优势（绿）/ 劣势（红）/ 接近（灰） */
 function Diff({ c }: { c: CompareCell }) {
+  const tr = useTranslation();
   if (c.basis === "threshold" && c.status) {
     const cls = c.status === "good" ? "text-up" : c.status === "bad" ? "text-down" : "text-muted";
     return (
       <span className={`ml-1.5 text-[11px] ${cls}`} title={c.rule ?? undefined}>
-        {c.status_label}
+        {tr(c.status_label)}
       </span>
     );
   }
@@ -87,6 +91,7 @@ function Diff({ c }: { c: CompareCell }) {
 }
 
 function Comparison({ d }: { d: IndustryPageData }) {
+  const tr = useTranslation();
   const { companies, rows } = d.comparison;
   const hl = d.highlight;
   const info = useInfoSet();
@@ -118,7 +123,7 @@ function Comparison({ d }: { d: IndustryPageData }) {
               {row.group && row.group !== rows[i - 1]?.group && (
                 <tr className="border-b border-line bg-page/60">
                   <td colSpan={cols} className="px-3 py-1 text-[11px] font-medium tracking-wide text-muted">
-                    {row.group}
+                    {tr(row.group)}
                   </td>
                 </tr>
               )}
@@ -126,14 +131,14 @@ function Comparison({ d }: { d: IndustryPageData }) {
                 <td className="sticky left-0 z-10 bg-card px-3 py-2 max-sm:w-32 max-sm:min-w-32 max-sm:px-2">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="font-medium">{row.name_en}</div>
+                      <div className="font-medium">{tr(row.name_en)}</div>
                       <div className="text-[11px] text-muted">{DIRECTION_LABEL[row.direction]}</div>
                     </div>
                     <button
                       type="button"
                       onClick={() => info.toggle(row.metric_id)}
                       aria-expanded={info.isOpen(row.metric_id)}
-                      title="指标说明"
+                      title={tr("指标说明")}
                       className="rounded px-1 text-xs text-muted hover:text-good"
                     >
                       ⓘ
@@ -144,7 +149,7 @@ function Comparison({ d }: { d: IndustryPageData }) {
                   <td
                     key={c.ticker}
                     className={`num whitespace-nowrap px-3 py-2 text-right ${c.ticker === hl ? "bg-good-soft/40 font-semibold" : ""}`}
-                    title={c.value ? c.value.label : "暂无数据"}
+                    title={tr(c.value ? c.value.label : "暂无数据")}
                   >
                     {c.value ? formatValue(c.value.value, row.unit) : "—"}
                     {c.value && <Diff c={c} />}
@@ -158,18 +163,18 @@ function Comparison({ d }: { d: IndustryPageData }) {
                   <td colSpan={cols} className="space-y-1.5 px-3 py-2 text-xs">
                     {row.meaning && <p className="leading-relaxed">{row.meaning}</p>}
                     <div>
-                      <span className="text-muted">公式：</span>
-                      <span className="num">{row.formula}</span>
+                      <span className="text-muted">{tr("公式：")}</span>
+                      <span className="num">{tr(row.formula)}</span>
                     </div>
                     {row.caution && (
                       <div>
-                        <span className="text-muted">注意：</span>
+                        <span className="text-muted">{tr("注意：")}</span>
                         {row.caution}
                       </div>
                     )}
                     {row.refs.map((r) => (
                       <div key={r.source} className="text-muted">
-                        {r.source_label}：{r.note}
+                        {tr(r.source_label)}{tr("：")}{r.note}
                       </div>
                     ))}
                   </td>
@@ -184,6 +189,7 @@ function Comparison({ d }: { d: IndustryPageData }) {
 }
 
 function Members({ d }: { d: IndustryPageData }) {
+  const tr = useTranslation();
   const [open, setOpen] = useState(false);
   const shown = open ? d.members : d.members.slice(0, 24);
   return (
@@ -195,13 +201,13 @@ function Members({ d }: { d: IndustryPageData }) {
               {m.ticker}
             </Link>
             <span className={m.in_library ? "text-ink" : "text-muted"}>{m.name.replace(/\s*\([^)]*\)\s*$/, "")}</span>
-            {m.in_library && <span className="ml-1 text-[10px] text-good">已入库</span>}
+            {m.in_library && <span className="ml-1 text-[10px] text-good">{tr("已入库")}</span>}
           </li>
         ))}
       </ul>
       {d.members.length > 24 && (
         <button type="button" onClick={() => setOpen((v) => !v)} className="mt-2 text-xs text-good hover:underline">
-          {open ? "收起" : `全部 ${d.members.length} 家`}
+          {tr(open ? "收起" : `全部 ${d.members.length} 家`)}
         </button>
       )}
     </div>
@@ -223,48 +229,49 @@ function priceNote(d: IndustryPageData): string {
 }
 
 export default function IndustryView({ d }: { d: IndustryPageData }) {
+  const tr = useTranslation();
   let n = 0;
   return (
     <div className="space-y-8">
       {d.unsupported && (
         <div role="status" className="rounded-lg border border-bad bg-bad-soft p-3 text-sm text-bad">
-          暂不支持的行业：{d.unsupported.label}。通用指标不适用，不做横向对比。
+          {tr("暂不支持的行业：")}{tr(d.unsupported.label)}{tr("。通用指标不适用，不做横向对比。")}
         </div>
       )}
 
-      <Module index={++n} title="行业概况">
+      <Module index={++n} title={tr("行业概况")}>
         <Overview d={d} />
       </Module>
 
       {d.comparison.rows.length > 0 && (
         <Module
           index={++n}
-          title={d.highlight ? "财务横向对比" : "行业财务指标"}
+          title={tr(d.highlight ? "财务横向对比" : "行业财务指标")}
           source={
-            d.highlight
+            tr(d.highlight
               ? `公司：SEC XBRL（最新 TTM 或财年）${priceNote(d)}；行业：Damodaran、Census QFR 汇总值`
-              : "Damodaran、Census QFR 行业汇总值"
+              : "Damodaran、Census QFR 行业汇总值")
           }
         >
           <Comparison d={d} />
           <p className="text-[11px] text-muted">
-            {d.highlight
+            {tr(d.highlight
               ? "公司值旁为与行业的差（优先 Damodaran，没有时用 QFR）：绿 ▲ 高于行业，红 ▼ 低于行业；高低好坏看指标下方的“越高越好 / 越低越好”。pp = 百分点；N× = 行业值的 N 倍。公司列只含库里已有的公司。"
-              : "行业汇总值；不同来源口径不同，点 ⓘ 看各自的计算方法。"}
+              : "行业汇总值；不同来源口径不同，点 ⓘ 看各自的计算方法。")}
           </p>
         </Module>
       )}
 
-      <Module index={++n} title={`行业成员（美国，${d.industry.member_count} 家）`} source="Damodaran indname.xlsx">
+      <Module index={++n} title={tr(`行业成员（美国，${d.industry.member_count} 家）`)} source="Damodaran indname.xlsx">
         <Members d={d} />
       </Module>
 
       <section className="rounded-lg border border-dashed border-line p-3 text-xs text-muted">
-        <div className="mb-1 font-medium text-ink">暂无数据</div>
+        <div className="mb-1 font-medium text-ink">{tr("暂无数据")}</div>
         <ul className="space-y-0.5">
           {(Object.keys(d.not_available) as (keyof IndustryPageData["not_available"])[]).map((k) => (
             <li key={k}>
-              {NA_TITLES[k]}：{d.not_available[k]}
+              {NA_TITLES[k]}{tr("：")}{d.not_available[k]}
             </li>
           ))}
         </ul>

@@ -1,8 +1,10 @@
+import { useTranslation } from "../i18n/language";
 import { useEffect, useRef, useState } from "react";
 import { Link, Outlet } from "react-router-dom";
 import Logo from "./Logo";
 import ShareMenu from "./ShareMenu";
 import ThemeToggle from "./ThemeToggle";
+import LanguageSwitch from "./LanguageSwitch";
 import UsageRing from "./UsageRing";
 import { TopbarContext } from "./Topbar";
 import { ChatProvider } from "./chat/ChatProvider";
@@ -69,6 +71,7 @@ function useCardTilt() {
 }
 
 export default function Layout() {
+  const tr = useTranslation();
   const header = useTopbarHeight();
   const [chip, setChip] = useState<HTMLElement | null>(null);
   const [tabs, setTabs] = useState<HTMLElement | null>(null);
@@ -82,7 +85,7 @@ export default function Layout() {
       <header ref={header} className="fs-topbar sticky top-0 z-40 border-b border-line">
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-3 px-4">
           <div className="flex h-12 min-w-0 flex-1 basis-0 items-center gap-3 md:h-14 md:flex-none md:basis-auto">
-            <Link to="/" aria-label="FirmScope 首页" className="transition-opacity hover:opacity-85">
+            <Link to="/" aria-label={tr("FirmScope 首页")} className="shrink-0 transition-opacity hover:opacity-85 max-[350px]:[&_svg+span]:hidden">
               <Logo />
             </Link>
             <div ref={setChip} className="flex min-w-0 items-center gap-3 empty:hidden" />
@@ -91,10 +94,11 @@ export default function Layout() {
             ref={setTabs}
             className="order-last -mx-4 min-w-0 basis-[calc(100%+2rem)] px-4 pb-2 empty:hidden md:order-none md:mx-0 md:flex-1 md:basis-0 md:px-0 md:pb-0"
           />
-          <div className="ml-auto flex h-12 items-center gap-2 md:h-14">
+          <div className="ml-auto flex h-12 items-center gap-0.5 sm:gap-2 md:h-14">
             <ThemeToggle />
             <UsageRing />
             <ShareMenu />
+            <LanguageSwitch />
           </div>
         </div>
       </header>

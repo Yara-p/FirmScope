@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/language";
 import type { Cited, Profile } from "../../lib/research";
 import { Expandable, ExpandScope } from "./Expand";
 
@@ -46,6 +47,7 @@ function NumberedList({ label, items }: { label: string; items: Cited[] }) {
 const texts = (xs: Cited[] | undefined) => (xs ?? []).map((x) => x.text).filter(Boolean);
 
 export default function ProfileModule({ profile }: { profile: Profile }) {
+  const tr = useTranslation();
   const lists = LISTS.map(({ key, label }) => ({
     label,
     items: ((profile[key] as Cited[]) ?? []).filter((x) => x.text),
@@ -65,14 +67,14 @@ export default function ProfileModule({ profile }: { profile: Profile }) {
       </div>
 
       <div className="space-y-1.5">
-        <Chips label="产品" items={texts(profile.products)} />
-        <Chips label="服务" items={texts(profile.services)} />
+        <Chips label={tr("产品")} items={texts(profile.products)} />
+        <Chips label={tr("服务")} items={texts(profile.services)} />
       </div>
 
       {lists.length > 0 && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {lists.map((l) => (
-            <NumberedList key={l.label} label={l.label} items={l.items} />
+            <NumberedList key={l.label} label={tr(l.label)} items={l.items} />
           ))}
         </div>
       )}

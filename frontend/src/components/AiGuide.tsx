@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language";
 import { useEffect, useRef, useState } from "react";
 import { startLogin } from "../lib/usage";
 import { isLocalPage, useAi } from "../lib/ai";
@@ -8,6 +9,7 @@ import { isLocalPage, useAi } from "../lib/ai";
 const INSTALL_DOC = "https://code.claude.com/docs/en/setup";
 
 function Cmd({ children }: { children: string }) {
+  const tr = useTranslation();
   const [copied, setCopied] = useState(false);
   return (
     <div className="mt-1 flex items-center gap-2 rounded border border-line bg-page px-2 py-1 font-mono text-xs">
@@ -22,13 +24,14 @@ function Cmd({ children }: { children: string }) {
           })
         }
       >
-        {copied ? "已复制" : "复制"}
+        {tr(copied ? "已复制" : "复制")}
       </button>
     </div>
   );
 }
 
 function Guide() {
+  const tr = useTranslation();
   const { status, checking, recheck, closeGuide } = useAi();
   const [msg, setMsg] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -64,71 +67,70 @@ function Guide() {
         ref={ref}
         tabIndex={-1}
         role="dialog"
-        aria-label="开启 AI 功能"
+        aria-label={tr("开启 AI 功能")}
         onClick={(e) => e.stopPropagation()}
         className="max-h-[calc(100dvh-2rem)] w-[min(520px,100%)] space-y-3 overflow-y-auto rounded-lg border border-line bg-card p-4 text-sm shadow-lg outline-none"
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-bold">开启 AI 功能</h2>
+          <h2 className="font-bold">{tr("开启 AI 功能")}</h2>
           <button type="button" onClick={closeGuide} className="text-xs text-muted hover:text-ink">
-            关闭
+            {tr("关闭")}
           </button>
         </div>
 
         <div className={`rounded border p-2 text-xs ${ready ? "border-line" : "border-bad bg-bad-soft text-bad"}`}>
-          {!status
+          {tr(!status
             ? "正在读取状态…"
             : ready
               ? status.mode === "api_key"
                 ? "已开启：使用你在 backend/.env 填的 Anthropic API key，按用量计费"
                 : "已开启：使用你的 Claude 订阅"
-              : `未开启：${status.reason_text ?? "Claude 未就绪"}`}
+              : `未开启：${status.reason_text ?? "Claude 未就绪"}`)}
         </div>
 
         <p className="text-xs text-muted">
-          解读、总结、聊天需要 Claude。用你自己的 Claude 订阅（Pro / Max），在运行 FirmScope 的电脑上登录一次。
-          SEC 数据、指标、红旗不需要登录。
+          {tr("解读、总结、聊天需要 Claude。用你自己的 Claude 订阅（Pro / Max），在运行 FirmScope 的电脑上登录一次。 SEC 数据、指标、红旗不需要登录。")}
         </p>
 
         <ol className="space-y-3">
           <li>
-            <div className="font-medium">1. 安装 Claude Code</div>
+            <div className="font-medium">{tr("1. 安装 Claude Code")}</div>
             <div className="text-xs text-muted">
-              {!local && "在运行 FirmScope 的电脑上，"}
-              {mac ? "打开“终端”，运行：" : "打开 PowerShell，运行："}
+              {tr(!local && "在运行 FirmScope 的电脑上，")}
+              {tr(mac ? "打开“终端”，运行：" : "打开 PowerShell，运行：")}
             </div>
             <Cmd>{mac ? "curl -fsSL https://claude.ai/install.sh | bash" : "irm https://claude.ai/install.ps1 | iex"}</Cmd>
             <div className="mt-1 text-xs text-muted">
-              {status?.cli_found ? "已检测到 Claude Code ✓" : "未检测到"} ·{" "}
+              {tr(status?.cli_found ? "已检测到 Claude Code ✓" : "未检测到")} ·{" "}
               <a href={INSTALL_DOC} target="_blank" rel="noreferrer" className="text-good hover:underline">
-                官方安装说明
+                {tr("官方安装说明")}
               </a>
             </div>
           </li>
           <li>
-            <div className="font-medium">2. 登录你的 Claude 账号</div>
-            <div className="text-xs text-muted">在终端运行下面的命令，按提示在浏览器里登录：</div>
+            <div className="font-medium">{tr("2. 登录你的 Claude 账号")}</div>
+            <div className="text-xs text-muted">{tr("在终端运行下面的命令，按提示在浏览器里登录：")}</div>
             <Cmd>claude</Cmd>
             {local && status?.cli_found && !status.subscription && (
               <button type="button" onClick={login} className="mt-2 rounded bg-good px-2 py-1 text-xs text-white">
-                打开登录窗口
+                {tr("打开登录窗口")}
               </button>
             )}
             {status?.logged_in && !status.subscription && (
               <div className="mt-1 text-xs text-bad">
-                当前登录方式是 {status.auth_method ?? "未知"}，不是 Claude 订阅：在终端运行 claude，输入 /login 换成订阅账号。
+                {tr("当前登录方式是")} {tr(status.auth_method ?? "未知")}{tr("，不是 Claude 订阅：在终端运行 claude，输入 /login 换成订阅账号。")}
               </div>
             )}
           </li>
           <li>
-            <div className="font-medium">3. 回到这里</div>
+            <div className="font-medium">{tr("3. 回到这里")}</div>
             <button
               type="button"
               disabled={checking}
               onClick={check}
               className="mt-1 rounded border border-good px-2 py-1 text-xs text-good disabled:opacity-50"
             >
-              {checking ? "检测中…" : "重新检测"}
+              {tr(checking ? "检测中…" : "重新检测")}
             </button>
           </li>
         </ol>
@@ -136,17 +138,16 @@ function Guide() {
         {msg && <div className="text-xs">{msg}</div>}
 
         <details className="text-xs text-muted">
-          <summary className="cursor-pointer">没有 Claude 订阅？</summary>
+          <summary className="cursor-pointer">{tr("没有 Claude 订阅？")}</summary>
           <div className="mt-1 space-y-1">
             <div>
-              在 FirmScope 文件夹的 <code>backend/.env</code> 里填自己的 Anthropic API key，然后重启 FirmScope。按用量计费，费用记在你的
-              API 账户。
+              {tr("在 FirmScope 文件夹的")} <code>backend/.env</code> {tr("里填自己的 Anthropic API key，然后重启 FirmScope。按用量计费，费用记在你的 API 账户。")}
             </div>
-            <Cmd>ANTHROPIC_API_KEY=你的key</Cmd>
+            <Cmd>{tr("ANTHROPIC_API_KEY=你的key")}</Cmd>
           </div>
         </details>
 
-        <p className="text-[11px] text-muted">FirmScope 只读取登录状态，不接触你的账号密码或令牌。</p>
+        <p className="text-[11px] text-muted">{tr("FirmScope 只读取登录状态，不接触你的账号密码或令牌。")}</p>
       </div>
     </div>
   );
@@ -154,6 +155,7 @@ function Guide() {
 
 /** 全局：未开启（或在用 API key 计费）时底部居中一个小标签；任何 AI 按钮被拦下时弹出引导 */
 export default function AiGuide() {
+  const tr = useTranslation();
   const { status, guideOpen, openGuide } = useAi();
   const showPill = status && (!status.ready || status.mode === "api_key");
   return (
@@ -167,7 +169,7 @@ export default function AiGuide() {
           }`}
         >
           <span className={`h-1.5 w-1.5 rounded-full ${status.ready ? "bg-muted" : "bg-bad"}`} />
-          {status.ready ? "AI · API key 计费" : "AI 未开启"}
+          {tr(status.ready ? "AI · API key 计费" : "AI 未开启")}
         </button>
       )}
       {guideOpen && <Guide />}

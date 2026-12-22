@@ -12,6 +12,7 @@ edgartools==6.5.0
 lxml==6.2.1
 jsonschema==4.26.0
 rapidfuzz==3.14.7
+numpy>=2.0,<3
 
 # 开发 / 测试
 pytest==9.2.0

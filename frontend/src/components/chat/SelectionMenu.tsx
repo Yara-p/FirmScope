@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/language";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useChat } from "./ChatProvider";
@@ -36,6 +37,7 @@ function moduleOf(node: Node | null): string | null {
 }
 
 export default function SelectionMenu() {
+  const tr = useTranslation();
   const { addQuote, pageTicker } = useChat();
   const { pathname } = useLocation();
   const [sel, setSel] = useState<Sel | null>(null);
@@ -135,7 +137,7 @@ export default function SelectionMenu() {
       ref={menuRef}
       data-no-selection-menu
       role="menu"
-      aria-label="选中文字操作"
+      aria-label={tr("选中文字操作")}
       onMouseDown={(e) => e.preventDefault()}
       onPointerDown={() => (pressing.current = true)}
       onPointerCancel={() => (pressing.current = false)}
@@ -159,7 +161,7 @@ export default function SelectionMenu() {
           done();
         }}
       >
-        解释
+        {tr("解释")}
       </button>
       <button
         type="button"
@@ -170,7 +172,7 @@ export default function SelectionMenu() {
           done();
         }}
       >
-        引用
+        {tr("引用")}
       </button>
     </div>
   );

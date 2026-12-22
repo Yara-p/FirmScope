@@ -1,0 +1,38 @@
+[Unit]
+Description=FirmScope private research server
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=4
+
+[Service]
+Type=simple
+DynamicUser=yes
+User=firmscope
+StateDirectory=firmscope
+StateDirectoryMode=0700
+WorkingDirectory=/opt/firmscope/backend
+EnvironmentFile=/etc/firmscope.env
+Environment=HOME=/var/lib/firmscope
+Environment=DATA_DIR=/var/lib/firmscope
+Environment=DATABASE_URL=sqlite:////var/lib/firmscope/firmscope.db
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+ExecStartPre=/opt/firmscope/.venv/bin/python -m app.cloud_check
+ExecStartPre=/opt/firmscope/.venv/bin/python -m alembic upgrade head
+ExecStart=/opt/firmscope/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-access-log
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=180
+UMask=0077
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/language";
 import { useState } from "react";
 import { citationLabel } from "../Citations";
 import { SENIORITY_LABEL, type BondRow } from "../../lib/credit";
@@ -37,21 +38,22 @@ function PriceCell({
   onSave: (price: number, date: string) => Promise<void>;
   onClear: () => Promise<void>;
 }) {
+  const tr = useTranslation();
   const [edit, setEdit] = useState(false);
   const [price, setPrice] = useState(b.manual_price ? String(b.manual_price.price) : "");
   const [date, setDate] = useState(b.manual_price?.date ?? today());
   const [err, setErr] = useState<string | null>(null);
-  if (b.analysis?.matured) return <span className="text-muted">已到期</span>;
+  if (b.analysis?.matured) return <span className="text-muted">{tr("已到期")}</span>;
   if (!edit) {
     return (
-      <button type="button" className="text-left hover:text-good" onClick={() => setEdit(true)} title="输入券商报价（% 面值）">
+      <button type="button" className="text-left hover:text-good" onClick={() => setEdit(true)} title={tr("输入券商报价（% 面值）")}>
         {b.manual_price ? (
           <span className="num">
             {b.manual_price.price.toFixed(2)}
             <span className="ml-1 text-[11px] text-muted">{b.manual_price.date}</span>
           </span>
         ) : (
-          <span className="text-muted">输入报价</span>
+          <span className="text-muted">{tr("输入报价")}</span>
         )}
       </button>
     );
@@ -79,15 +81,15 @@ function PriceCell({
       </div>
       <div className="flex gap-2">
         <button type="button" className="text-good" onClick={save}>
-          保存
+          {tr("保存")}
         </button>
         {b.manual_price && (
           <button type="button" className="text-muted" onClick={() => onClear().then(() => setEdit(false)).catch((e: Error) => setErr(e.message))}>
-            清除
+            {tr("清除")}
           </button>
         )}
         <button type="button" className="text-muted" onClick={() => setEdit(false)}>
-          取消
+          {tr("取消")}
         </button>
       </div>
       {err && <span className="text-bad">{err}</span>}
@@ -104,6 +106,7 @@ export default function BondTable({
   onSave: (id: number, price: number, date: string) => Promise<void>;
   onClear: (id: number) => Promise<void>;
 }) {
+  const tr = useTranslation();
   // 已到期的不显示；口径说明收在表头 title 和板块 ⓘ 里
   const list = rows.filter((r) => !r.analysis?.matured);
   return (
@@ -112,17 +115,17 @@ export default function BondTable({
         <table className="w-full text-xs">
           <thead className="sticky top-0 bg-card text-muted">
             <tr className="border-b border-line text-left">
-              <th className="px-2 py-1.5 font-normal">债券</th>
-              <th className="px-2 py-1.5 font-normal" title="年票息率">Coupon（%）</th>
-              <th className="px-2 py-1.5 font-normal" title="只有到期年份的按年中估算">Maturity</th>
+              <th className="px-2 py-1.5 font-normal">{tr("债券")}</th>
+              <th className="px-2 py-1.5 font-normal" title={tr("年票息率")}>Coupon（%）</th>
+              <th className="px-2 py-1.5 font-normal" title={tr("只有到期年份的按年中估算")}>Maturity</th>
               <th className="px-2 py-1.5 text-right font-normal">Principal（$B）</th>
               <th className="px-2 py-1.5 font-normal">Seniority</th>
-              <th className="px-2 py-1.5 font-normal" title="券商报价，面值的 %；没有免费的个券成交价">报价（% 面值）</th>
-              <th className="px-2 py-1.5 text-right font-normal" title="按报价计算；没有报价不算">YTM（%）</th>
-              <th className="px-2 py-1.5 text-right font-normal" title="YTM − 同期限国债；没有报价不算">Spread（bp）</th>
-              <th className="px-2 py-1.5 text-right font-normal" title="修正久期；* = 没有报价，按面值 100 估算">Duration（年）</th>
-              <th className="px-2 py-1.5 text-right font-normal" title="收益率 +1%（利率上升）时价格变化">利率 +1%（价格）</th>
-              <th className="px-2 py-1.5 text-right font-normal" title="利差 +2%（信用恶化）时价格变化">利差 +2%（价格）</th>
+              <th className="px-2 py-1.5 font-normal" title={tr("券商报价，面值的 %；没有免费的个券成交价")}>{tr("报价（% 面值）")}</th>
+              <th className="px-2 py-1.5 text-right font-normal" title={tr("按报价计算；没有报价不算")}>YTM（%）</th>
+              <th className="px-2 py-1.5 text-right font-normal" title={tr("YTM − 同期限国债；没有报价不算")}>Spread（bp）</th>
+              <th className="px-2 py-1.5 text-right font-normal" title={tr("修正久期；* = 没有报价，按面值 100 估算")}>{tr("Duration（年）")}</th>
+              <th className="px-2 py-1.5 text-right font-normal" title={tr("收益率 +1%（利率上升）时价格变化")}>{tr("利率 +1%（价格）")}</th>
+              <th className="px-2 py-1.5 text-right font-normal" title={tr("利差 +2%（信用恶化）时价格变化")}>{tr("利差 +2%（价格）")}</th>
             </tr>
           </thead>
           <tbody>
@@ -131,9 +134,9 @@ export default function BondTable({
               const live = a && !a.matured;
               return (
                 <tr key={b.id} className="border-b border-line/60 align-top last:border-0">
-                  <td className="max-w-[18rem] px-2 py-1.5" title={b.citations.length ? `出处：${b.citations.map(citationLabel).join("；")}` : undefined}>
+                  <td className="max-w-[18rem] px-2 py-1.5" title={tr(b.citations.length ? `出处：${b.citations.map(citationLabel).join("；")}` : undefined)}>
                     <div>{b.name}</div>
-                    <div className="truncate text-[11px] text-muted" title={b.guaranteed_by ? `担保：${b.guaranteed_by}` : undefined}>
+                    <div className="truncate text-[11px] text-muted" title={tr(b.guaranteed_by ? `担保：${b.guaranteed_by}` : undefined)}>
                       {[b.issuer, b.guaranteed_by && "有担保人", SOURCE_LABEL[b.source]].filter(Boolean).join(" · ")}
                     </div>
                   </td>
@@ -142,7 +145,7 @@ export default function BondTable({
                   <td className="num px-2 py-1.5 text-right">{b.principal === null ? "—" : (b.principal / 1e9).toFixed(2)}</td>
                   <td className="px-2 py-1.5">
                     <span className={b.seniority === "unknown" ? "text-muted" : ""}>{SENIORITY_LABEL[b.seniority] ?? b.seniority}</span>
-                    {b.seniority === "unknown" && b.class_label && <div className="text-[11px] text-muted">按 {b.class_label} 计</div>}
+                    {b.seniority === "unknown" && b.class_label && <div className="text-[11px] text-muted">{tr("按")} {b.class_label} {tr("计")}</div>}
                   </td>
                   <td className="px-2 py-1.5">
                     <PriceCell key={`${b.id}-${b.manual_price?.price ?? ""}`} b={b} onSave={(p, d) => onSave(b.id, p, d)} onClear={() => onClear(b.id)} />
@@ -152,7 +155,7 @@ export default function BondTable({
                   </td>
                   <td className="num px-2 py-1.5 text-right">{live && !a.assumed_par && a.spread != null ? Math.round(a.spread * 10000) : "—"}</td>
                   <td className="num px-2 py-1.5 text-right">{live && a.modified_duration !== undefined ? a.modified_duration.toFixed(1) : "—"}
-                    {live && a.assumed_par && <span className="text-muted" title="没有报价，按面值 100 估算">*</span>}</td>
+                    {live && a.assumed_par && <span className="text-muted" title={tr("没有报价，按面值 100 估算")}>*</span>}</td>
                   <td className="num px-2 py-1.5 text-right">{live ? signed(a.rate_up) : "—"}</td>
                   <td className="num px-2 py-1.5 text-right">{live ? signed(a.spread_up) : "—"}</td>
                 </tr>

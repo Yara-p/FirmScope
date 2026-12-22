@@ -1,5 +1,7 @@
+import { useTranslation } from "../i18n/language";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { LogoMark } from "./Logo";
+import LanguageSwitch from "./LanguageSwitch";
 
 type Phase = "checking" | "login" | "ok";
 
@@ -16,6 +18,7 @@ window.fetch = async (input, init) => {
 
 /** 后端启用口令（FIRMSCOPE_PASSWORD）时，先登录再显示应用；未启用则直接放行。 */
 export default function AuthGate({ children }: { children: ReactNode }) {
+  const tr = useTranslation();
   const [phase, setPhase] = useState<Phase>("checking");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,6 +64,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   if (phase === "checking") return null;
   return (
     <div className="flex min-h-screen items-center justify-center bg-page px-4">
+      <div className="absolute right-4 top-4"><LanguageSwitch /></div>
       <form onSubmit={submit} className="w-full max-w-xs space-y-4 rounded-xl border border-line bg-card p-6">
         <div className="flex items-center gap-2 text-ink">
           <LogoMark size={28} />
@@ -71,16 +75,16 @@ export default function AuthGate({ children }: { children: ReactNode }) {
           type="password"
           autoFocus
           autoComplete="current-password"
-          placeholder="口令"
+          placeholder={tr("口令")}
           className="w-full rounded-md border border-line bg-page px-3 py-2 text-sm text-ink outline-none focus:border-good"
         />
-        {error && <div className="text-sm text-bad">{error}</div>}
+        {error && <div className="text-sm text-bad">{tr(error)}</div>}
         <button
           type="submit"
           disabled={busy}
           className="w-full rounded-md bg-good px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
         >
-          登录
+          {tr("登录")}
         </button>
       </form>
     </div>

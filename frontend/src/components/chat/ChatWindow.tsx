@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/language";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -61,6 +62,7 @@ function fmtTime(iso: string): string {
 // ---------------------------------------------------------------- 消息
 
 function QuoteBlock({ q, onRemove }: { q: Quote; onRemove?: () => void }) {
+  const tr = useTranslation();
   const navigate = useNavigate();
   const where = [q.ticker, q.module].filter(Boolean).join(" · ");
   const jump = () => {
@@ -82,7 +84,7 @@ function QuoteBlock({ q, onRemove }: { q: Quote; onRemove?: () => void }) {
           onClick={jump}
           disabled={!q.path}
           className="mb-0.5 block text-[11px] text-muted hover:text-good disabled:hover:text-muted"
-          title={q.path ? "跳回原位置" : undefined}
+          title={tr(q.path ? "跳回原位置" : undefined)}
         >
           {where}
         </button>
@@ -92,7 +94,7 @@ function QuoteBlock({ q, onRemove }: { q: Quote; onRemove?: () => void }) {
         <button
           type="button"
           onClick={onRemove}
-          aria-label="删除引用"
+          aria-label={tr("删除引用")}
           className="absolute right-1 top-1 rounded px-1 text-muted hover:text-ink"
         >
           ×
@@ -111,6 +113,7 @@ function Markdown({ text }: { text: string }) {
 }
 
 function CopyButton({ text }: { text: string }) {
+  const tr = useTranslation();
   const [ok, setOk] = useState(false);
   return (
     <button
@@ -126,12 +129,13 @@ function CopyButton({ text }: { text: string }) {
       }
       className="text-[11px] text-muted hover:text-ink"
     >
-      {ok ? "已复制" : "复制"}
+      {tr(ok ? "已复制" : "复制")}
     </button>
   );
 }
 
 function Bubble({ m }: { m: ChatMsg }) {
+  const tr = useTranslation();
   if (m.role === "user") {
     return (
       <div className="ml-8 flex flex-col items-end gap-1">
@@ -152,8 +156,8 @@ function Bubble({ m }: { m: ChatMsg }) {
     <div className="mr-4 space-y-1">
       {m.content && <Markdown text={m.content} />}
       <div className="flex items-center gap-3">
-        {m.status === "stopped" && <span className="text-[11px] text-muted">已停止</span>}
-        {m.status === "error" && <span className="text-[11px] text-down">出错：{m.error}</span>}
+        {m.status === "stopped" && <span className="text-[11px] text-muted">{tr("已停止")}</span>}
+        {m.status === "error" && <span className="text-[11px] text-down">{tr("出错：")}{m.error}</span>}
         {m.content && <CopyButton text={m.content} />}
       </div>
     </div>
@@ -161,6 +165,7 @@ function Bubble({ m }: { m: ChatMsg }) {
 }
 
 function Messages() {
+  const tr = useTranslation();
   const { messages, streaming, streamText, loading, active } = useChat();
   const ref = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -174,19 +179,19 @@ function Messages() {
   return (
     <div
       ref={ref}
-      data-module="AI 对话"
+      data-module={tr("AI 对话")}
       onScroll={(e) => {
         const el = e.currentTarget;
         stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
       }}
       className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3"
     >
-      {loading && messages.length === 0 && <div className="text-sm text-muted">加载中…</div>}
+      {loading && messages.length === 0 && <div className="text-sm text-muted">{tr("加载中…")}</div>}
       {!loading && messages.length === 0 && !streaming && (
         <div className="pt-6 text-center text-xs leading-6 text-muted">
-          {window.matchMedia(COARSE).matches ? "长按选中页面文字，点“解释”或“引用”带进来；" : "在页面上选中文字后右键，选“解释”或“引用”带进来；"}
+          {tr(window.matchMedia(COARSE).matches ? "长按选中页面文字，点“解释”或“引用”带进来；" : "在页面上选中文字后右键，选“解释”或“引用”带进来；")}
           <br />
-          也可以直接提问。
+          {tr("也可以直接提问。")}
         </div>
       )}
       {messages.map((m) => (
@@ -194,7 +199,7 @@ function Messages() {
       ))}
       {streaming && (
         <div className="mr-4">
-          {streamText ? <Markdown text={streamText} /> : <span className="animate-pulse text-sm text-muted">思考中…</span>}
+          {streamText ? <Markdown text={streamText} /> : <span className="animate-pulse text-sm text-muted">{tr("思考中…")}</span>}
         </div>
       )}
     </div>
@@ -202,6 +207,7 @@ function Messages() {
 }
 
 function Composer() {
+  const tr = useTranslation();
   const { draft, setDraft, quotes, removeQuote, inputRef, send, stop, streaming, error } = useChat();
   const touch = useMedia(COARSE);
   useLayoutEffect(() => {
@@ -212,7 +218,7 @@ function Composer() {
   }, [draft, inputRef]);
   return (
     <div className="space-y-2 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      {error && <div className="text-xs text-down">{error}</div>}
+      {error && <div className="text-xs text-down">{tr(error)}</div>}
       {quotes.length > 0 && (
         <div className="max-h-40 space-y-1 overflow-y-auto">
           {quotes.map((q, i) => (
@@ -232,14 +238,14 @@ function Composer() {
               void send();
             }
           }}
-          placeholder={touch ? "提问…" : "提问…（Enter 发送，Shift+Enter 换行）"}
+          placeholder={tr(touch ? "提问…" : "提问…（Enter 发送，Shift+Enter 换行）")}
           enterKeyHint={touch ? "enter" : "send"}
           // 手机上 16px：iOS 聚焦小于 16px 的输入框会自动放大页面
           className="min-h-9 flex-1 resize-none rounded-lg border border-line bg-page px-3 py-1.5 text-base outline-none focus:border-good sm:text-sm"
         />
         {streaming ? (
           <button type="button" onClick={stop} className="h-9 rounded-lg border border-line px-3 text-sm hover:bg-neutral-soft">
-            停止
+            {tr("停止")}
           </button>
         ) : (
           <button
@@ -248,7 +254,7 @@ function Composer() {
             disabled={!draft.trim() && quotes.length === 0}
             className="h-9 rounded-lg bg-good px-3 text-sm text-white disabled:opacity-40"
           >
-            发送
+            {tr("发送")}
           </button>
         )}
       </div>
@@ -259,6 +265,7 @@ function Composer() {
 // ---------------------------------------------------------------- 历史列表
 
 function SessionList({ onPick }: { onPick?: () => void }) {
+  const tr = useTranslation();
   const { sessions, active, openSession, remove, scope, newChat } = useChat();
   return (
     <div className="flex h-full flex-col">
@@ -270,10 +277,10 @@ function SessionList({ onPick }: { onPick?: () => void }) {
         }}
         className="m-2 rounded-lg border border-line px-3 py-1.5 text-left text-sm hover:bg-neutral-soft"
       >
-        + 新对话
+        {tr("+ 新对话")}
       </button>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {sessions.length === 0 && <div className="px-3 py-2 text-xs text-muted">暂无历史对话</div>}
+        {sessions.length === 0 && <div className="px-3 py-2 text-xs text-muted">{tr("暂无历史对话")}</div>}
         {sessions.map((s) => (
           <div
             key={s.id}
@@ -292,13 +299,13 @@ function SessionList({ onPick }: { onPick?: () => void }) {
             </button>
             <button
               type="button"
-              aria-label="删除对话"
+              aria-label={tr("删除对话")}
               onClick={() => {
                 if (window.confirm(`删除对话“${s.title}”？`)) void remove(s.id);
               }}
               className="invisible rounded px-1 text-xs text-muted hover:text-down group-hover:visible"
             >
-              删除
+              {tr("删除")}
             </button>
           </div>
         ))}
@@ -332,23 +339,24 @@ function useNoteAction() {
 }
 
 function NoteBar({ st, link }: { st: ReturnType<typeof useNoteAction>; link: string | null }) {
+  const tr = useTranslation();
   if (!st.busy && !st.note && !st.error) return null;
   return (
     <div className="flex items-center gap-2 border-b border-line bg-page px-3 py-1.5 text-xs">
-      {st.busy && <span className="animate-pulse text-muted">正在整理到笔记…</span>}
+      {st.busy && <span className="animate-pulse text-muted">{tr("正在整理到笔记…")}</span>}
       {st.note && (
         <span className="min-w-0 flex-1 truncate">
-          已存入笔记：<span className="font-medium">{st.note.title}</span>
+          {tr("已存入笔记：")}<span className="font-medium">{st.note.title}</span>
           {link && (
             <Link to={link} className="ml-2 text-good underline">
-              查看
+              {tr("查看")}
             </Link>
           )}
         </span>
       )}
       {st.error && <span className="min-w-0 flex-1 text-down">{st.error}</span>}
       {!st.busy && (
-        <button type="button" onClick={st.clear} aria-label="关闭提示" className="ml-auto text-muted hover:text-ink">
+        <button type="button" onClick={st.clear} aria-label={tr("关闭提示")} className="ml-auto text-muted hover:text-ink">
           ×
         </button>
       )}
@@ -388,6 +396,7 @@ function IconBtn({
 type Edge = "left" | "top" | "corner";
 
 export default function ChatWindow() {
+  const tr = useTranslation();
   const { view, setView, size, setSize, unread, active, pageTicker, scope, setScope } = useChat();
   const [showHistory, setShowHistory] = useState(false);
   const note = useNoteAction();
@@ -427,7 +436,7 @@ export default function ChatWindow() {
       <button
         type="button"
         onClick={() => setView(window.innerWidth < 640 ? "full" : "float")}
-        aria-label={unread ? "打开 AI 对话（有新回答）" : "打开 AI 对话"}
+        aria-label={tr(unread ? "打开 AI 对话（有新回答）" : "打开 AI 对话")}
         className="fab-pos fixed z-50 grid h-12 w-12 place-items-center fs-fab rounded-full text-white transition hover:brightness-110"
       >
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -471,7 +480,7 @@ export default function ChatWindow() {
   return (
     <div
       role="dialog"
-      aria-label="AI 对话"
+      aria-label={tr("AI 对话")}
       className={`fixed z-50 flex flex-col overflow-hidden border border-line bg-card shadow-2xl ${
         full ? "inset-0" : "bottom-4 right-4 rounded-xl"
       }`}
@@ -485,7 +494,7 @@ export default function ChatWindow() {
             {...handle}
             onPointerDown={onDown("corner")}
             onDoubleClick={() => setSize(DEFAULT_SIZE)}
-            title="拖动调整大小，双击还原"
+            title={tr("拖动调整大小，双击还原")}
             className="absolute left-0 top-0 z-20 h-3 w-3 cursor-nwse-resize"
           />
         </>
@@ -493,7 +502,7 @@ export default function ChatWindow() {
 
       <header className={`flex items-center gap-1 border-b border-line px-3 py-2 ${full ? "pt-[max(0.5rem,env(safe-area-inset-top))]" : ""}`}>
         <IconBtn
-          label="历史对话"
+          label={tr("历史对话")}
           onClick={() => setShowHistory((v) => !v)}
           active={showHistory}
           className={full ? "sm:hidden" : ""}
@@ -501,7 +510,7 @@ export default function ChatWindow() {
           ☰
         </IconBtn>
         <div className="min-w-0 flex-1 px-1">
-          <div className="truncate text-sm font-medium">{active?.title ?? "新对话"}</div>
+          <div className="truncate text-sm font-medium">{tr(active?.title ?? "新对话")}</div>
           {scopes.length > 1 ? (
             <div className="flex gap-1 text-[11px]">
               {scopes.map((s) => (
@@ -511,29 +520,29 @@ export default function ChatWindow() {
                   onClick={() => setScope(s)}
                   className={`rounded px-1.5 ${s === scope ? "bg-good-soft text-good" : "text-muted hover:text-ink"}`}
                 >
-                  {s ?? "通用"}
+                  {tr(s ?? "通用")}
                 </button>
               ))}
             </div>
           ) : (
-            <div className="text-[11px] text-muted">{scope ?? "通用"}</div>
+            <div className="text-[11px] text-muted">{tr(scope ?? "通用")}</div>
           )}
         </div>
         <button
           type="button"
           onClick={note.run}
           disabled={!note.can}
-          title="把这段对话整理成笔记（存入“我的笔记”）"
+          title={tr("把这段对话整理成笔记（存入“我的笔记”）")}
           className="h-7 shrink-0 rounded-md px-2 text-xs text-muted hover:bg-neutral-soft hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent"
         >
-          {note.busy ? "整理中…" : "整理到笔记"}
+          {tr(note.busy ? "整理中…" : "整理到笔记")}
         </button>
         {!phone && (
-          <IconBtn label={full ? "还原（Esc）" : "全屏"} onClick={() => setView(full ? "float" : "full")}>
+          <IconBtn label={tr(full ? "还原（Esc）" : "全屏")} onClick={() => setView(full ? "float" : "full")}>
             {full ? "⤡" : "⤢"}
           </IconBtn>
         )}
-        <IconBtn label="收起" onClick={() => setView("collapsed")}>
+        <IconBtn label={tr("收起")} onClick={() => setView("collapsed")}>
           —
         </IconBtn>
       </header>

@@ -55,7 +55,7 @@ def build():
 
     manifest = OUT / "manifest.webmanifest"
     config = json.loads(manifest.read_text(encoding="utf-8"))
-    config.update(name="FirmScope · SEC", start_url="./", scope="./", description="美股财报公开版")
+    config.update(name="FirmScope · SEC", start_url="./", scope="./", description="US company filings and financial metrics")
     for icon in config["icons"]:
         icon["src"] = "./" + icon["src"].lstrip("/")
     manifest.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")

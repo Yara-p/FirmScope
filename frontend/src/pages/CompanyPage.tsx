@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useParams } from "react-router-dom";
 import SectionNav from "../components/SectionNav";
@@ -32,6 +33,7 @@ const MONTHS = ["", "1 月", "2 月", "3 月", "4 月", "5 月", "6 月", "7 月
 type State = { ticker: string; info: CompanyInfo | null; error: string | null };
 
 export default function CompanyPage() {
+  const tr = useTranslation();
   const { ticker = "", tab = "info" } = useParams();
   const current = TABS.find((t) => t.id === tab) ?? TABS[0];
   // 手机上 tab 横向滚动：当前 tab 滚进可见范围（例如从链接直接进入“AI 对话”）
@@ -81,7 +83,7 @@ export default function CompanyPage() {
         )}
       </TopbarPortal>
       <TopbarPortal slot="tabs">
-        <nav aria-label="公司页" className="fs-tabs flex w-max max-w-full gap-0.5 overflow-x-auto rounded-[11px] p-[3px]">
+        <nav aria-label={tr("公司页")} className="fs-tabs flex w-max max-w-full gap-0.5 overflow-x-auto rounded-[11px] p-[3px]">
           {TABS.map((t) => (
             <NavLink
               key={t.id}
@@ -93,7 +95,7 @@ export default function CompanyPage() {
                 }`
               }
             >
-              {t.label}
+              {tr(t.label)}
             </NavLink>
           ))}
         </nav>
@@ -101,7 +103,7 @@ export default function CompanyPage() {
 
       <div className="fs-hero rounded-2xl px-5 py-4">
         <Link to="/" className="text-xs text-muted hover:text-ink">
-          ← 返回
+          {tr("← 返回")}
         </Link>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h1 className="text-xl font-bold md:text-2xl">{c?.name ?? ticker.toUpperCase()}</h1>
@@ -114,24 +116,24 @@ export default function CompanyPage() {
           <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs text-muted [&>span]:rounded-full [&>span]:bg-neutral-soft [&>span]:px-2.5 [&>span]:py-0.5">
             {info?.industry?.damodaran_slug ? (
               <span>
-                行业：
+                {tr("行业：")}
                 <Link to={`/industry/${info.industry.damodaran_slug}`} className="text-good hover:underline">
                   {info.industry.damodaran}
                 </Link>
                 {c.sic && `（SIC ${c.sic}）`}
               </span>
             ) : (
-              c.sic && <span>行业：{c.sic_description ?? "—"}（SIC {c.sic}）</span>
+              c.sic && <span>{tr("行业：")}{c.sic_description ?? "—"}（SIC {c.sic}{tr("）")}</span>
             )}
-            {fye && <span>财年截止：{fye}</span>}
-            {c.exchange && <span>交易所：{c.exchange}</span>}
+            {fye && <span>{tr("财年截止：")}{tr(fye)}</span>}
+            {c.exchange && <span>{tr("交易所：")}{c.exchange}</span>}
             {c.latest_filing && (
               <span>
-                最新申报：
+                {tr("最新申报：")}
                 <a href={c.latest_filing.url} target="_blank" rel="noreferrer" className="text-good underline">
                   {c.latest_filing.form} {c.latest_filing.filing_date}
                 </a>
-                {c.latest_filing.report_date && `（报告期末 ${c.latest_filing.report_date}）`}
+                {tr(c.latest_filing.report_date && `（报告期末 ${c.latest_filing.report_date}）`)}
               </span>
             )}
           </div>
@@ -144,14 +146,14 @@ export default function CompanyPage() {
       <SectionNav root={body} resetKey={`${ticker}/${current.id}`} />
       <div ref={body} className="min-w-0 flex-1 [&_h2]:scroll-mt-[calc(var(--topbar-h)+1rem)]">
       <ErrorBoundary resetKey={`${ticker}/${current.id}`} label={`${current.label} tab `}>
-      <Suspense fallback={<div className="text-sm text-muted">加载中…</div>}>
+      <Suspense fallback={<div className="text-sm text-muted">{tr("加载中…")}</div>}>
       {notIngested ? (
         <IngestPanel ticker={ticker.toUpperCase()} />
       ) : current.id === "info" ? (
         !loaded ? (
-          <div className="text-sm text-muted">加载中…</div>
+          <div className="text-sm text-muted">{tr("加载中…")}</div>
         ) : state.error ? (
-          <ErrorNotice error={state.error} prefix="无法加载公司数据" onRetry={reload} />
+          <ErrorNotice error={state.error} prefix={tr("无法加载公司数据")} onRetry={reload} />
         ) : info ? (
           <CompanyInfoTab info={info} onChecksRerun={reload} />
         ) : null

@@ -1,4 +1,5 @@
 import { getJson } from "./api";
+import { getLanguage } from "../i18n/language";
 
 // /api/chat：AI 对话（按公司保存，ticker 为空 = 通用），回答以 SSE 流式返回
 
@@ -80,7 +81,7 @@ export function usageChanged() {
   window.dispatchEvent(new Event("firmscope:usage-changed"));
 }
 
-/** 发送消息并逐个回调 SSE 事件；HTTP 错误（如软上限 409）抛 ChatHttpError。 */
+/** Send the current language for new replies without changing saved messages. */
 export async function streamMessage(
   id: number,
   body: { content: string; quotes: Quote[]; confirm_over_limit?: boolean },
@@ -89,7 +90,7 @@ export async function streamMessage(
   const res = await fetch(`/api/chat/sessions/${id}/messages`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...body, language: getLanguage() }),
   });
   if (!res.ok || !res.body) throw await httpError(res);
   usageChanged();

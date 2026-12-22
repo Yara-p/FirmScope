@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language";
 import { useEffect, useState } from "react";
 import { getJson } from "../lib/api";
 
@@ -15,6 +16,7 @@ type UpdateState = {
 const url = (t: string) => `/api/company/${encodeURIComponent(t)}/updates`;
 
 export default function UpdateNotice({ ticker }: { ticker: string }) {
+  const tr = useTranslation();
   const [st, setSt] = useState<UpdateState | null>(null);
 
   useEffect(() => {
@@ -45,13 +47,13 @@ export default function UpdateNotice({ ticker }: { ticker: string }) {
   if (st.status === "failed")
     return (
       <div role="alert" className="rounded-lg border border-bad bg-bad-soft px-3 py-2 text-xs text-bad">
-        更新失败：{st.message}（当前显示上次的内容）
+        {tr("更新失败：")}{st.message}{tr("（当前显示上次的内容）")}
       </div>
     );
   return (
     <div className="rounded-lg border border-line bg-good-soft px-3 py-2 text-xs text-good">
-      {filings ? `发现新申报 ${filings}` : st.message}，正在后台更新
-      {st.run_extract ? "（XBRL 指标 + LLM 抽取）" : "（XBRL 指标）"}，完成后自动刷新。当前显示上次的内容。
+      {tr(filings ? `发现新申报 ${filings}` : st.message)}{tr("，正在后台更新")}
+      {tr(st.run_extract ? "（XBRL 指标 + LLM 抽取）" : "（XBRL 指标）")}{tr("，完成后自动刷新。当前显示上次的内容。")}
     </div>
   );
 }

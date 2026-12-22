@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/language";
 import { Fragment, useState } from "react";
 import { useInfoSet } from "../InfoExpand";
 import { formatShort, formatValue, upDown } from "../../lib/format";
@@ -16,9 +17,10 @@ function Chip({ s }: { s: { signal: keyof typeof SIGNAL_CLS; text: string } | nu
 
 /** 自身历史区间条：按数值大小从左到右（Min → Max）；浅色 = 10–90 分位，竖线 = 中位数，圆点 = 当前（颜色：蓝 = 对买入有利，橙 = 不利） */
 function HistBar({ m, w }: { m: ValMetric; w: HistWindow }) {
+  const tr = useTranslation();
   const v = m.current.value;
   const s = w.stats;
-  if (!s || v === null) return <span className="text-[11px] text-muted">{w.unavailable_reason ?? "无历史"}</span>;
+  if (!s || v === null) return <span className="text-[11px] text-muted">{tr(w.unavailable_reason ?? "无历史")}</span>;
   const lo = Math.min(s.min, v);
   const hi = Math.max(s.max, v);
   const pos = (x: number) => (hi === lo ? 50 : ((x - lo) / (hi - lo)) * 100);
@@ -33,9 +35,9 @@ function HistBar({ m, w }: { m: ValMetric; w: HistWindow }) {
         <div className={`absolute -top-1 h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-card shadow ${dot}`} style={{ left: `${pos(v)}%` }} />
       </div>
       <div className="num mt-1 flex justify-between text-[10px] text-muted">
-        <span>Min {formatShort(s.min, m.unit)}</span>
-        <span>Median {formatShort(s.median, m.unit)}</span>
-        <span>Max {formatShort(s.max, m.unit)}</span>
+        <span>Min {tr(formatShort(s.min, m.unit))}</span>
+        <span>Median {tr(formatShort(s.median, m.unit))}</span>
+        <span>Max {tr(formatShort(s.max, m.unit))}</span>
       </div>
     </div>
   );
@@ -43,6 +45,7 @@ function HistBar({ m, w }: { m: ValMetric; w: HistWindow }) {
 
 /** ⓘ：是什么 → 公式 → 高 / 低说明什么 → 现在的值 → 意味着什么 */
 function Detail({ m, win }: { m: ValMetric; win: Win }) {
+  const tr = useTranslation();
   const ex = m.explain;
   const r = m.reading?.[win];
   return (
@@ -50,19 +53,19 @@ function Detail({ m, win }: { m: ValMetric; win: Win }) {
       {ex && (
         <>
           <div>
-            <span className="font-medium">是什么：</span>
+            <span className="font-medium">{tr("是什么：")}</span>
             {ex.meaning}
           </div>
           <div>
-            <span className="font-medium">公式：</span>
-            <span className="num">{m.formula}</span>
+            <span className="font-medium">{tr("公式：")}</span>
+            <span className="num">{tr(m.formula)}</span>
           </div>
           <div>
-            <span className="font-medium">数值高：</span>
+            <span className="font-medium">{tr("数值高：")}</span>
             {ex.high}
           </div>
           <div>
-            <span className="font-medium">数值低：</span>
+            <span className="font-medium">{tr("数值低：")}</span>
             {ex.low}
           </div>
         </>
@@ -70,27 +73,28 @@ function Detail({ m, win }: { m: ValMetric; win: Win }) {
       {r && (
         <div className="rounded bg-card px-2 py-1.5">
           <div>
-            <span className="font-medium">现在：</span>
+            <span className="font-medium">{tr("现在：")}</span>
             {r.now}
           </div>
           {r.implies && (
             <div>
-              <span className="font-medium">意味着：</span>
+              <span className="font-medium">{tr("意味着：")}</span>
               {r.implies}
             </div>
           )}
         </div>
       )}
-      {!ex && <div className="num text-[11px] text-muted">公式：{m.formula}</div>}
+      {!ex && <div className="num text-[11px] text-muted">{tr("公式：")}{tr(m.formula)}</div>}
     </div>
   );
 }
 
 function TrendValue({ m }: { m: ValMetric }) {
+  const tr = useTranslation();
   const v = m.current.value;
-  if (v === null) return <span className="text-[11px] text-muted">暂无：{m.current.unavailable_reason}</span>;
+  if (v === null) return <span className="text-[11px] text-muted">{tr("暂无：")}{tr(m.current.unavailable_reason)}</span>;
   if (m.metric_id === "drawdown_52w") {
-    return <span className="text-[11px] text-muted">{v <= 0.05 ? "接近 52 周高点" : `比高点低 ${(v * 100).toFixed(0)}%`}</span>;
+    return <span className="text-[11px] text-muted">{tr(v <= 0.05 ? "接近 52 周高点" : `比高点低 ${(v * 100).toFixed(0)}%`)}</span>;
   }
   const ud = upDown(v);
   const text = m.metric_id === "price_vs_sma10" ? (v >= 0 ? "在 10 个月均线上方：上升趋势" : "在 10 个月均线下方：下降趋势") : v >= 0 ? "过去一年上涨" : "过去一年下跌";
@@ -104,13 +108,14 @@ export default function ValuationMetrics({
   metrics: ValMetric[];
   groups: { key: string; title: string }[];
 }) {
+  const tr = useTranslation();
   const [win, setWin] = useState<Win>("5y");
   const info = useInfoSet();
 
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-card">
       <div className="flex items-center gap-2 border-b border-line px-3 py-2 text-xs text-muted">
-        <span>自身历史</span>
+        <span>{tr("自身历史")}</span>
         <div className="flex overflow-hidden rounded border border-line">
           {(["5y", "3y"] as Win[]).map((k) => (
             <button
@@ -119,14 +124,14 @@ export default function ValuationMetrics({
               onClick={() => setWin(k)}
               className={`px-2 py-0.5 ${win === k ? "bg-good text-white" : "hover:text-good"}`}
             >
-              {k === "5y" ? "5 年" : "3 年"}
+              {tr(k === "5y" ? "5 年" : "3 年")}
             </button>
           ))}
         </div>
         <span className="ml-auto hidden gap-2 sm:flex">
-          <span className={`rounded px-1.5 ${SIGNAL_CLS.cheap}`}>对买入有利</span>
-          <span className={`rounded px-1.5 ${SIGNAL_CLS.fair}`}>正常</span>
-          <span className={`rounded px-1.5 ${SIGNAL_CLS.expensive}`}>对买入不利</span>
+          <span className={`rounded px-1.5 ${SIGNAL_CLS.cheap}`}>{tr("对买入有利")}</span>
+          <span className={`rounded px-1.5 ${SIGNAL_CLS.fair}`}>{tr("正常")}</span>
+          <span className={`rounded px-1.5 ${SIGNAL_CLS.expensive}`}>{tr("对买入不利")}</span>
         </span>
       </div>
       <table className="w-full text-sm">
@@ -139,9 +144,9 @@ export default function ValuationMetrics({
               <Fragment key={g.key}>
                 <tr className="bg-neutral-soft/60 text-[11px] text-muted">
                   <td className="px-3 py-1 font-medium">{g.title}</td>
-                  <td className="px-2 py-1 text-right">当前</td>
-                  <td className="hidden px-2 py-1 md:table-cell">{trend ? "" : `自身 ${win === "5y" ? "5" : "3"} 年`}</td>
-                  <td className="px-2 py-1">{trend ? "" : "对比行业"}</td>
+                  <td className="px-2 py-1 text-right">{tr("当前")}</td>
+                  <td className="hidden px-2 py-1 md:table-cell">{tr(trend ? "" : `自身 ${win === "5y" ? "5" : "3"} 年`)}</td>
+                  <td className="px-2 py-1">{tr(trend ? "" : "对比行业")}</td>
                 </tr>
                 {rows.map((m) => {
                   const w = m.history?.windows[win] ?? null;
@@ -150,11 +155,11 @@ export default function ValuationMetrics({
                     <Fragment key={m.metric_id}>
                       <tr className="border-t border-line align-middle">
                         <td className="px-3 py-2">
-                          <span className="font-medium">{m.name_en}</span>
-                          <InfoButton open={isOpen} onClick={() => info.toggle(m.metric_id)} title="指标说明" />
+                          <span className="font-medium">{tr(m.name_en)}</span>
+                          <InfoButton open={isOpen} onClick={() => info.toggle(m.metric_id)} title={tr("指标说明")} />
                         </td>
                         <td className="num whitespace-nowrap px-2 py-2 text-right text-base font-semibold">
-                          {m.current.value === null ? <span className="text-xs font-normal text-muted">暂无</span> : formatValue(m.current.value, m.unit)}
+                          {m.current.value === null ? <span className="text-xs font-normal text-muted">{tr("暂无")}</span> : formatValue(m.current.value, m.unit)}
                         </td>
                         {trend ? (
                           <td colSpan={2} className="px-2 py-2">
@@ -164,7 +169,7 @@ export default function ValuationMetrics({
                           <>
                             <td className="hidden w-[38%] px-2 py-2 md:table-cell">
                               {m.current.value === null ? (
-                                <span className="text-[11px] text-muted">{m.current.unavailable_reason}</span>
+                                <span className="text-[11px] text-muted">{tr(m.current.unavailable_reason)}</span>
                               ) : w ? (
                                 <div className="flex items-center gap-2">
                                   <div className="min-w-0 flex-1">
@@ -173,13 +178,13 @@ export default function ValuationMetrics({
                                   <Chip s={w.signal} />
                                 </div>
                               ) : (
-                                <span className="text-[11px] text-muted">无历史区间</span>
+                                <span className="text-[11px] text-muted">{tr("无历史区间")}</span>
                               )}
                             </td>
                             <td className="px-2 py-2">
                               {m.industry && m.current.value !== null ? (
                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                  <span className="num text-[11px] text-muted">行业 {formatValue(m.industry.value, m.unit)}</span>
+                                  <span className="num text-[11px] text-muted">{tr("行业")} {tr(formatValue(m.industry.value, m.unit))}</span>
                                   <Chip s={m.industry_signal} />
                                 </div>
                               ) : (

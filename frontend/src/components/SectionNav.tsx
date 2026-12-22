@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 // 公司页每个 tab 左侧的小目录（用户 2026-12-06）：自动收集 tab 内容里的板块标题（h2），点击跳转，
@@ -45,6 +46,7 @@ const navLabel = (t: string) => {
 };
 
 export default function SectionNav({ root, resetKey }: { root: RefObject<HTMLElement | null>; resetKey: string }) {
+  const tr = useTranslation();
   const [items, setItems] = useState<Item[]>([]);
   const [active, setActive] = useState(0);
   // 点击后短时间内锁定高亮：页面到底滚不动时，点中的板块仍然高亮
@@ -112,7 +114,7 @@ export default function SectionNav({ root, resetKey }: { root: RefObject<HTMLEle
                 onClick={() => go(i)}
                 className={`block w-full rounded-lg px-3 py-2 text-left ${i === active ? "bg-neutral-soft font-semibold text-ink" : "text-muted"}`}
               >
-                {it.label}
+                {tr(it.label)}
               </button>
             </li>
           ))}
@@ -142,7 +144,7 @@ export default function SectionNav({ root, resetKey }: { root: RefObject<HTMLEle
                   : "text-muted hover:bg-card/60 hover:text-ink"
               }`}
             >
-              {it.label}
+              {tr(it.label)}
             </button>
           </li>
         ))}

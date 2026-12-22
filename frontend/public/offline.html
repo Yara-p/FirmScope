@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>FirmScope · 连不上电脑</title>
+    <title>FirmScope</title>
     <style>
       :root { color-scheme: light dark; --bg: #f3f5f9; --card: #fff; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; }
       @media (prefers-color-scheme: dark) { :root { --bg: #05070c; --card: #0b0f17; --ink: #e2e8f0; --muted: #94a3b8; --line: #1e293b; } }
@@ -18,14 +18,25 @@
   <body>
     <main>
       <div class="card">
-        <h1>连不上电脑</h1>
+        <h1>无法连接 FirmScope</h1>
         <ul>
-          <li>电脑已开机、没睡眠</li>
-          <li>FirmScope 在电脑上运行</li>
+          <li>确认服务器已开机</li>
+          <li>确认 FirmScope 服务正在运行</li>
           <li>手机 Tailscale 已连接</li>
         </ul>
         <button type="button" onclick="location.reload()">重试</button>
       </div>
     </main>
+    <script>
+      let lang = "en";
+      try { lang = localStorage.getItem("firmscope-language") || "en"; } catch {}
+      if (lang === "en") {
+        document.documentElement.lang = "en";
+        document.querySelector("h1").textContent = "Cannot reach FirmScope";
+        const hints = ["Check your connection.", "Check that the server and FirmScope are running.", "Reconnect Tailscale if you use it."];
+        document.querySelectorAll("li").forEach((item, index) => item.textContent = hints[index]);
+        document.querySelector("button").textContent = "Retry";
+      }
+    </script>
   </body>
 </html>

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/language";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 // 折叠展开（用户 2026-12-03：画像、风险、战略默认只显示简洁内容，点击展开描述；可全部展开 / 逐项展开）
@@ -6,10 +7,11 @@ const ExpandAll = createContext(false);
 
 /** 模块级“全部展开”开关；子项通过 <Expandable> 跟随 */
 export function ExpandScope({ children }: { children: (toggle: ReactNode, all: boolean) => ReactNode }) {
+  const tr = useTranslation();
   const [all, setAll] = useState(false);
   const toggle = (
     <button type="button" onClick={() => setAll((v) => !v)} className="text-xs text-good hover:underline">
-      {all ? "全部收起" : "全部展开"}
+      {tr(all ? "全部收起" : "全部展开")}
     </button>
   );
   return <ExpandAll.Provider value={all}>{children(toggle, all)}</ExpandAll.Provider>;

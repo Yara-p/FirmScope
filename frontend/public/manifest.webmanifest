@@ -1,7 +1,7 @@
 {
   "name": "FirmScope",
   "short_name": "FirmScope",
-  "description": "个人美股研究工具",
+  "description": "Personal US company research",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

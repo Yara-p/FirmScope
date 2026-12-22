@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language";
 import { Fragment, useState } from "react";
 import type { CompanyInfo, SourceFiling } from "../lib/companyInfo";
 import { formatChange, formatValue, moneyScale, upDown } from "../lib/format";
@@ -7,6 +8,7 @@ import CheckBadge from "./CheckBadge";
 type Financials = NonNullable<CompanyInfo["financials"]>;
 
 export default function FinancialTable({ data, sources }: { data: Financials; sources: Record<string, SourceFiling> }) {
+  const tr = useTranslation();
   const [openRow, setOpenRow] = useState<string | null>(null);
   // 金额行统一用表头的单位；EPS、股数这类非金额行按自己的单位显示（如 $13.64、7.47B shares）
   const scale = moneyScale(data.rows.filter((r) => r.unit === "USD").flatMap((r) => r.cells.map((c) => c.value)));
@@ -18,7 +20,7 @@ export default function FinancialTable({ data, sources }: { data: Financials; so
         <thead>
           <tr className="border-b border-line text-xs text-muted">
             {/* 手机：科目名列冻结在左侧，横向滑动只滑数字 */}
-            <th className="sticky left-0 z-10 bg-card px-4 py-2 text-left font-normal max-sm:w-32 max-sm:px-2">{scale.label}（GAAP，财年）</th>
+            <th className="sticky left-0 z-10 bg-card px-4 py-2 text-left font-normal max-sm:w-32 max-sm:px-2">{tr(scale.label)}{tr("（GAAP，财年）")}</th>
             {data.years.map((y) => (
               <th key={y} className="num px-4 py-2 text-right font-medium text-ink">
                 FY{y}
@@ -32,7 +34,7 @@ export default function FinancialTable({ data, sources }: { data: Financials; so
               {row.group && row.group !== data.rows[i - 1]?.group && (
                 <tr className="border-b border-line bg-page/60">
                   <td colSpan={data.years.length + 1} className="px-4 py-1 text-[11px] font-medium tracking-wide text-muted">
-                    {row.group}
+                    {tr(row.group)}
                   </td>
                 </tr>
               )}
@@ -43,9 +45,9 @@ export default function FinancialTable({ data, sources }: { data: Financials; so
                     className="text-left hover:underline"
                     onClick={() => setOpenRow(openRow === row.metric_id ? null : row.metric_id)}
                     aria-expanded={openRow === row.metric_id}
-                    title="查看口径与出处"
+                    title={tr("查看口径与出处")}
                   >
-                    {row.name_en}
+                    {tr(row.name_en)}
                   </button>
                 </td>
                 {row.cells.map((c) => {
@@ -53,8 +55,8 @@ export default function FinancialTable({ data, sources }: { data: Financials; so
                   return (
                     <td key={c.fiscal_year} className="px-4 py-2 text-right align-top max-sm:px-2.5">
                       {c.value === null ? (
-                        <span className="text-xs text-muted" title={c.unavailable_reason ?? ""}>
-                          暂无数据（{c.unavailable_reason}）
+                        <span className="text-xs text-muted" title={tr(c.unavailable_reason ?? "")}>
+                          {tr("暂无数据（")}{tr(c.unavailable_reason)}{tr("）")}
                         </span>
                       ) : (
                         <div className="num flex items-baseline justify-end gap-0.5 font-medium">
@@ -64,7 +66,7 @@ export default function FinancialTable({ data, sources }: { data: Financials; so
                                 minimumFractionDigits: digits,
                                 maximumFractionDigits: digits,
                               })
-                            : formatValue(c.value, row.unit)}
+                            : tr(formatValue(c.value, row.unit))}
                         </div>
                       )}
                       <div className={`num text-xs ${ud.cls}`}>
@@ -78,8 +80,8 @@ export default function FinancialTable({ data, sources }: { data: Financials; so
                 <tr className="border-b border-line bg-page/60">
                   <td colSpan={data.years.length + 1} className="px-4 py-3">
                     <div className="mb-2 text-xs">
-                      <span className="text-muted">公式：</span>
-                      {row.formula}；同比 = 本期 / 上年 − 1（上年 ≤ 0 时不计算）
+                      <span className="text-muted">{tr("公式：")}</span>
+                      {tr(row.formula)}{tr("；同比 = 本期 / 上年 − 1（上年 ≤ 0 时不计算）")}
                     </div>
                     <div className="grid gap-4 md:grid-cols-3">
                       {row.cells.map((c) => (
@@ -88,7 +90,7 @@ export default function FinancialTable({ data, sources }: { data: Financials; so
                           {c.inputs ? (
                             <SourceDetails inputs={c.inputs} sources={sources} />
                           ) : (
-                            <div className="text-xs text-muted">{c.unavailable_reason}</div>
+                            <div className="text-xs text-muted">{tr(c.unavailable_reason)}</div>
                           )}
                         </div>
                       ))}

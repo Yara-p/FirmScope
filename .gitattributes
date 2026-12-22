@@ -1,3 +1,4 @@
 # Mac 脚本必须是 LF 换行
 *.command text eol=lf
 *.sh text eol=lf
+*.service text eol=lf

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/language";
 import type { MdnaEntry, Strategy } from "../../lib/research";
 import { useMetricLabel } from "../../lib/names";
 import { Expandable, ExpandScope } from "./Expand";
@@ -17,6 +18,7 @@ const TONE: Record<string, string> = {
 type Impact = NonNullable<MdnaEntry["impacts"]>[number];
 
 function ImpactChips({ impacts }: { impacts: Impact[] }) {
+  const tr = useTranslation();
   const metricLabel = useMetricLabel();
   if (impacts.length === 0) return null;
   return (
@@ -24,12 +26,12 @@ function ImpactChips({ impacts }: { impacts: Impact[] }) {
       {impacts.map((m) => (
         <span
           key={m.metric_ref}
-          title={m.basis === "inferred" ? "推断" : "原文明确"}
+          title={tr(m.basis === "inferred" ? "推断" : "原文明确")}
           className={`whitespace-nowrap rounded px-1 py-px text-[10px] ${TONE[m.direction]} ${
             m.basis === "inferred" ? "border border-dashed border-current/40" : ""
           }`}
         >
-          预计 {metricLabel(m.metric_ref) ?? m.metric_ref} {ARROW[m.direction]}
+          {tr("预计")} {metricLabel(m.metric_ref) ?? m.metric_ref} {ARROW[m.direction]}
         </span>
       ))}
     </span>
@@ -37,19 +39,20 @@ function ImpactChips({ impacts }: { impacts: Impact[] }) {
 }
 
 function ImpactNotes({ impacts }: { impacts: Impact[] }) {
+  const tr = useTranslation();
   const metricLabel = useMetricLabel();
   return (
     <>
       {impacts.map((m) => (
         <div key={m.metric_ref} className="mt-1.5 rounded bg-page/60 px-2 py-1 text-xs leading-5">
           <div className="font-medium text-ink">
-            预计 {metricLabel(m.metric_ref) ?? m.metric_ref} {ARROW_WORD[m.direction]}
+            {tr("预计")} {metricLabel(m.metric_ref) ?? m.metric_ref} {ARROW_WORD[m.direction]}
             <span className="ml-1 font-normal text-muted">
-              · {m.basis === "inferred" ? "根据原文推断" : "原文明确"}
+              · {tr(m.basis === "inferred" ? "根据原文推断" : "原文明确")}
               {m.note && ` · ${m.note}`}
             </span>
           </div>
-          {m.reason && <div>理由：{m.reason}</div>}
+          {m.reason && <div>{tr("理由：")}{m.reason}</div>}
         </div>
       ))}
     </>
@@ -94,6 +97,7 @@ function Numbered({ items, headText, detail }: {
 }
 
 export default function StrategyModule({ strategy }: { strategy: Strategy }) {
+  const tr = useTranslation();
   return (
     <ExpandScope>
       {(toggle) => (
@@ -102,7 +106,7 @@ export default function StrategyModule({ strategy }: { strategy: Strategy }) {
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {strategy.priorities.length > 0 && (
               <div className="rounded-lg border border-line bg-card p-4">
-                <h3 className="mb-2 text-sm font-bold">战略重点</h3>
+                <h3 className="mb-2 text-sm font-bold">{tr("战略重点")}</h3>
                 <Numbered
                   items={strategy.priorities}
                   headText={(e) => e.title ?? e.detail ?? ""}
@@ -112,7 +116,7 @@ export default function StrategyModule({ strategy }: { strategy: Strategy }) {
             )}
             {strategy.outlook.length > 0 && (
               <div className="rounded-lg border border-line bg-card p-4">
-                <h3 className="mb-2 text-sm font-bold">展望</h3>
+                <h3 className="mb-2 text-sm font-bold">{tr("展望")}</h3>
                 <Numbered
                   items={strategy.outlook}
                   headText={(e) => e.statement ?? ""}
@@ -122,7 +126,7 @@ export default function StrategyModule({ strategy }: { strategy: Strategy }) {
             )}
           </div>
           <p className="text-[11px] text-muted">
-            “预计”标签：↑ 可能上升，↓ 可能下降；虚线框为根据原文推断，实线为原文明确；点开条目看理由。
+            {tr("“预计”标签：↑ 可能上升，↓ 可能下降；虚线框为根据原文推断，实线为原文明确；点开条目看理由。")}
           </p>
         </div>
       )}

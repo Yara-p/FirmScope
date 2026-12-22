@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/language";
 import { useEffect, useState } from "react";
 import { useAi } from "../../lib/ai";
 import { isUnavailable, type Research } from "../../lib/research";
@@ -16,6 +17,7 @@ export default function AiExtractBar({
   research: Research;
   onDone: () => void;
 }) {
+  const tr = useTranslation();
   const { ensure } = useAi();
   const [running, setRunning] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -57,13 +59,13 @@ export default function AiExtractBar({
 
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-card px-3 py-2 text-xs">
-      <span className="font-medium">AI 抽取</span>
+      <span className="font-medium">{tr("AI 抽取")}</span>
       <span className="text-muted">
-        {running
+        {tr(running
           ? "进行中，约几分钟；可以离开页面"
           : notStarted && done === 0
             ? "用 Claude 整理画像、风险、小结"
-            : "部分未完成"}
+            : "部分未完成")}
       </span>
       <button
         type="button"
@@ -71,7 +73,7 @@ export default function AiExtractBar({
         onClick={start}
         className="ml-auto rounded bg-good px-2.5 py-0.5 text-white disabled:opacity-50"
       >
-        {running ? "抽取中…" : done > 0 ? "继续" : "开始"}
+        {tr(running ? "抽取中…" : done > 0 ? "继续" : "开始")}
       </button>
       {msg && <div className="w-full text-muted">{msg}</div>}
     </div>

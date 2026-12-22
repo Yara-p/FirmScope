@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/language";
 import { useInfoOpen } from "../InfoExpand";
 import { InfoButton } from "../valuation/Section";
 import { Expandable, ExpandScope } from "./Expand";
@@ -29,6 +30,7 @@ function Change({ r }: { r: Ratio }) {
 }
 
 function Donut({ group, size = 180, total }: { group: SegmentGroup; size?: number; total?: string }) {
+  const tr = useTranslation();
   const data = group.items.map((s, i) => ({ name: s.name, value: s.share.value ?? 0, color: PALETTE[i % PALETTE.length] }));
   return (
     <div className="relative" style={{ width: size, height: size }}>
@@ -52,7 +54,7 @@ function Donut({ group, size = 180, total }: { group: SegmentGroup; size?: numbe
             content={({ active, payload }) =>
               active && payload?.length ? (
                 <div className="rounded border border-line bg-card px-2 py-1 text-xs shadow-sm">
-                  {payload[0].name}：<span className="num">{pct(payload[0].value as number)}</span>
+                  {payload[0].name}{tr("：")}<span className="num">{pct(payload[0].value as number)}</span>
                 </div>
               ) : null
             }
@@ -105,6 +107,7 @@ function Detail({ item }: { item: SegmentItem }) {
 }
 
 function ItemRow({ item, color, scale }: { item: SegmentItem; color: string; scale: ReturnType<typeof moneyScale> }) {
+  const tr = useTranslation();
   const kind = item.description?.kind ? KIND[item.description.kind] : null;
   const detail = <Detail item={item} />;
   return (
@@ -118,7 +121,7 @@ function ItemRow({ item, color, scale }: { item: SegmentItem; color: string; sca
               <span className="flex flex-wrap items-center gap-x-2">
                 <span className="text-sm font-medium">{item.name}</span>
                 {kind && <span className={`rounded px-1.5 py-px text-[10px] ${kind.cls}`}>{kind.label}</span>}
-                {item.needs_review && <span className="rounded bg-bad-soft px-1.5 text-[11px] text-bad">LLM 抽取，待核对</span>}
+                {item.needs_review && <span className="rounded bg-bad-soft px-1.5 text-[11px] text-bad">{tr("LLM 抽取，待核对")}</span>}
               </span>
               <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-neutral-soft">
                 <span className="block h-full rounded-full" style={{ width: `${(item.share.value ?? 0) * 100}%`, background: color }} />
@@ -143,6 +146,7 @@ function ItemRow({ item, color, scale }: { item: SegmentItem; color: string; sca
 
 /** 一个维度一张卡：饼图 + 可展开的逐项列表 */
 function GroupCard({ group, title, filing, size = 180 }: { group: SegmentGroup; title: string; filing: FilingRef; size?: number }) {
+  const tr = useTranslation();
   const values = group.items.map((s) => s.revenue?.value ?? null);
   const scale = moneyScale(values);
   const total = values.reduce<number>((a, v) => a + (v ?? 0), 0);
@@ -153,7 +157,7 @@ function GroupCard({ group, title, filing, size = 180 }: { group: SegmentGroup; 
         <div className="rounded-lg border border-line bg-card p-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
             <span>
-              <span className="font-medium text-ink">{title}</span> · FY{filing.fiscal_year}（截至 {group.period_end}）
+              <span className="font-medium text-ink">{title}</span> · FY{filing.fiscal_year}{tr("（截至")} {group.period_end}{tr("）")}
             </span>
             {hasDetail && toggle}
           </div>
@@ -199,20 +203,21 @@ function SmallGroup({ group, title }: { group: SegmentGroup; title: string }) {
 }
 
 function XbrlSources({ group, filing }: { group: SegmentGroup; filing: FilingRef }) {
+  const tr = useTranslation();
   const [open, toggleOpen] = useInfoOpen();
   return (
     <div className="text-[11px] text-muted">
-      <InfoButton open={open} onClick={toggleOpen} title="口径与数据出处" />
+      <InfoButton open={open} onClick={toggleOpen} title={tr("口径与数据出处")} />
       {open && (
         <ul className="mt-1 space-y-0.5">
-          <li>占比 = 该项 Revenue / 各项合计（= 合并 Revenue）；同比 = 本期 / 上年 − 1；Operating Margin = 分部 Operating Income / 分部 Revenue</li>
+          <li>{tr("占比 = 该项 Revenue / 各项合计（= 合并 Revenue）；同比 = 本期 / 上年 − 1；Operating Margin = 分部 Operating Income / 分部 Revenue")}</li>
           {group.items.map((s) => (
             <li key={s.member}>
-              {s.name}：us-gaap:{s.revenue?.concept}，{s.revenue?.period_start}–{s.revenue?.period_end}，维度成员 {s.member}
+              {s.name}：us-gaap:{s.revenue?.concept}{tr("，")}{s.revenue?.period_start}–{s.revenue?.period_end}{tr("，维度成员")} {s.member}
             </li>
           ))}
           <li>
-            申报：{filing.form} {filing.filing_date}
+            {tr("申报：")}{filing.form} {filing.filing_date}
           </li>
         </ul>
       )}
@@ -221,18 +226,19 @@ function XbrlSources({ group, filing }: { group: SegmentGroup; filing: FilingRef
 }
 
 export default function SegmentsModule({ segments }: { segments: Segments }) {
+  const tr = useTranslation();
   const p = segments.primary;
-  if (!p) return <div className="text-sm text-muted">暂无数据：该 10-K 的 XBRL 中没有分部、产品或地区维度的 Revenue。</div>;
+  if (!p) return <div className="text-sm text-muted">{tr("暂无数据：该 10-K 的 XBRL 中没有分部、产品或地区维度的 Revenue。")}</div>;
   const isProductAxis = p.axis === "srt:ProductOrServiceAxis";
   const product = segments.product && segments.product.axis !== p.axis && segments.product.complete ? segments.product : null;
   const geo = segments.geography && segments.geography.axis !== p.axis && segments.geography.complete ? segments.geography : null;
   return (
     <div className="space-y-3">
-      <GroupCard group={p} title={isProductAxis ? "按产品 / 服务" : `按${p.axis_label}`} filing={segments.filing} />
-      {product && <GroupCard group={product} title="按产品 / 服务" filing={segments.filing} size={150} />}
+      <GroupCard group={p} title={tr(isProductAxis ? "按产品 / 服务" : `按${p.axis_label}`)} filing={segments.filing} />
+      {product && <GroupCard group={product} title={tr("按产品 / 服务")} filing={segments.filing} size={150} />}
       {geo && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <SmallGroup group={geo} title="地区" />
+          <SmallGroup group={geo} title={tr("地区")} />
         </div>
       )}
     </div>

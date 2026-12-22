@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 // 板块级“展开全部 ⓘ”（用户 2026-12-06）：每个带 ⓘ 的板块标题旁一键展开 / 收起板块内所有解释。
@@ -7,15 +8,16 @@ type Ctx = { all: boolean; version: number };
 const InfoCtx = createContext<Ctx>({ all: false, version: 0 });
 
 export function useInfoScope() {
+  const tr = useTranslation();
   const [st, setSt] = useState<Ctx>({ all: false, version: 0 });
   const toggle = (
     <button
       type="button"
       onClick={() => setSt((s) => ({ all: !s.all, version: s.version + 1 }))}
       className="text-xs text-muted hover:text-good"
-      title={st.all ? "收起本板块所有解释" : "展开本板块所有解释"}
+      title={tr(st.all ? "收起本板块所有解释" : "展开本板块所有解释")}
     >
-      {st.all ? "收起解释" : "展开解释"}
+      {tr(st.all ? "收起解释" : "展开解释")}
     </button>
   );
   return { value: st, toggle };

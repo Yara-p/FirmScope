@@ -1,0 +1,25 @@
+[Unit]
+Description=Import FirmScope industry benchmarks
+Requires=firmscope.service
+After=firmscope.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+User=firmscope
+StateDirectory=firmscope
+StateDirectoryMode=0700
+WorkingDirectory=/opt/firmscope/backend
+EnvironmentFile=/etc/firmscope.env
+Environment=HOME=/var/lib/firmscope
+Environment=DATA_DIR=/var/lib/firmscope
+Environment=DATABASE_URL=sqlite:////var/lib/firmscope/firmscope.db
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/firmscope/.venv/bin/python -m app.pipeline.setup_data
+TimeoutStartSec=15min
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+CapabilityBoundingSet=

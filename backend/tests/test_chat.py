@@ -154,6 +154,13 @@ def test_build_prompt_includes_history_and_skips_errors():
     assert p.endswith("现在请回答我的新消息：\n\n第三问")
 
 
+def test_response_language_is_selected_per_message():
+    assert "Answer in English" in chat_service.framework_text()
+    assert "用简体中文回答" in chat_service.framework_text("zh")
+    assert "用英文名" in chat_service.framework_text("mix")
+    assert "Answer in English" in chat_service.framework_text("en")
+
+
 def test_framework_text_has_notes_and_metric_formulas():
     t = chat_service.framework_text()
     assert "避坑清单" in t and "实战速查表" in t

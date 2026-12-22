@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language";
 import { useEffect, useState } from "react";
 import { fetchFavorite, setFavorite, type FavKind } from "../lib/industry";
 
@@ -13,6 +14,7 @@ export default function FavoriteButton({
   initial?: boolean;
   onChange?: (on: boolean) => void;
 }) {
+  const tr = useTranslation();
   const [on, setOn] = useState<boolean | null>(initial ?? null);
   const [busy, setBusy] = useState(false);
 
@@ -46,12 +48,12 @@ export default function FavoriteButton({
       onClick={toggle}
       disabled={on === null || busy}
       aria-pressed={!!on}
-      title={on ? "取消收藏" : "收藏"}
+      title={tr(on ? "取消收藏" : "收藏")}
       className={`rounded-md border px-2 py-0.5 text-xs transition ${
         on ? "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300" : "border-line bg-card text-muted hover:text-ink"
       }`}
     >
-      {on ? "★ 已收藏" : "☆ 收藏"}
+      {tr(on ? "★ 已收藏" : "☆ 收藏")}
     </button>
   );
 }

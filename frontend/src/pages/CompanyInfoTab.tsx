@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import AiExtractBar from "../components/research/AiExtractBar";
 import DataChecksModule from "../components/DataChecksModule";
@@ -31,7 +32,8 @@ function groupCards(cards: Card[]): [string, Card[]][] {
 }
 
 function Missing({ reason }: { reason: string }) {
-  return <div className="rounded-lg border border-dashed border-line p-4 text-sm text-muted">{reason}</div>;
+  const tr = useTranslation();
+  return <div className="rounded-lg border border-dashed border-line p-4 text-sm text-muted">{tr(reason)}</div>;
 }
 
 function useResearch(ticker: string, nonce: number) {
@@ -61,14 +63,16 @@ function ResearchSlot<T extends object>({
   pick: (r: Research) => T;
   render: (v: Exclude<T, { unavailable_reason: string }>) => ReactNode;
 }) {
+  const tr = useTranslation();
   if (state.error) return <Missing reason={`无法加载：${state.error}`} />;
-  if (!state.data) return <div className="text-sm text-muted">加载中…</div>;
+  if (!state.data) return <div className="text-sm text-muted">{tr("加载中…")}</div>;
   const v = pick(state.data);
   if (isUnavailable(v)) return <Missing reason={v.unavailable_reason} />;
   return <>{render(v as Exclude<T, { unavailable_reason: string }>)}</>;
 }
 
 export default function CompanyInfoTab({ info, onChecksRerun }: { info: CompanyInfo; onChecksRerun?: () => void }) {
+  const tr = useTranslation();
   const [nonce, setNonce] = useState(0);
   const research = useResearch(info.company.ticker, nonce);
   const reloadResearch = useCallback(() => setNonce((n) => n + 1), []);
@@ -76,15 +80,15 @@ export default function CompanyInfoTab({ info, onChecksRerun }: { info: CompanyI
   if (info.unsupported) {
     return (
       <section role="status" className="rounded-lg border border-bad bg-bad-soft p-5 text-sm">
-        <div className="font-medium text-bad">暂不支持的行业：{info.unsupported.label}</div>
-        <div className="mt-1">{info.unsupported.reason}。通用指标卡片、财务表和红旗检测不适用，因此不显示。</div>
+        <div className="font-medium text-bad">{tr("暂不支持的行业：")}{tr(info.unsupported.label)}</div>
+        <div className="mt-1">{info.unsupported.reason}{tr("。通用指标卡片、财务表和红旗检测不适用，因此不显示。")}</div>
       </section>
     );
   }
   if (info.latest_fiscal_year === null) {
     return (
       <section className="rounded-lg border border-line bg-card p-5 text-sm text-muted">
-        暂无数据：数据库中没有该公司任何财年的 Revenue 数据。
+        {tr("暂无数据：数据库中没有该公司任何财年的 Revenue 数据。")}
       </section>
     );
   }
@@ -102,35 +106,35 @@ export default function CompanyInfoTab({ info, onChecksRerun }: { info: CompanyI
         )}
         {pause && (
           <div role="status" className="rounded-lg border border-bad bg-bad-soft p-3 text-sm text-bad">
-            LLM 抽取已暂停（Claude 订阅额度用尽或被限流），预计恢复：
-            {pause.resets_at_text ?? new Date(pause.paused_until).toLocaleString()}。恢复后点「AI 抽取」的“继续”，从断点继续。
+            {tr("LLM 抽取已暂停（Claude 订阅额度用尽或被限流），预计恢复：")}
+            {pause.resets_at_text ?? new Date(pause.paused_until).toLocaleString()}{tr("。恢复后点「AI 抽取」的“继续”，从断点继续。")}
           </div>
         )}
         {failed.length > 0 && (
           <div role="alert" className="rounded-lg border border-bad bg-bad-soft p-3 text-xs text-bad">
-            {failed.length} 个抽取任务失败：{failed.map((j) => `${j.task}（${j.error?.slice(0, 80)}）`).join("；")}
+            {failed.length} {tr("个抽取任务失败：")}{failed.map((j) => `${j.task}（${j.error?.slice(0, 80)}）`).join("；")}
           </div>
         )}
 
-        <Module index={1} title="公司画像" source="10-K Item 1，LLM 整理">
+        <Module index={1} title={tr("公司画像")} source={tr("10-K Item 1，LLM 整理")}>
           <ResearchSlot state={research} pick={(r) => r.profile} render={(p) => <ProfileModule profile={p} />} />
         </Module>
 
-        <Module index={2} title="业务板块" source="XBRL 维度数据">
+        <Module index={2} title={tr("业务板块")} source={tr("XBRL 维度数据")}>
           <ResearchSlot state={research} pick={(r) => r.segments} render={(s) => <SegmentsModule segments={s} />} />
         </Module>
 
         <Module
           index={3}
-          title="关键财务"
-          source={`SEC XBRL（10-K / 10-Q），GAAP，最新完整财年${
+          title={tr("关键财务")}
+          source={tr(`SEC XBRL（10-K / 10-Q），GAAP，最新完整财年${
             info.price ? `；股价：${info.price.source} ${info.price.day} 收盘${info.price.stale ? "（刷新失败，用旧数据）" : ""}` : ""
-          }`}
+          }`)}
         >
           <div className="space-y-4">
             {groupCards(info.cards).map(([group, cards]) => (
               <div key={group}>
-                <h3 className="mb-1.5 text-[11px] font-medium tracking-wide text-muted">{group}</h3>
+                <h3 className="mb-1.5 text-[11px] font-medium tracking-wide text-muted">{tr(group)}</h3>
                 {finSum?.groups?.[group] && <GroupSummaryLine summary={finSum.groups[group]} values={finSum.values} />}
                 <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {cards.map((c) => (
@@ -142,14 +146,14 @@ export default function CompanyInfoTab({ info, onChecksRerun }: { info: CompanyI
           </div>
           {info.financials && (
             <div className="pt-2">
-              <h3 className="mb-2 text-sm font-bold">三年核心财务</h3>
+              <h3 className="mb-2 text-sm font-bold">{tr("三年核心财务")}</h3>
               <FinancialTable data={info.financials} sources={info.sources} />
             </div>
           )}
           <DataChecksSection ticker={info.company.ticker} onRerun={onChecksRerun} />
         </Module>
 
-        <Module index={4} title="财务小结" source="SEC XBRL 指标与红旗，LLM 分析；数字由程序从 XBRL 填入">
+        <Module index={4} title={tr("财务小结")} source={tr("SEC XBRL 指标与红旗，LLM 分析；数字由程序从 XBRL 填入")}>
           <ResearchSlot
             state={research}
             pick={(r) => r.summaries.financial}
@@ -157,11 +161,11 @@ export default function CompanyInfoTab({ info, onChecksRerun }: { info: CompanyI
           />
         </Module>
 
-        <Module index={5} title="风险因素" source="10-K Item 1A 年度对比 + 10-Q Part II Item 1A，LLM 归纳">
+        <Module index={5} title={tr("风险因素")} source={tr("10-K Item 1A 年度对比 + 10-Q Part II Item 1A，LLM 归纳")}>
           <ResearchSlot state={research} pick={(r) => r.risks} render={(r) => <RisksModule risks={r} />} />
         </Module>
 
-        <Module index={6} title="红旗检测" source="SEC XBRL 规则；审计师 / going concern 为申报文本规则；指引未实现来自上年 MD&A 目标核对">
+        <Module index={6} title={tr("红旗检测")} source={tr("SEC XBRL 规则；审计师 / going concern 为申报文本规则；指引未实现来自上年 MD&A 目标核对")}>
           <RedFlags
             flags={info.red_flags}
             sources={info.sources}
@@ -170,11 +174,11 @@ export default function CompanyInfoTab({ info, onChecksRerun }: { info: CompanyI
           />
         </Module>
 
-        <Module index={7} title="未来战略" source="10-K Item 7 MD&A，LLM 整理">
+        <Module index={7} title={tr("未来战略")} source={tr("10-K Item 7 MD&A，LLM 整理")}>
           <ResearchSlot state={research} pick={(r) => r.strategy} render={(s) => <StrategyModule strategy={s} />} />
         </Module>
 
-        <Module index={8} title="综合总结" source="综合以上各模块，LLM 分析；数字由程序从 XBRL 填入">
+        <Module index={8} title={tr("综合总结")} source={tr("综合以上各模块，LLM 分析；数字由程序从 XBRL 填入")}>
           <ResearchSlot
             state={research}
             pick={(r) => r.summaries.overall}
@@ -191,6 +195,7 @@ const CHECK_RULES =
   "规则判断，不用 LLM：SEC XBRL vs FMP（免费档最近 5 个财年 + 5 个季度，期末日期对齐，TTM 不比较），相差 ≤ 2% 算一致，EPS 用 ±$0.01；超出时先换口径重算（重述、拆股、基本 / 稀释、NCI、租赁、无形资产 Capex），能对上算“口径不同”。股价：Alpha Vantage vs FMP 同日实际收盘价。内部勾稽：SEC XBRL 报告值 vs 由其他科目推算（资产负债表恒等式、四季合计、毛利、EPS、分部合计、债券清单 / 到期表；容差见 config/thresholds.yaml）。";
 
 function DataChecksSection({ ticker, onRerun }: { ticker: string; onRerun?: () => void }) {
+  const tr = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <div className="border-t border-line pt-3">
@@ -201,14 +206,14 @@ function DataChecksSection({ ticker, onRerun }: { ticker: string; onRerun?: () =
         className="flex items-center gap-1.5 text-sm font-bold hover:text-good"
       >
         <span className="text-xs text-muted">{open ? "▾" : "▸"}</span>
-        数据复核
+        {tr("数据复核")}
       </button>
       {open && (
         <div className="mt-3 space-y-3">
-          <ErrorBoundary label="数据复核">
+          <ErrorBoundary label={tr("数据复核")}>
             <DataChecksModule ticker={ticker} onRerun={onRerun} />
           </ErrorBoundary>
-          <div className="text-[11px] leading-relaxed text-muted">出处：{CHECK_RULES}</div>
+          <div className="text-[11px] leading-relaxed text-muted">{tr("出处：")}{CHECK_RULES}</div>
         </div>
       )}
     </div>

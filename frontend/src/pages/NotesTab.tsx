@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language";
 import { useEffect, useState } from "react";
 import { useChat } from "../components/chat/ChatProvider";
 import { deleteNote, listNotes, renameNote, type Note } from "../lib/notes";
@@ -17,6 +18,7 @@ function period(n: Note) {
 }
 
 function NoteCard({ n, open, onToggle, onChanged }: { n: Note; open: boolean; onToggle: () => void; onChanged: () => void }) {
+  const tr = useTranslation();
   const { openSession } = useChat();
   const [error, setError] = useState<string | null>(null);
   const rename = () => {
@@ -35,7 +37,7 @@ function NoteCard({ n, open, onToggle, onChanged }: { n: Note; open: boolean; on
         <span className="min-w-0 flex-1">
           <span className="block font-medium">{n.title}</span>
           <span className="num mt-0.5 block text-xs text-muted">
-            {n.ticker ? `${n.company_name}（${n.ticker}）` : "通用"} · {period(n)}
+            {tr(n.ticker ? `${n.company_name}（${n.ticker}）` : "通用")} · {period(n)}
           </span>
         </span>
       </button>
@@ -44,7 +46,7 @@ function NoteCard({ n, open, onToggle, onChanged }: { n: Note; open: boolean; on
         <div className="space-y-4 border-t border-line px-4 pb-4 pt-3 text-sm">
           {n.key_points.length > 0 && (
             <section>
-              <h3 className="mb-1.5 text-xs font-medium text-muted">关键知识点</h3>
+              <h3 className="mb-1.5 text-xs font-medium text-muted">{tr("关键知识点")}</h3>
               <dl className="space-y-1.5">
                 {n.key_points.map((p) => (
                   <div key={p.term} className="rounded-md bg-page/60 px-3 py-2">
@@ -57,7 +59,7 @@ function NoteCard({ n, open, onToggle, onChanged }: { n: Note; open: boolean; on
           )}
           {n.discussion.length > 0 && (
             <section>
-              <h3 className="mb-1.5 text-xs font-medium text-muted">讨论内容</h3>
+              <h3 className="mb-1.5 text-xs font-medium text-muted">{tr("讨论内容")}</h3>
               <ul className="list-disc space-y-1 pl-5 leading-6">
                 {n.discussion.map((d, i) => (
                   <li key={i}>{d}</li>
@@ -67,22 +69,22 @@ function NoteCard({ n, open, onToggle, onChanged }: { n: Note; open: boolean; on
           )}
           {n.conclusion && (
             <section>
-              <h3 className="mb-1.5 text-xs font-medium text-muted">最终结论</h3>
+              <h3 className="mb-1.5 text-xs font-medium text-muted">{tr("最终结论")}</h3>
               <p className="rounded-md border-l-2 border-good bg-good-soft/40 px-3 py-2 leading-6">{n.conclusion}</p>
             </section>
           )}
-          {error && <div className="text-xs text-down">{error}</div>}
+          {error && <div className="text-xs text-down">{tr(error)}</div>}
           <div className="flex gap-4 border-t border-line pt-2">
             {n.session_id !== null && (
               <button type="button" className={link} onClick={() => openSession(n.session_id!, n.ticker)}>
-                打开对话
+                {tr("打开对话")}
               </button>
             )}
             <button type="button" className={link} onClick={rename}>
-              改名
+              {tr("改名")}
             </button>
             <button type="button" className={`${link} hover:text-down`} onClick={remove}>
-              删除
+              {tr("删除")}
             </button>
           </div>
         </div>
@@ -92,6 +94,7 @@ function NoteCard({ n, open, onToggle, onChanged }: { n: Note; open: boolean; on
 }
 
 function Group({ title, items, onChanged }: { title: string; items: Note[] | null; onChanged: () => void }) {
+  const tr = useTranslation();
   const [open, setOpen] = useState<Set<number>>(new Set());
   // 默认展开最新一份
   useEffect(() => {
@@ -101,9 +104,9 @@ function Group({ title, items, onChanged }: { title: string; items: Note[] | nul
     <section className="space-y-2">
       <h2 className="text-base font-bold">{title}</h2>
       {items === null ? (
-        <div className="text-sm text-muted">加载中…</div>
+        <div className="text-sm text-muted">{tr("加载中…")}</div>
       ) : items.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-line p-4 text-sm text-muted">暂无笔记</div>
+        <div className="rounded-lg border border-dashed border-line p-4 text-sm text-muted">{tr("暂无笔记")}</div>
       ) : (
         items.map((n) => (
           <NoteCard
@@ -127,6 +130,7 @@ function Group({ title, items, onChanged }: { title: string; items: Note[] | nul
 }
 
 export default function NotesTab({ ticker }: { ticker: string }) {
+  const tr = useTranslation();
   const { notesVersion, bumpNotes } = useChat();
   const [company, setCompany] = useState<Note[] | null>(null);
   const [general, setGeneral] = useState<Note[] | null>(null);
@@ -143,10 +147,10 @@ export default function NotesTab({ ticker }: { ticker: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="text-sm text-muted">在 AI 对话窗口点“整理到笔记”，把一段对话存成笔记</div>
-      {error && <div className="text-sm text-down">无法加载：{error}</div>}
+      <div className="text-sm text-muted">{tr("在 AI 对话窗口点“整理到笔记”，把一段对话存成笔记")}</div>
+      {error && <div className="text-sm text-down">{tr("无法加载：")}{tr(error)}</div>}
       <Group title={ticker} items={company} onChanged={bumpNotes} />
-      <Group title="通用" items={general} onChanged={bumpNotes} />
+      <Group title={tr("通用")} items={general} onChanged={bumpNotes} />
     </div>
   );
 }

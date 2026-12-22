@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/language";
 import { useState } from "react";
 import { formatMoney, upDown } from "../../lib/format";
 import { pct, usd, type DcfData, type DcfDistribution, type ParamKey, type Params, type ScenarioKey, type TornadoRow } from "../../lib/valuation";
@@ -21,6 +22,7 @@ const TORNADO_LABEL: Record<TornadoRow["param"], string> = {
 
 /** 模拟分布直方图：P10–P90 区间着色，竖线 = 中位数 / 股价 */
 function Histogram({ dist, price }: { dist: DcfDistribution; price: number | null }) {
+  const tr = useTranslation();
   const h = dist.histogram;
   if (!h || dist.p10 === undefined || dist.p50 === undefined || dist.p90 === undefined) return null;
   const lo = h.edges[0];
@@ -48,7 +50,7 @@ function Histogram({ dist, price }: { dist: DcfDistribution; price: number | nul
         </div>
         <div className="absolute inset-y-0 w-0.5 bg-good" style={{ left: pos(dist.p50) }} title={`P50 ${usd(dist.p50)}`} />
         {price !== null && !priceOut && (
-          <div className="absolute inset-y-0 w-0.5 bg-down/80" style={{ left: pos(price) }} title={`股价 ${usd(price)}`} />
+          <div className="absolute inset-y-0 w-0.5 bg-down/80" style={{ left: pos(price) }} title={tr(`股价 ${usd(price)}`)} />
         )}
       </div>
       <div className="num relative mt-1 h-4 border-t border-line text-[10px] text-muted">
@@ -65,17 +67,17 @@ function Histogram({ dist, price }: { dist: DcfDistribution; price: number | nul
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
         <span>
           <span className="mr-1 inline-block h-2.5 w-3 rounded-sm bg-good/60 align-middle" />
-          中间 80%（P10–P90）
+          {tr("中间 80%（P10–P90）")}
         </span>
         <span>
           <span className="mr-1 inline-block h-3 w-0.5 bg-good align-middle" />
-          中位数
+          {tr("中位数")}
         </span>
         {price !== null && (
           <span>
             <span className="mr-1 inline-block h-3 w-0.5 bg-down/80 align-middle" />
-            股价 {usd(price)}
-            {priceOut && (price < lo ? "（低于所有模拟结果，图外）" : "（高于所有模拟结果，图外）")}
+            {tr("股价")} {usd(price)}
+            {tr(priceOut && (price < lo ? "（低于所有模拟结果，图外）" : "（高于所有模拟结果，图外）"))}
           </span>
         )}
       </div>
@@ -85,6 +87,7 @@ function Histogram({ dist, price }: { dist: DcfDistribution; price: number | nul
 
 /** 龙卷风图：一次只把一个假设从最低换到最高，每股价值的变动范围；条越长越关键 */
 function Tornado({ rows, base, price }: { rows: TornadoRow[]; base: number | null; price: number | null }) {
+  const tr = useTranslation();
   if (rows.length === 0) return null;
   const vals = rows.flatMap((r) => [r.value_at_low, r.value_at_high]);
   if (base !== null) vals.push(base);
@@ -118,8 +121,8 @@ function Tornado({ rows, base, price }: { rows: TornadoRow[]; base: number | nul
         );
       })}
       <div className="text-[11px] text-muted">
-        其余假设用 Base；灰线 = Base {usd(base)}
-        {price !== null && price >= lo && price <= hi && "，红线 = 股价"}
+        {tr("其余假设用 Base；灰线 = Base")} {usd(base)}
+        {tr(price !== null && price >= lo && price <= hi && "，红线 = 股价")}
         {rows.some((r) => r.note) && `；* ${rows.find((r) => r.note)?.note}`}
       </div>
     </div>
@@ -139,15 +142,16 @@ function Upside({ v }: { v: number | null }) {
 
 /** DCF 详细说明（用户 2026-12-06）：DCF 是什么 → 三个情景什么意思、怎么来的 → 概率加权是什么、怎么算、怎么看 */
 function Guide({ g }: { g: NonNullable<DcfData["guide"]> }) {
+  const tr = useTranslation();
   return (
     <div className="space-y-3 rounded-xl border border-line bg-card p-3 text-xs leading-relaxed">
       <div>
-        <div className="mb-0.5 text-sm font-medium">DCF 是什么</div>
+        <div className="mb-0.5 text-sm font-medium">{tr("DCF 是什么")}</div>
         <p className="text-ink/80">{g.what}</p>
       </div>
       <div>
-        <div className="mb-0.5 text-sm font-medium">假设范围怎么来的</div>
-        <p className="mb-1 text-ink/80">每个关键假设给一个范围：Bear = 最低、Base = 最可能、Bull = 最高。</p>
+        <div className="mb-0.5 text-sm font-medium">{tr("假设范围怎么来的")}</div>
+        <p className="mb-1 text-ink/80">{tr("每个关键假设给一个范围：Bear = 最低、Base = 最可能、Bull = 最高。")}</p>
         <ol className="list-decimal space-y-0.5 pl-5 text-ink/80">
           {g.sources.map((x) => (
             <li key={x}>{x}</li>
@@ -158,7 +162,7 @@ function Guide({ g }: { g: NonNullable<DcfData["guide"]> }) {
         {g.scenarios.map((s) => (
           <div key={s.key} className={`rounded-lg border-t-2 bg-neutral-soft/50 p-2 ${s.key === "bear" ? "border-t-down" : s.key === "bull" ? "border-t-up" : "border-t-neutral"}`}>
             <div className="flex items-baseline justify-between gap-2">
-              <span className="font-medium">{s.label}</span>
+              <span className="font-medium">{tr(s.label)}</span>
               <span className="num text-muted">
                 {usd(s.per_share)}
               </span>
@@ -169,23 +173,23 @@ function Guide({ g }: { g: NonNullable<DcfData["guide"]> }) {
                 <li key={a}>{a}</li>
               ))}
             </ul>
-            {s.premise && <p className="mt-1 text-ink/70">前提：{s.premise}</p>}
+            {s.premise && <p className="mt-1 text-ink/70">{tr("前提：")}{s.premise}</p>}
           </div>
         ))}
       </div>
       <div className="space-y-1 rounded-lg bg-good-soft/30 p-2">
-        <div className="text-sm font-medium">模拟分布是什么</div>
+        <div className="text-sm font-medium">{tr("模拟分布是什么")}</div>
         <p>{g.distribution.what}</p>
         {g.distribution.how && (
           <p>
-            <span className="font-medium">怎么算：</span>
+            <span className="font-medium">{tr("怎么算：")}</span>
             {g.distribution.how}
           </p>
         )}
         <p className="text-muted">{g.distribution.caveat}</p>
         {g.distribution.read.length > 0 && (
           <div>
-            <span className="font-medium">怎么看：</span>
+            <span className="font-medium">{tr("怎么看：")}</span>
             <ol className="mt-0.5 list-decimal space-y-0.5 pl-5">
               {g.distribution.read.map((x) => (
                 <li key={x}>{x}</li>
@@ -207,6 +211,7 @@ export default function DcfPanel({
   onSave: (s: Partial<Record<ScenarioKey, Partial<Params>>>, deductSbc?: boolean) => Promise<void>;
   onReset: () => Promise<void>;
 }) {
+  const tr = useTranslation();
   const [tab, setTab] = useState<ScenarioKey>("base");
   const [draft, setDraft] = useState<Partial<Record<ParamKey, string>>>({});
   const [busy, setBusy] = useState(false);
@@ -249,9 +254,9 @@ export default function DcfPanel({
               }}
               className={`rounded-xl border p-3 text-left ${tab === k ? "border-good bg-good-soft/40" : "border-line bg-card hover:border-good"}`}
             >
-              <div className="text-xs text-muted">{s.label}</div>
+              <div className="text-xs text-muted">{tr(s.label)}</div>
               {s.per_share === null ? (
-                <div className="text-xs text-muted">暂无：{s.unavailable_reason}</div>
+                <div className="text-xs text-muted">{tr("暂无：")}{tr(s.unavailable_reason)}</div>
               ) : (
                 <div className="flex items-baseline gap-2">
                   <span className="num text-xl font-bold">{usd(s.per_share)}</span>
@@ -262,9 +267,9 @@ export default function DcfPanel({
           );
         })}
         <div className="rounded-xl border border-good/40 bg-card p-3">
-          <div className="text-xs text-muted">模拟中位数 P50</div>
+          <div className="text-xs text-muted">{tr("模拟中位数 P50")}</div>
           {dist.p50 === undefined ? (
-            <div className="text-xs text-muted">暂无：{dist.unavailable_reason}</div>
+            <div className="text-xs text-muted">{tr("暂无：")}{tr(dist.unavailable_reason)}</div>
           ) : (
             <>
               <div className="flex items-baseline gap-2">
@@ -278,24 +283,24 @@ export default function DcfPanel({
           )}
         </div>
       </div>
-      <div className="text-[11px] text-muted">Bear / Bull = 所有假设同时取最差 / 最好的极端组合，只作边界</div>
+      <div className="text-[11px] text-muted">{tr("Bear / Bull = 所有假设同时取最差 / 最好的极端组合，只作边界")}</div>
 
       {dist.p50 !== undefined && (
         <div className="grid gap-3 lg:grid-cols-2">
           <div className="rounded-xl border border-line bg-card p-3">
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-sm font-medium">模拟分布</span>
+              <span className="text-sm font-medium">{tr("模拟分布")}</span>
               {dist.price_share_above !== null && dist.price_share_above !== undefined && (
                 <span className="text-xs">
-                  <span className="num font-medium">{pct(dist.price_share_above, 0)}</span> 的模拟价值高于股价 {usd(d.price)}
+                  <span className="num font-medium">{pct(dist.price_share_above, 0)}</span> {tr("的模拟价值高于股价")} {usd(d.price)}
                 </span>
               )}
             </div>
             <Histogram dist={dist} price={d.price} />
-            <div className="mt-1 text-[10px] text-muted">{(dist.n_valid ?? 0).toLocaleString()} 次模拟；假设范围内的模型比例，不是股价涨跌概率</div>
+            <div className="mt-1 text-[10px] text-muted">{(dist.n_valid ?? 0).toLocaleString()} {tr("次模拟；假设范围内的模型比例，不是股价涨跌概率")}</div>
           </div>
           <div className="rounded-xl border border-line bg-card p-3">
-            <div className="mb-2 text-sm font-medium">哪个假设最关键</div>
+            <div className="mb-2 text-sm font-medium">{tr("哪个假设最关键")}</div>
             <Tornado rows={d.tornado} base={d.scenarios.base.per_share} price={d.price} />
           </div>
         </div>
@@ -306,7 +311,7 @@ export default function DcfPanel({
       {!d.guide && sc.explain && (
         <div className="grid gap-3 rounded-xl border border-line bg-card p-3 text-xs sm:grid-cols-2">
           <div>
-            <div className="mb-0.5 font-medium">{sc.label} 情景的假设</div>
+            <div className="mb-0.5 font-medium">{tr(sc.label)} {tr("情景的假设")}</div>
             <ul className="list-disc space-y-0.5 pl-4 leading-relaxed text-ink/80">
               {sc.explain.assumptions.map((a) => (
                 <li key={a}>{a}</li>
@@ -314,7 +319,7 @@ export default function DcfPanel({
             </ul>
           </div>
           <div>
-            <div className="mb-0.5 font-medium">前提条件：什么情况下会这样</div>
+            <div className="mb-0.5 font-medium">{tr("前提条件：什么情况下会这样")}</div>
             <p className="leading-relaxed text-ink/80">{sc.explain.premise}</p>
           </div>
         </div>
@@ -323,12 +328,12 @@ export default function DcfPanel({
       <div className="rounded-xl border border-line bg-card p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-medium">
-            {sc.label} 参数（可修改）
-            <span className="ml-1 font-normal text-muted">{tab === "base" ? "= 每个假设最可能的值" : tab === "bear" ? "= 模拟范围的最差一端" : "= 模拟范围的最好一端"}</span>
+            {tr(sc.label)} {tr("参数（可修改）")}
+            <span className="ml-1 font-normal text-muted">{tr(tab === "base" ? "= 每个假设最可能的值" : tab === "bear" ? "= 模拟范围的最差一端" : "= 模拟范围的最好一端")}</span>
           </span>
           <label className="flex items-center gap-1 text-muted">
             <input type="checkbox" checked={d.deduct_sbc} disabled={busy} onChange={(e) => onSave({}, e.target.checked)} />
-            FCF 扣 SBC
+            {tr("FCF 扣 SBC")}
           </label>
         </div>
         <table className="w-full text-sm">
@@ -352,7 +357,7 @@ export default function DcfPanel({
                       <span className="text-muted">%</span>
                     </span>
                   </td>
-                  <td className="num w-28 py-1.5 pl-2 text-right text-[11px] text-muted">{changed ? `默认 ${pct(def)}` : "默认"}</td>
+                  <td className="num w-28 py-1.5 pl-2 text-right text-[11px] text-muted">{tr(changed ? `默认 ${pct(def)}` : "默认")}</td>
                 </tr>
               );
             })}
@@ -360,17 +365,17 @@ export default function DcfPanel({
         </table>
         <div className="mt-2 flex flex-wrap gap-2 text-xs">
           <button type="button" disabled={busy || Object.keys(draft).length === 0} onClick={save} className="rounded bg-good px-3 py-1 text-white disabled:opacity-40">
-            保存假设
+            {tr("保存假设")}
           </button>
           <button type="button" disabled={busy} onClick={() => onReset()} className="rounded border border-line px-3 py-1">
-            全部恢复默认
+            {tr("全部恢复默认")}
           </button>
           <button type="button" onClick={() => setShowSrc(!showSrc)} className="ml-auto text-muted hover:text-good">
-            {showSrc ? "收起假设来源" : "假设来源"}
+            {tr(showSrc ? "收起假设来源" : "假设来源")}
           </button>
           {sc.rows && (
             <button type="button" onClick={() => setShowRows(!showRows)} className="text-muted hover:text-good">
-              {showRows ? "收起逐年" : "逐年现金流"}
+              {tr(showRows ? "收起逐年" : "逐年现金流")}
             </button>
           )}
         </div>
@@ -378,50 +383,50 @@ export default function DcfPanel({
         {showSrc && (
           <ul className="mt-3 space-y-1.5 border-t border-line pt-2 text-[11px] text-muted">
             <li>
-              <b className="text-ink">Growth</b>：{src.growth.rule}；
+              <b className="text-ink">Growth</b>{tr("：")}{src.growth.rule}{tr("；")}
               {cons.growth ? (
                 <>
-                  一致预期 {pct(cons.growth.base)}（{pct(cons.growth.bear)} – {pct(cons.growth.bull)}，{cons.used?.analysts ?? "—"} 位分析师，{cons.formula}；
+                  {tr("一致预期")} {pct(cons.growth.base)}{tr("（")}{pct(cons.growth.bear)} – {pct(cons.growth.bull)}{tr("，")}{cons.used?.analysts ?? "—"} {tr("位分析师，")}{tr(cons.formula)}{tr("；")}
                   <a href={cons.url} target="_blank" rel="noreferrer" className="underline hover:text-good">
                     Alpha Vantage
                   </a>{" "}
                   {cons.fetched_at?.slice(0, 10)}
-                  {cons.stale && "，缓存已过期"}）；
+                  {tr(cons.stale && "，缓存已过期")}）；
                 </>
               ) : (
                 `一致预期暂无：${cons.unavailable_reason ?? "—"}；`
               )}
               {src.growth.candidates.map((c) => `${c.label} ${pct(c.value)}`).join("；")}
-              {src.growth.clamped && `；超出 ${pct(src.growth.clamp[0], 0)} – ${pct(src.growth.clamp[1], 0)} 已截断`}
-              {src.growth.unavailable_reason}
+              {tr(src.growth.clamped && `；超出 ${pct(src.growth.clamp[0], 0)} – ${pct(src.growth.clamp[1], 0)} 已截断`)}
+              {tr(src.growth.unavailable_reason)}
             </li>
             <li>
-              <b className="text-ink">FCF Margin</b>：{src.fcf_margin.rule}；
+              <b className="text-ink">FCF Margin</b>{tr("：")}{src.fcf_margin.rule}{tr("；")}
               {src.fcf_margin.history.map((h) => `FY${h.fiscal_year} ${pct(h.value)}`).join("，")}
-              {src.fcf_margin.unavailable_reason}
+              {tr(src.fcf_margin.unavailable_reason)}
             </li>
             <li>
-              <b className="text-ink">WACC</b>：{src.wacc.formula ?? src.wacc.unavailable_reason}
+              <b className="text-ink">WACC</b>{tr("：")}{src.wacc.formula ?? src.wacc.unavailable_reason}
               {src.wacc.value !== null && (
                 <>
                   {" "}
-                  = Rf {pct(w.risk_free?.value, 2)}（{w.risk_free?.label} {w.risk_free?.as_of}）+ Beta {w.beta?.value.toFixed(2)}（Damodaran {w.beta?.industry}）×
-                  ERP {pct(w.erp?.value, 2)}（{w.erp?.label} {w.erp?.as_of}）→ Ke {pct(w.cost_of_equity, 2)}；Kd {pct(w.pre_tax_cost_of_debt, 2)}（信用利差 {pct(w.credit_spread, 2)}），
-                  t {pct(w.marginal_tax_rate, 0)}，D/(D+E) {pct(w.debt_weight, 1)} → <b className="text-ink">{pct(src.wacc.value, 2)}</b>；{src.wacc.rule}
-                  {w.industry_wacc && `；对照：Damodaran 行业 Cost of Capital ${pct(w.industry_wacc.value, 2)}`}
+                  = Rf {pct(w.risk_free?.value, 2)}{tr("（")}{w.risk_free?.label} {w.risk_free?.as_of}）+ Beta {w.beta?.value.toFixed(2)}（Damodaran {w.beta?.industry}）×
+                  ERP {pct(w.erp?.value, 2)}{tr("（")}{w.erp?.label} {w.erp?.as_of}）→ Ke {pct(w.cost_of_equity, 2)}；Kd {pct(w.pre_tax_cost_of_debt, 2)}{tr("（信用利差")} {pct(w.credit_spread, 2)}），
+                  t {pct(w.marginal_tax_rate, 0)}，D/(D+E) {pct(w.debt_weight, 1)} → <b className="text-ink">{pct(src.wacc.value, 2)}</b>{tr("；")}{src.wacc.rule}
+                  {tr(w.industry_wacc && `；对照：Damodaran 行业 Cost of Capital ${pct(w.industry_wacc.value, 2)}`)}
                 </>
               )}
             </li>
             <li>
-              <b className="text-ink">Terminal Growth</b>：{src.terminal_growth.rule}
+              <b className="text-ink">Terminal Growth</b>{tr("：")}{src.terminal_growth.rule}
             </li>
             <li>
-              <b className="text-ink">起点</b>：Revenue {d.base_inputs.revenue ? `${formatMoney(d.base_inputs.revenue.value)}（${d.base_inputs.revenue.label}）` : "—"}；
+              <b className="text-ink">{tr("起点")}</b>：Revenue {d.base_inputs.revenue ? `${formatMoney(d.base_inputs.revenue.value)}（${d.base_inputs.revenue.label}）` : "—"}；
               Net Debt {d.base_inputs.net_debt ? formatMoney(d.base_inputs.net_debt.value) : "—"}；Shares Outstanding{" "}
-              {d.base_inputs.shares_outstanding ? `${(d.base_inputs.shares_outstanding.value / 1e9).toFixed(2)}B（封面 ${d.base_inputs.shares_outstanding.as_of}）` : "—"}
+              {tr(d.base_inputs.shares_outstanding ? `${(d.base_inputs.shares_outstanding.value / 1e9).toFixed(2)}B（封面 ${d.base_inputs.shares_outstanding.as_of}）` : "—")}
             </li>
             <li>
-              <b className="text-ink">模型</b>：{d.model.years} 年，第 1–{d.model.high_growth_years} 年用 Growth，之后线性降到 Terminal Growth；{d.model.formula}；{d.model.discounting}。{d.model.note}
+              <b className="text-ink">{tr("模型")}</b>{tr("：")}{d.model.years} {tr("年，第 1–")}{d.model.high_growth_years} {tr("年用 Growth，之后线性降到 Terminal Growth；")}{tr(d.model.formula)}{tr("；")}{d.model.discounting}{tr("。")}{d.model.note}
             </li>
           </ul>
         )}
@@ -455,7 +460,7 @@ export default function DcfPanel({
               </tbody>
             </table>
             {sc.terminal_share !== undefined && (
-              <div className="mt-1 text-[11px] text-muted">终值占 EV {pct(sc.terminal_share, 0)}</div>
+              <div className="mt-1 text-[11px] text-muted">{tr("终值占 EV")} {pct(sc.terminal_share, 0)}</div>
             )}
           </div>
         )}

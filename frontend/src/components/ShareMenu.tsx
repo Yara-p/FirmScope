@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language";
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "./Logo";
 
@@ -48,6 +49,7 @@ function shareText() {
 }
 
 export default function ShareMenu() {
+  const tr = useTranslation();
   const [open, setOpen] = useState(false);
   const [, force] = useState(0);
   const [copied, setCopied] = useState<string | null>(null);
@@ -122,8 +124,8 @@ export default function ShareMenu() {
         }}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="分享"
-        title="分享 / 创建桌面快捷方式"
+        aria-label={tr("分享")}
+        title={tr("分享 / 创建桌面快捷方式")}
         className={`grid h-8 w-8 place-items-center rounded-lg border border-line bg-card text-muted shadow-[var(--sh-1)] transition-colors hover:text-ink ${
           open ? "text-ink" : ""
         }`}
@@ -137,35 +139,35 @@ export default function ShareMenu() {
       {open && (
         <div
           role="dialog"
-          aria-label="分享"
+          aria-label={tr("分享")}
           className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-line bg-card p-3 text-sm shadow-[var(--sh-2)]"
         >
           {/* 桌面快捷方式 */}
-          <div className="text-[11px] text-muted">桌面快捷方式</div>
+          <div className="text-[11px] text-muted">{tr("桌面快捷方式")}</div>
           <div className="mt-1.5 flex items-center gap-3 rounded-lg bg-neutral-soft p-2.5">
             <LogoMark size={36} />
             <div className="min-w-0 flex-1">
               <div className="font-medium">FirmScope</div>
-              <div className="text-[11px] text-muted">{installed ? "已安装" : "独立窗口打开，图标同左上角"}</div>
+              <div className="text-[11px] text-muted">{tr(installed ? "已安装" : "独立窗口打开，图标同左上角")}</div>
             </div>
             {!installed && (
               <button type="button" onClick={install} className="fs-tab-on shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold">
-                创建
+                {tr("创建")}
               </button>
             )}
           </div>
           {hint && (
             <div className="mt-1.5 text-[11px] leading-relaxed text-muted">
-              {isIOS()
+              {tr(isIOS()
                 ? "Safari：分享按钮 → 添加到主屏幕。"
-                : "浏览器菜单 → “将此站点作为应用安装 / 安装 FirmScope”。Windows 也可运行 scripts\\create-shortcut.ps1。"}
+                : "浏览器菜单 → “将此站点作为应用安装 / 安装 FirmScope”。Windows 也可运行 scripts\\create-shortcut.ps1。")}
             </div>
           )}
 
           {/* 分享 */}
           <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-[11px] text-muted">分享</span>
-            {local && <span className="text-[11px] text-bad">本机地址，他人无法打开</span>}
+            <span className="text-[11px] text-muted">{tr("分享")}</span>
+            {local && <span className="text-[11px] text-bad">{tr("本机地址，他人无法打开")}</span>}
           </div>
           {canNative && (
             <button
@@ -173,7 +175,7 @@ export default function ShareMenu() {
               onClick={native}
               className="mt-1.5 w-full rounded-lg border border-line px-3 py-1.5 text-left text-xs hover:bg-neutral-soft"
             >
-              系统分享…<span className="ml-1 text-muted">（信息、邮件、已装应用）</span>
+              {tr("系统分享…")}<span className="ml-1 text-muted">{tr("（信息、邮件、已装应用）")}</span>
             </button>
           )}
           <div className="mt-1.5 grid grid-cols-3 gap-1.5">
@@ -183,12 +185,12 @@ export default function ShareMenu() {
               return t.name === "微信" ? (
                 <button key={t.name} type="button" onClick={() => copy("已复制，打开微信粘贴")} className={cls}>
                   {dot}
-                  {t.name}
+                  {tr(t.name)}
                 </button>
               ) : (
                 <a key={t.name} href={t.href(url, shareText())} target="_blank" rel="noreferrer noopener" className={cls}>
                   {dot}
-                  {t.name}
+                  {tr(t.name)}
                 </a>
               );
             })}
@@ -199,11 +201,11 @@ export default function ShareMenu() {
               readOnly
               value={url}
               onFocus={(ev) => ev.currentTarget.select()}
-              aria-label="页面链接"
+              aria-label={tr("页面链接")}
               className="num min-w-0 flex-1 rounded-lg border border-line bg-page px-2 py-1 text-[11px] text-muted outline-none"
             />
             <button type="button" onClick={() => copy("已复制链接")} className="shrink-0 rounded-lg border border-line px-2.5 py-1 text-xs hover:bg-neutral-soft">
-              复制
+              {tr("复制")}
             </button>
           </div>
           {copied && <div className="mt-1.5 text-[11px] text-good">{copied}</div>}

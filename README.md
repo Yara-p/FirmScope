@@ -2,7 +2,11 @@
 
 [Open the public app · 打开公开版](https://yara-p.github.io/FirmScope/) · [安装指南](docs/朋友安装说明.md) · [本机部署](docs/本机部署.md) · [项目说明](docs/SPEC.md)
 
-FirmScope is a Chinese-language research app for US company filings. Explore annual figures, check the formulas behind ratios and follow reported values back to SEC filings.
+FirmScope is a research app for US company filings. Explore annual figures, check the formulas behind ratios and follow reported values back to SEC filings.
+
+Choose **English** (default), **中文** or **Mix** from the top-right menu. Mix keeps Chinese navigation and English financial terms. Each browser remembers its preference. New chat requests follow the selected language. Saved conversations, notes, original filings and some server-generated analysis retain their original wording.
+
+To run the full app on a phone while your computer is off, see the [private Ubuntu server guide](deploy/README.md). The GitHub Pages edition remains independent of your private server.
 
 ## Which edition should I use?
 

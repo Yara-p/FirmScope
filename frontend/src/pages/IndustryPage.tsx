@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import FavoriteButton from "../components/FavoriteButton";
@@ -6,6 +7,7 @@ import { fetchIndustry, type IndustryPageData } from "../lib/industry";
 
 // 独立行业页（SPEC 8.4）：不高亮任何公司
 export default function IndustryPage() {
+  const tr = useTranslation();
   const { industryId = "" } = useParams();
   const [state, setState] = useState<{ id: string; data: IndustryPageData | null; error: string | null }>({
     id: "",
@@ -29,7 +31,7 @@ export default function IndustryPage() {
     <div className="space-y-4">
       <div className="space-y-1">
         <Link to="/" className="text-sm text-muted hover:text-ink">
-          ← 返回
+          {tr("← 返回")}
         </Link>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="text-xl font-bold">{d?.industry.name ?? industryId}</h1>
@@ -38,19 +40,19 @@ export default function IndustryPage() {
         {d && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
             {d.industry.sector && <span>{d.industry.sector}</span>}
-            <span>美国公司 {d.industry.member_count} 家</span>
-            {d.context.qfr && <span>QFR 对应：{d.context.qfr}</span>}
+            <span>{tr("美国公司")} {d.industry.member_count} {tr("家")}</span>
+            {d.context.qfr && <span>{tr("QFR 对应：")}{d.context.qfr}</span>}
           </div>
         )}
       </div>
       {state.error && state.id === industryId ? (
         <div role="alert" className="rounded-lg border border-bad bg-bad-soft p-4 text-sm text-bad">
-          无法加载行业：{state.error}
+          {tr("无法加载行业：")}{state.error}
         </div>
       ) : d ? (
         <IndustryView d={d} />
       ) : (
-        <div className="text-sm text-muted">加载中…</div>
+        <div className="text-sm text-muted">{tr("加载中…")}</div>
       )}
     </div>
   );

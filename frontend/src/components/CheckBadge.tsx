@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language";
 import { useRef, useState } from "react";
 import type { CheckSummary } from "../lib/checks";
 import { formatCheckValue, formatDiff } from "../lib/checks";
@@ -9,6 +10,7 @@ import { formatCheckValue, formatDiff } from "../lib/checks";
 const W = 288;
 
 export default function CheckBadge({ check }: { check?: CheckSummary | null; align?: "left" | "right" }) {
+  const tr = useTranslation();
   const btn = useRef<HTMLButtonElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   if (check?.status !== "mismatch") return null;
@@ -28,7 +30,7 @@ export default function CheckBadge({ check }: { check?: CheckSummary | null; ali
       <button
         ref={btn}
         type="button"
-        aria-label={`复核：${label}`}
+        aria-label={tr(`复核：${label}`)}
         onFocus={show}
         onBlur={hide}
         onKeyDown={(e) => e.key === "Escape" && hide()}

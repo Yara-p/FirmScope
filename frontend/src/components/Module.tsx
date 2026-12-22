@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/language";
 import { type ReactNode } from "react";
 import { InfoScopeProvider, useInfoOpen, useInfoScope } from "./InfoExpand";
 import { InfoButton } from "./valuation/Section";
@@ -38,11 +39,12 @@ export default function Module({
 }
 
 function SourceInfo({ source }: { source: string }) {
+  const tr = useTranslation();
   const [open, toggle] = useInfoOpen();
   return (
     <>
-      <InfoButton open={open} onClick={toggle} title="数据来源" />
-      {open && <div className="basis-full text-xs text-muted">数据来源：{source}</div>}
+      <InfoButton open={open} onClick={toggle} title={tr("数据来源")} />
+      {open && <div className="basis-full text-xs text-muted">{tr("数据来源：")}{source}</div>}
     </>
   );
 }
