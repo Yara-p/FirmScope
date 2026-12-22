@@ -1,0 +1,31 @@
+# 数据源优先级（SPEC 5.1）。每个字段按列表顺序尝试；primary 失败才用 fallback。
+# provider 名必须与 backend/app/data_sources 中 DataProvider.name 一致。
+
+fields:
+  financial_facts:        # 财报数字
+    primary: [sec_xbrl]
+    verify_with: [fmp]    # 只用于复核，不作为最终值
+  filings:                # 申报列表与原文
+    primary: [sec_edgar]
+  peer_period_data:       # 同行同期数据
+    primary: [sec_frames]
+  prices:                 # 股价、市值
+    primary: [alphavantage]   # 用户 2026-12-04 选定；免费 key 每天 25 次，月度复权序列
+  analyst_estimates:          # 用户 2026-12-15：分析师一致预期（营收 / EPS），锚定 DCF 第 1–2 年增速；与股价共用 25 次/天，缓存 7 天
+    primary: [alphavantage]   # EARNINGS_ESTIMATES
+  industry_benchmark:         # 用户 2026-12-03：不下载同行公司，用现成行业汇总值
+    primary: [damodaran]
+    fallback: [qfr]
+  treasury_yields:
+    primary: [fred]
+    fallback: [us_treasury]
+  bond_prices:
+    primary: [finra_trace]
+
+rate_limits:              # 每秒请求数上限；免费额度以各官网为准
+  sec: 10
+  fmp: 4
+  fred: 2
+
+cache:
+  raw_filings_dir: data/raw    # 相对 backend/

@@ -1,0 +1,156 @@
+{
+ "task_type": "summarize_mdna",
+ "input_hash": "2e7ec8ff59ee3107be65ee1a32aa842d21d4d535ca55a8eebe52d20f9596c240",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "mdna-v1",
+ "output": {
+  "priorities": [
+   {
+    "title": "AI 与研发投入",
+    "detail": "管理层披露 R&D 增长主要来自基础设施相关成本（包括 artificial intelligence 投资）和人员相关支出，同时推出 Siri AI，显示 AI 是研发资源的重要投向。",
+    "citations": [
+     {
+      "ref": "A67",
+      "quote": "R&D expense increased during 2026 compared to 2025 primarily due to higher infrastructure-related costs, including investments in artificial intelligence, and headcount-related expenses."
+     },
+     {
+      "ref": "A15",
+      "quote": "•Siri AI"
+     }
+    ]
+   },
+   {
+    "title": "产品线持续更新",
+    "detail": "全年各季度均有新品或软件发布，覆盖 iPhone、Mac、iPad、Apple Watch、AirPods 及各操作系统，iPhone 的 Pro 机型和 Mac 笔记本是 Revenue 增长的主要来源。",
+    "citations": [
+     {
+      "ref": "A3",
+      "quote": "The Company announces new product, service and software offerings at various times during the year."
+     },
+     {
+      "ref": "A44",
+      "quote": "iPhone net sales increased during 2026 compared to 2025 due to higher net sales of Pro models."
+     }
+    ]
+   },
+   {
+    "title": "Services 业务扩张",
+    "detail": "Services 的增长主要来自 advertising 和 cloud services，且服务结构变化推动 Services Gross Margin 百分比提升，该业务保持高于 Products 的盈利水平。",
+    "citations": [
+     {
+      "ref": "A52",
+      "quote": "Services net sales increased during 2026 compared to 2025 primarily due to higher net sales from advertising and cloud services."
+     },
+     {
+      "ref": "A61",
+      "quote": "Services gross margin percentage increased during 2026 compared to 2025 primarily due to a different mix of services, partially offset by higher costs."
+     }
+    ]
+   },
+   {
+    "title": "应对供应与关税压力",
+    "detail": "管理层面临关键零部件供需失衡和成本上升，已采取包括提价在内的措施，同时申请退还已缴关税，退款计入 products cost of sales 的减项。",
+    "citations": [
+     {
+      "ref": "A23",
+      "quote": "Actions, such as price increases, that have been and may in the future be taken by the Company may not effectively mitigate these negative impacts"
+     },
+     {
+      "ref": "A25",
+      "quote": "The Company has applied for a refund of tariffs paid, following the processes established by U.S. Customs and Border Protection"
+     }
+    ]
+   },
+   {
+    "title": "股东回报计划",
+    "detail": "公司宣布新的 share repurchase program，上调季度股息，并表示打算每年提高股息（需董事会批准宣布），资本回报是现金使用的重要组成部分。",
+    "citations": [
+     {
+      "ref": "A88",
+      "quote": "In April 2026, the Company announced a new share repurchase program of up to $100 billion"
+     },
+     {
+      "ref": "A87",
+      "quote": "The Company intends to increase its dividend on an annual basis, subject to declaration by the Board."
+     }
+    ]
+   }
+  ],
+  "outlook": [
+   {
+    "statement": "管理层预计关键零部件的供应紧张和成本上涨趋势将持续，其中 memory 和 storage 相关部件的压力预计进一步加剧。",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A23",
+      "quote": "The Company expects these trends to intensify for memory and storage components."
+     }
+    ]
+   },
+   {
+    "statement": "管理层认为未来 Gross Margin 总体上将面临波动和下行压力，受 Risk Factors 中所述多种因素影响。",
+    "horizon": "未来",
+    "citations": [
+     {
+      "ref": "A62",
+      "quote": "the Company believes, in general, gross margins will be subject to volatility and downward pressure."
+     }
+    ]
+   },
+   {
+    "statement": "管理层认为现有现金、经营现金流和债务市场融资渠道足以满足现金需求和资本回报计划。",
+    "horizon": "未来 12 个月及以后",
+    "citations": [
+     {
+      "ref": "A75",
+      "quote": "will be sufficient to satisfy its cash requirements and capital return program over the next 12 months and beyond."
+     }
+    ]
+   },
+   {
+    "statement": "关税最终影响仍不确定，取决于是否有新增关税、其他国家的报复措施及这些措施的规模与持续时间。",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A25",
+      "quote": "The ultimate impact remains uncertain and will depend on several factors"
+     }
+    ]
+   }
+  ],
+  "targets": [
+   {
+    "statement": "管理层认为未来 Gross Margin 总体将面临波动和下行压力，可检验 Gross Margin 是否下降。",
+    "metric_ref": "gross_margin",
+    "direction": "decrease",
+    "horizon": "未来",
+    "citations": [
+     {
+      "ref": "A62",
+      "quote": "the Company believes, in general, gross margins will be subject to volatility and downward pressure."
+     }
+    ]
+   },
+   {
+    "statement": "公司打算每年提高股息（需董事会宣布），可检验下一年股息是否再次上调。",
+    "metric_ref": "none",
+    "direction": "increase",
+    "horizon": "每年",
+    "citations": [
+     {
+      "ref": "A87",
+      "quote": "The Company intends to increase its dividend on an annual basis, subject to declaration by the Board."
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 1746,
+  "cache_read_input_tokens": 4053,
+  "cache_creation_input_tokens": 7670,
+  "cost_usd": 0.048549300000000004,
+  "answered_model": "claude-sonnet-5-5"
+ }
+}

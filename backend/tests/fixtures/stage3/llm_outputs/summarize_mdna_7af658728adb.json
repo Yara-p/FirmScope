@@ -1,0 +1,205 @@
+{
+ "task_type": "summarize_mdna",
+ "input_hash": "7af658728adbf202e2866cb6021834e735e357f13d7360f615506dde695a3426",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "mdna-v4",
+ "output": {
+  "priorities": [
+   {
+    "title": "云与AI基础设施投入",
+    "detail": "扩建datacenter与服务器容量，应对AI服务需求增长",
+    "impacts": [
+     {
+      "metric_ref": "operating_margin",
+      "direction": "decrease",
+      "basis": "stated",
+      "note": "运营成本上升压低利润率",
+      "reason": "原文称云和AI基础设施及设备投入将持续推高运营成本，并可能压低Operating Margin。逻辑：投入增加 → 折旧与运营成本上升 → 利润率承压。"
+     },
+     {
+      "metric_ref": "capex",
+      "direction": "increase",
+      "basis": "stated",
+      "note": "持续新增datacenter与设备",
+      "reason": "原文称Additions to property and equipment将继续，包括datacenter和计算机系统，并持续投入Capex支持云与AI。逻辑：扩容需求 → 固定资产投入增加。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A20",
+      "quote": "The investments we are making in cloud and AI infrastructure and devices will continue to increase our operating costs and may decrease our operating margins."
+     },
+     {
+      "ref": "A147",
+      "quote": "We will continue to invest in capital expenditures to support growth in our cloud offerings and our investments in AI infrastructure and training."
+     }
+    ]
+   },
+   {
+    "title": "云业务增长",
+    "detail": "以Azure、Microsoft 365 Commercial云驱动增长，客户转向云",
+    "impacts": [
+     {
+      "metric_ref": "revenue",
+      "direction": "increase",
+      "basis": "inferred",
+      "note": "云收入占比提升带动增长",
+      "reason": "原文显示Azure和Microsoft 365 Commercial cloud是各segment增长主因，且客户持续从交易型产品转向云。推断云迁移延续将支撑Revenue，但节奏与需求变化存在不确定性。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A69",
+      "quote": "Server products revenue decreased 3% driven by a decrease in transactional purchasing with continued customer shift to cloud offerings."
+     },
+     {
+      "ref": "A46",
+      "quote": "Intelligent Cloud revenue increased driven by Azure."
+     }
+    ]
+   },
+   {
+    "title": "OpenAI战略合作",
+    "detail": "整合OpenAI模型至产品，API独家运行于Azure",
+    "impacts": [
+     {
+      "metric_ref": "net_income",
+      "direction": "uncertain",
+      "basis": "inferred",
+      "note": "权益法投资亏损拖累利润",
+      "reason": "原文称Microsoft是OpenAI主要投资方且双方有收入分成，同时Other, net主要反映包括OpenAI在内的权益法投资亏损。推断合作可能带动Azure需求，但投资亏损影响Net Income，方向不确定。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A17",
+      "quote": "The OpenAI API is exclusive to Azure, runs on Azure, and is available through the Azure OpenAI Service."
+     },
+     {
+      "ref": "A105",
+      "quote": "Other, net primarily reflects net recognized losses on equity method investments, including OpenAI."
+     }
+    ]
+   },
+   {
+    "title": "股东回报",
+    "detail": "持续派息并保留回购计划，回馈股东",
+    "impacts": [
+     {
+      "metric_ref": "diluted_shares",
+      "direction": "decrease",
+      "basis": "inferred",
+      "note": "回购减少流通股数",
+      "reason": "原文称仍有大额回购额度未用，并打算继续以dividends形式回馈股东。推断回购若继续执行将小幅减少Diluted Shares，但回购节奏原文未明确。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A145",
+      "quote": "We intend to continue returning capital to shareholders in the form of dividends, subject to declaration by our Board of Directors."
+     }
+    ]
+   }
+  ],
+  "outlook": [
+   {
+    "statement": "云与AI投入持续推高运营成本，Operating Margin或承压",
+    "horizon": "",
+    "impacts": [
+     {
+      "metric_ref": "operating_margin",
+      "direction": "decrease",
+      "basis": "stated",
+      "note": "成本上升压低利润率",
+      "reason": "原文明确称云和AI基础设施投入将继续增加运营成本并可能降低Operating Margin。逻辑：基础设施扩张 → 折旧与运营成本上升 → 利润率下行。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A20",
+      "quote": "The investments we are making in cloud and AI infrastructure and devices will continue to increase our operating costs and may decrease our operating margins."
+     }
+    ]
+   },
+   {
+    "statement": "现金与经营现金流足以覆盖未来资金需求",
+    "horizon": "至少未来12个月及可预见future",
+    "impacts": [
+     {
+      "metric_ref": "operating_cash_flow",
+      "direction": "uncertain",
+      "basis": "inferred",
+      "note": "现金流支撑投资与回报",
+      "reason": "原文预计现有现金、经营现金流和资本市场渠道足以支付运营、dividends、回购、债务到期及重大Capex。仅表述资金充足，未给出现金流方向，故方向不确定。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A117",
+      "quote": "for at least the next 12 months and thereafter for the foreseeable future"
+     }
+    ]
+   },
+   {
+    "statement": "Capex将持续，支持云增长与AI基础设施",
+    "horizon": "未来几年",
+    "impacts": [
+     {
+      "metric_ref": "capex",
+      "direction": "increase",
+      "basis": "stated",
+      "note": "持续新增datacenter",
+      "reason": "原文称Additions to property and equipment将继续，包括datacenters及计算机系统，并持续投入Capex支持云与AI。逻辑：AI需求增长 → 扩容 → Capex维持高位。"
+     },
+     {
+      "metric_ref": "free_cash_flow",
+      "direction": "decrease",
+      "basis": "inferred",
+      "note": "Capex占用经营现金流",
+      "reason": "Capex持续投入会占用经营现金流。推断Free Cash Flow受压，但取决于经营现金流增长能否抵消，存在不确定性。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A147",
+      "quote": "Additions to property and equipment will continue, including new facilities, datacenters, and computer systems"
+     }
+    ]
+   }
+  ],
+  "targets": [
+   {
+    "statement": "云与AI投入推高成本，Operating Margin可能下降",
+    "metric_ref": "operating_margin",
+    "direction": "decrease",
+    "horizon": "未来",
+    "citations": [
+     {
+      "ref": "A20",
+      "quote": "will continue to increase our operating costs and may decrease our operating margins"
+     }
+    ]
+   },
+   {
+    "statement": "Capex继续增加",
+    "metric_ref": "capex",
+    "direction": "increase",
+    "horizon": "未来",
+    "citations": [
+     {
+      "ref": "A147",
+      "quote": "Additions to property and equipment will continue, including new facilities, datacenters, and computer systems"
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 2243,
+  "cache_read_input_tokens": 4635,
+  "cache_creation_input_tokens": 17771,
+  "cost_usd": 0.0939815,
+  "answered_model": "claude-sonnet-5-5"
+ }
+}

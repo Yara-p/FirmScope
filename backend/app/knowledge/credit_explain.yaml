@@ -1,0 +1,176 @@
+# 债券与信用 tab 的说明文字（规则，不调用 LLM）。写法：是什么 → 高 / 低意味着什么；“现在”由程序按 bands 生成。
+# 债券术语（SPEC 第 7 节第 3 点）：页面顶部一排，点开进入 AI 对话解释。
+
+terms:
+  - { key: ytm, name: YTM, short: "到期收益率：按现价买入、持有到期、利息再投资时的年化回报" }
+  - { key: ytw, name: YTW, short: "最差收益率：考虑发行人提前赎回后，各种情形里最低的收益率" }
+  - { key: duration, name: Modified Duration, short: "修正久期：收益率变动 1%，价格大约反向变动多少 %" }
+  - { key: spread, name: Credit Spread, short: "信用利差：公司债收益率减同期限国债，补偿违约风险和流动性" }
+  - { key: maintenance, name: Maintenance Covenant, short: "维持型契约：定期必须满足的财务比率，不满足即违约" }
+  - { key: incurrence, name: Incurrence Covenant, short: "发生型契约：只有借新债、分红、并购等行为发生时才检验" }
+  - { key: subordination, name: Structural Subordination, short: "结构性次级：控股公司的债排在子公司债权人之后受偿" }
+  - { key: recovery, name: Recovery Rate, short: "回收率：违约后债权人最终能拿回面值的比例" }
+  - { key: cocput, name: Change of Control Put, short: "控制权变更回售：公司被收购时，持有人可按约定价（常为 101）卖回" }
+
+sections:
+  overview:
+    data: "XBRL（资产负债表债务分项、现金、利润、现金流、Fair Value）+ 债券清单（XBRL 维度事实或债务附注表格，规则解析）"
+    how: "短期债务 = 长期债当期部分 + 短期借款；指标公式见每张卡片；清单本金和到期表 / 附注合计行核对"
+    read: "先看杠杆（还债要几年），再看现金能不能覆盖近期到期，最后看付息能力"
+  bonds:
+    data: "10-K 债务附注（XBRL 维度事实或附注表格，规则解析）；报价列是你手动输入的券商报价"
+    how: "YTM 二分求解；修正久期按半年付息；价格变化 ≈ −久期 × 收益率变化"
+    read: "久期越长，利率和利差变动对价格影响越大"
+  wall:
+    what: "把公司所有债务按到期年份排开，每根柱子是那一年要还的本金。公司通常不会用利润把债一次还清，而是到期时发新债还旧债（再融资）。柱子越高、越集中，那一年对借钱环境的依赖越大：利率上升或公司信用变差时，新债更贵甚至借不到。图上的 FCF 线是公司一年能自己产生的现金；柱子高过这条线，说明那年要靠现金储备或再融资"
+    data: "XBRL 到期表（未来 1–5 年 + 之后，10-K 期末）；FCF、现金、未用授信"
+    how: "每年到期本金对比 FCF 和可动用资金"
+    read: "到期集中、FCF 覆盖不了的年份要靠再融资，利率高时风险大"
+  ratings:
+    data: "公司在申报里披露的评级；Damodaran 合成评级表（2026-01）；FRED ICE BofA OAS（最近 3 年）"
+    how: "隐含评级 = 按 EBIT / Interest 查 Damodaran 表；公司隐含利差 = 公允价值 / 账面债务 → 收益率 − 同期限国债"
+    read: "隐含评级低于实际评级，说明财务指标比评级显示的更弱；利差高于同评级指数，市场更担心这家公司"
+  covenants:
+    data: "10-K 债务附注、MD&A 流动性段落、附件里的信贷协议和契约（关键词节选）"
+    how: "LLM 抽取，每条附原文出处；阈值是合同数字，标“待核对”；余量用 GAAP 指标近似"
+    read: "维持型契约余量越小，业绩小幅下滑就可能触发违约；投资级公司常常没有维持型契约"
+  recovery:
+    what: "回收率 = 公司违约后，每 $100 债券最终能拿回多少。按企业价值从前往后分：先付破产费用，再还有担保债，然后无担保债，最后才轮到股东"
+    data: "EBITDA（TTM）× Damodaran 行业 EV / EBITDA；债务按优先级分组"
+    how: "违约时企业价值先付破产费用，再按 Secured → Senior Unsecured → Subordinated → 股东依次分配；假设见 config/credit.yaml"
+    read: "排序越靠前回收越高；股东通常最后、经常为零"
+  stock_vs_bond:
+    data: "估值&投资 tab 的 DCF 情景和概率；组合隐含收益率；回收率"
+    how: "股票按情景 DCF 价值 + 股息；债券不违约拿收益率，违约按回收率；概率加权"
+    read: "债券上限低、下限高；股票上限高、下限低。比较期望回报和最大亏损"
+  summary:
+    data: "以上各节"
+    how: "规则：评级档（披露评级优先，否则隐含评级）→ 违约风险高 / 中 / 低；现金覆盖不了两年内到期时上调一档"
+    read: "先看风险档，再看每条理由背后的数据"
+  invest_summary:
+    data: "买股还是买债（DCF 情景 + 回收率）、组合隐含利差、隐含评级、回收率"
+    how: "规则：比较期望回报和最大亏损给出结论；利差和隐含评级对应利差比较，看补偿够不够"
+    read: "结论是模型对比，取决于 DCF 情景和回收率假设"
+
+# 债务组合隐含定价：每个名词的 ⓘ
+portfolio_terms:
+  fair_value:
+    name: Fair Value
+    text: "公允价值：如果今天把公司所有长期债务按市场价卖掉，值多少钱。公司在 10-K 的金融工具附注里披露，按债券的市场报价或同类债券估算（Level 2）。它是整个债务组合的市值，不是单只债券的成交价。和 Principal 比：低于本金说明债券整体在打折交易"
+  principal:
+    name: Principal
+    text: "本金（面值）：到期时公司必须还的钱，合计自到期表或债券清单。它不随市场波动；利息按本金 × 票息计算"
+  price:
+    name: Implied Price
+    text: "隐含价格 = Fair Value ÷ Principal × 100，即每 $100 面值的债券市场上值多少钱。100 = 平价；低于 100 = 折价，说明市场现在要求的收益率高于债券当初的票息（原因可能是利率上升，也可能是信用变差）；高于 100 = 溢价，市场要求的收益率低于票息"
+  yield:
+    name: Implied Yield
+    text: "隐含收益率：按隐含价格买入整个债务组合、持有到期的年化回报，相当于公司现在借钱的市场成本。计算：用加权平均票息（WAC）和平均剩余期限（WAM）把组合当成一只债券，反推让价格等于隐含价格的收益率。和平均票息比：更高说明再融资会更贵"
+  spread:
+    name: Spread
+    text: "隐含利差 = 隐含收益率 − 同期限国债收益率。国债被视为没有违约风险，所以多出来的部分就是投资者为承担这家公司违约风险要的补偿。1bp = 0.01%。和同评级公司债指数比（评级与利差一节）：更高说明市场比同级别公司更担心它；利差扩大时债券价格下跌"
+
+metrics:
+  short_term_debt:
+    what: "一年内到期的债务（长期债的当期部分 + 短期借款 / 商业票据）"
+    high: "近期要还的多，依赖现金和再融资"
+    low: "近期还款压力小"
+  long_term_debt:
+    what: "一年以后到期的债务"
+    high: "大部分债务在远期到期，近期压力小，但总负担仍要看杠杆"
+    low: "长期债少，或者债务集中在近期"
+  cash:
+    what: "现金和短期投资，随时可以用来还债"
+    high: "现金充足，近期到期和突发情况有缓冲"
+    low: "现金少，还债依赖经营现金流和再融资"
+  cash_to_st_debt:
+    what: "现金能覆盖一年内到期债务的几倍"
+    high: "不借新债也能还掉近期到期"
+    low: "近期到期要靠经营现金流或再融资"
+    bands:
+      - { max: 0.5, tone: bad, label: "不足", means: "现金不到一年内到期债务的一半" }
+      - { min: 0.5, max: 1, tone: neutral, label: "部分覆盖", means: "现金能还掉大部分近期到期，差额靠经营现金流" }
+      - { min: 1, tone: good, label: "能覆盖", means: "现金就够还一年内到期的债务" }
+  total_debt:
+    what: "有息负债合计（不含经营租赁）"
+    high: "债务多，利息和再融资压力大"
+    low: "债务少，财务弹性大"
+  net_debt:
+    what: "债务减去现金和短期投资"
+    high: "净负债高，靠经营现金流还债"
+    low: "为负 = 现金比债多（净现金）"
+  net_debt_to_ebitda:
+    what: "用现在的 EBITDA 还清净债务要几年"
+    high: "杠杆高，盈利下滑时偿债吃紧"
+    low: "杠杆低，偿债轻松"
+    bands:
+      - { max: 0, tone: good, label: "净现金", means: "现金多于债务，几乎没有偿债压力" }
+      - { min: 0, max: 1.5, tone: good, label: "低杠杆", means: "一两年 EBITDA 就能还清" }
+      - { min: 1.5, max: 3, tone: neutral, label: "适中", means: "投资级公司常见水平" }
+      - { min: 3, max: 4.5, tone: bad, label: "偏高", means: "接近投机级的常见水平，盈利下滑会很快吃紧" }
+      - { min: 4.5, tone: bad, label: "高杠杆", means: "典型高收益债发行人，依赖持续再融资" }
+  ebitda_to_interest:
+    what: "EBITDA 是利息的几倍"
+    high: "利息压力小"
+    low: "利息吃掉大部分经营利润"
+    bands:
+      - { max: 2, tone: bad, label: "紧张", means: "盈利稍降就可能付不起利息" }
+      - { min: 2, max: 5, tone: neutral, label: "一般", means: "能付息，但缓冲有限" }
+      - { min: 5, tone: good, label: "宽松", means: "利息负担轻" }
+  interest_coverage:
+    what: "营业利润（EBIT）是利息的几倍；Damodaran 隐含评级用这个"
+    high: "付息能力强，隐含评级高"
+    low: "付息能力弱，隐含评级低"
+    bands:
+      - { max: 1.5, tone: bad, label: "很弱", means: "EBIT 勉强覆盖利息，对应 B 及以下" }
+      - { min: 1.5, max: 3, tone: bad, label: "偏弱", means: "对应 BB–BBB 区间" }
+      - { min: 3, max: 8.5, tone: neutral, label: "良好", means: "对应 A 档左右" }
+      - { min: 8.5, tone: good, label: "很强", means: "对应 AA–AAA" }
+  fcf_to_debt:
+    what: "一年自由现金流能还掉多少比例的债务"
+    high: "现金流还债快"
+    low: "主要靠再融资"
+    bands:
+      - { max: 0.05, tone: bad, label: "很低", means: "FCF 还债要 20 年以上" }
+      - { min: 0.05, max: 0.2, tone: neutral, label: "一般", means: "5–20 年还清" }
+      - { min: 0.2, tone: good, label: "较高", means: "5 年内能用 FCF 还清" }
+  current_ratio:
+    what: "流动资产 / 流动负债"
+    high: "短期偿债宽裕"
+    low: "短期资金可能紧张"
+    bands:
+      - { max: 1, tone: bad, label: "低于 1", means: "流动负债多于流动资产，依赖经营现金流和授信" }
+      - { min: 1, max: 1.5, tone: neutral, label: "一般", means: "短期偿债基本够用" }
+      - { min: 1.5, tone: good, label: "宽裕", means: "短期偿债宽裕" }
+  liquidity_coverage:
+    what: "现金 + 未用授信能覆盖未来两年到期本金几倍"
+    high: "近期到期不用借新还旧"
+    low: "近期到期要靠再融资"
+    bands:
+      - { max: 1, tone: bad, label: "不足", means: "两年内到期超过手头资金，需要再融资" }
+      - { min: 1, max: 2, tone: neutral, label: "够用", means: "能覆盖，但余量不多" }
+      - { min: 2, tone: good, label: "充足", means: "近期到期压力小" }
+  altman_z:
+    what: "Altman 的破产预警分数（营运资本、留存收益、EBIT、市值、营收的加权）"
+    high: "高于 2.99 为安全区"
+    low: "低于 1.81 为困境区"
+    bands:
+      - { max: 1.81, tone: bad, label: "困境区", means: "按模型属于高破产风险组" }
+      - { min: 1.81, max: 2.99, tone: neutral, label: "灰色区", means: "模型无法明确判断" }
+      - { min: 2.99, tone: good, label: "安全区", means: "按模型破产风险低" }
+  secured_share:
+    what: "有抵押担保债务占比"
+    high: "无担保债权人违约时排在后面"
+    low: "债务大多同级"
+  fixed_share:
+    what: "固定利率债务占比"
+    high: "利率上升时利息不变"
+    low: "浮动利率多，加息会增加利息"
+  wac:
+    what: "债务的加权平均票息"
+    high: "融资成本高"
+    low: "融资成本低（多为早年低利率时发行）"
+  wam:
+    what: "债务的加权平均剩余期限（年）"
+    high: "到期分散在远期，再融资压力小"
+    low: "近期集中到期"

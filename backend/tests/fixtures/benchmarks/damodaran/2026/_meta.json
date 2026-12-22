@@ -1,0 +1,77 @@
+{
+  "indname.xlsx": {
+    "url": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/indname.xlsx",
+    "last_modified": "2026-01-08",
+    "checked_at": "2026-12-04T06:27:56+00:00"
+  },
+  "margin.xls": {
+    "url": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/margin.xls",
+    "last_modified": "2026-01-08",
+    "checked_at": "2026-12-04T06:27:56+00:00"
+  },
+  "roe.xls": {
+    "url": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/roe.xls",
+    "last_modified": "2026-01-08",
+    "checked_at": "2026-12-04T06:27:57+00:00"
+  },
+  "EVA.xls": {
+    "url": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/EVA.xls",
+    "last_modified": "2026-01-08",
+    "checked_at": "2026-12-04T06:27:57+00:00"
+  },
+  "histgr.xls": {
+    "url": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/histgr.xls",
+    "last_modified": "2026-01-08",
+    "checked_at": "2026-12-04T06:27:57+00:00"
+  },
+  "wcdata.xls": {
+    "url": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/wcdata.xls",
+    "last_modified": "2026-01-08",
+    "checked_at": "2026-12-04T06:27:58+00:00"
+  },
+  "DollarUS.xls": {
+    "url": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/DollarUS.xls",
+    "last_modified": "2026-01-08",
+    "checked_at": "2026-12-04T06:27:58+00:00"
+  },
+  "capex.xls": {
+    "url": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/capex.xls",
+    "last_modified": "2026-01-08",
+    "checked_at": "2026-12-04T06:27:59+00:00"
+  },
+  "taxrate.xls": {
+    "url": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/taxrate.xls",
+    "last_modified": "2026-01-08",
+    "checked_at": "2026-12-04T06:27:59+00:00"
+  },
+  "divfund.xls": {
+    "url": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/divfund.xls",
+    "last_modified": "2026-01-08",
+    "checked_at": "2026-12-04T06:28:00+00:00"
+  },
+  "dbtfund.xls": {
+    "url": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/dbtfund.xls",
+    "last_modified": "2026-01-08",
+    "checked_at": "2026-12-04T06:28:01+00:00"
+  },
+  "pedata.xls": {
+    "url": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/pedata.xls",
+    "last_modified": "2026-01-08",
+    "checked_at": "2026-12-04T06:28:01+00:00"
+  },
+  "psdata.xls": {
+    "url": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/psdata.xls",
+    "last_modified": "2026-01-08",
+    "checked_at": "2026-12-04T06:28:02+00:00"
+  },
+  "vebitda.xls": {
+    "url": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/vebitda.xls",
+    "last_modified": "2026-01-08",
+    "checked_at": "2026-12-04T06:28:02+00:00"
+  },
+  "optvar.xls": {
+    "url": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/optvar.xls",
+    "last_modified": "2026-01-08",
+    "checked_at": "2026-12-04T06:28:03+00:00"
+  }
+}

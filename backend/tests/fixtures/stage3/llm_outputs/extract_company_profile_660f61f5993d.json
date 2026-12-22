@@ -1,0 +1,416 @@
+{
+ "task_type": "extract_company_profile",
+ "input_hash": "660f61f5993d12d4e6edded720a2a85e9c342bdd8863437b57c24a78556a7ae6",
+ "model": "claude-haiku-5-5",
+ "prompt_version": "profile-v2",
+ "output": {
+  "tagline": {
+   "text": "设计、制造并销售智能手机、电脑、平板、可穿戴设备等硬件及相关服务",
+   "citations": [
+    {
+     "ref": "A2",
+     "quote": "designs, manufactures and markets smartphones, personal computers, tablets, wearables and accessories"
+    }
+   ]
+  },
+  "products": [
+   {
+    "text": "iPhone",
+    "citations": [
+     {
+      "ref": "A5",
+      "quote": "line of smartphones based on its iOS operating system"
+     }
+    ]
+   },
+   {
+    "text": "Mac",
+    "citations": [
+     {
+      "ref": "A7",
+      "quote": "line of personal computers based on its macOS"
+     }
+    ]
+   },
+   {
+    "text": "iPad",
+    "citations": [
+     {
+      "ref": "A9",
+      "quote": "line of multipurpose tablets based on its iPadOS"
+     }
+    ]
+   },
+   {
+    "text": "Wearables",
+    "citations": [
+     {
+      "ref": "A11",
+      "quote": "Wearables includes smartwatches, wireless headphones and spatial computers"
+     }
+    ]
+   },
+   {
+    "text": "Home and Accessories",
+    "citations": [
+     {
+      "ref": "A13",
+      "quote": "Accessories includes Apple-branded and third-party accessories"
+     }
+    ]
+   }
+  ],
+  "services": [
+   {
+    "text": "Advertising",
+    "citations": [
+     {
+      "ref": "A16",
+      "quote": "advertising services include third-party licensing arrangements"
+     }
+    ]
+   },
+   {
+    "text": "AppleCare",
+    "citations": [
+     {
+      "ref": "A18",
+      "quote": "fee-based service and support products under the AppleCare"
+     }
+    ]
+   },
+   {
+    "text": "Cloud Services",
+    "citations": [
+     {
+      "ref": "A20",
+      "quote": "store and keep customers’ content up-to-date and available across multiple Apple devices"
+     }
+    ]
+   },
+   {
+    "text": "Digital Content",
+    "citations": [
+     {
+      "ref": "A22",
+      "quote": "platforms, including the App Store, that allow customers to discover and download applications"
+     }
+    ]
+   },
+   {
+    "text": "Payment Services",
+    "citations": [
+     {
+      "ref": "A25",
+      "quote": "The Company offers payment services, including Apple Card"
+     }
+    ]
+   }
+  ],
+  "revenue_model": [
+   {
+    "text": "硬件产品销售",
+    "citations": [
+     {
+      "ref": "A2",
+      "quote": "designs, manufactures and markets smartphones, personal computers, tablets"
+     }
+    ]
+   },
+   {
+    "text": "付费服务与支持（AppleCare）",
+    "citations": [
+     {
+      "ref": "A18",
+      "quote": "fee-based service and support products under the AppleCare"
+     }
+    ]
+   },
+   {
+    "text": "订阅服务",
+    "citations": [
+     {
+      "ref": "A23",
+      "quote": "offers digital content through subscription-based services"
+     }
+    ]
+   },
+   {
+    "text": "广告服务（含第三方授权）",
+    "citations": [
+     {
+      "ref": "A16",
+      "quote": "advertising services include third-party licensing arrangements"
+     }
+    ]
+   }
+  ],
+  "customers": [
+   {
+    "text": "消费者",
+    "citations": [
+     {
+      "ref": "A29",
+      "quote": "customers are primarily in the consumer"
+     }
+    ]
+   },
+   {
+    "text": "中小企业",
+    "citations": [
+     {
+      "ref": "A29",
+      "quote": "customers are primarily in the consumer, small and mid-sized business"
+     }
+    ]
+   },
+   {
+    "text": "教育机构",
+    "citations": [
+     {
+      "ref": "A29",
+      "quote": "customers are primarily in the consumer, small and mid-sized business, education"
+     }
+    ]
+   },
+   {
+    "text": "企业与政府",
+    "citations": [
+     {
+      "ref": "A29",
+      "quote": "customers are primarily in the consumer, small and mid-sized business, education, enterprise and government markets"
+     }
+    ]
+   }
+  ],
+  "channels": [
+   {
+    "text": "零售门店、线上商店与直销团队",
+    "citations": [
+     {
+      "ref": "A29",
+      "quote": "through its retail and online stores and its direct sales force"
+     }
+    ]
+   },
+   {
+    "text": "第三方运营商与经销商",
+    "citations": [
+     {
+      "ref": "A29",
+      "quote": "third-party cellular network carriers and other resellers"
+     }
+    ]
+   },
+   {
+    "text": "服务平台",
+    "citations": [
+     {
+      "ref": "A29",
+      "quote": "sells its services in the same markets through its various service platforms"
+     }
+    ]
+   }
+  ],
+  "moat": [
+   {
+    "text": "软硬件一体自主设计",
+    "citations": [
+     {
+      "ref": "A32",
+      "quote": "designs and develops nearly the entire solution for its products"
+     }
+    ]
+   },
+   {
+    "text": "第三方软件与配件生态",
+    "citations": [
+     {
+      "ref": "A32",
+      "quote": "a strong third-party software and accessories ecosystem"
+     }
+    ]
+   },
+   {
+    "text": "自有知识产权被视为差异化因素",
+    "citations": [
+     {
+      "ref": "A41",
+      "quote": "the ownership of such intellectual property rights is an important factor in differentiating its business"
+     }
+    ]
+   }
+  ],
+  "growth_focus": [
+   {
+    "text": "人工智能功能与基础设施投入",
+    "citations": [
+     {
+      "ref": "A33",
+      "quote": "has made significant investments in building artificial intelligence features and related infrastructure"
+     }
+    ]
+   },
+   {
+    "text": "扩大智能手机等产品及服务的市场机会",
+    "citations": [
+     {
+      "ref": "A33",
+      "quote": "The Company is focused on expanding its market opportunities related to smartphones"
+     }
+    ]
+   },
+   {
+    "text": "云服务扩展 Apple Intelligence 与 Siri AI 功能",
+    "citations": [
+     {
+      "ref": "A20",
+      "quote": "will provide expanded access to Apple IntelligenceTM and Siri® AI features"
+     }
+    ]
+   },
+   {
+    "text": "研发、授权与收购扩展产品范围",
+    "citations": [
+     {
+      "ref": "A39",
+      "quote": "expand the range of its offerings through research and development"
+     }
+    ]
+   }
+  ],
+  "key_dependencies": [
+   {
+    "text": "单一或有限来源的关键零部件",
+    "citations": [
+     {
+      "ref": "A35",
+      "quote": "certain components are currently obtained from single or limited sources"
+     }
+    ]
+   },
+   {
+    "text": "先进半导体、内存与存储供应紧张及成本上升",
+    "citations": [
+     {
+      "ref": "A35",
+      "quote": "supply constraints and rising costs driven by industry-wide supply-demand imbalances for key components"
+     }
+    ]
+   },
+   {
+    "text": "第三方云服务商提供的算力与存储",
+    "citations": [
+     {
+      "ref": "A37",
+      "quote": "relies on third-party cloud service providers to meet these compute and storage needs"
+     }
+    ]
+   },
+   {
+    "text": "第三方许可的技术与知识产权",
+    "citations": [
+     {
+      "ref": "A43",
+      "quote": "must be licensed from third parties"
+     }
+    ]
+   }
+  ],
+  "competitors": [],
+  "segments": [
+   {
+    "id": "S1",
+    "description": "基于iOS的智能手机产品线",
+    "main_offerings": [
+     "iPhone Duo",
+     "iPhone Air"
+    ],
+    "citations": [
+     {
+      "ref": "A5",
+      "quote": "line of smartphones based on its iOS operating system"
+     }
+    ]
+   },
+   {
+    "id": "S2",
+    "description": "广告、AppleCare、云服务、数字内容与支付服务",
+    "main_offerings": [
+     "Advertising",
+     "AppleCare",
+     "Cloud Services",
+     "App Store",
+     "Apple Music",
+     "Apple Pay"
+    ],
+    "citations": [
+     {
+      "ref": "A16",
+      "quote": "advertising services include third-party licensing arrangements"
+     }
+    ]
+   },
+   {
+    "id": "S3",
+    "description": "基于macOS的笔记本与台式电脑产品线",
+    "main_offerings": [
+     "MacBook Neo",
+     "MacBook Air",
+     "MacBook Pro",
+     "iMac",
+     "Mac mini",
+     "Mac Studio"
+    ],
+    "citations": [
+     {
+      "ref": "A7",
+      "quote": "line of personal computers based on its macOS"
+     }
+    ]
+   },
+   {
+    "id": "S4",
+    "description": "智能手表、耳机、空间计算、家居产品及配件",
+    "main_offerings": [
+     "Apple Watch Ultra",
+     "AirPods",
+     "AirPods Pro",
+     "Apple Vision Pro",
+     "Apple TV",
+     "HomePod"
+    ],
+    "citations": [
+     {
+      "ref": "A11",
+      "quote": "Wearables includes smartwatches, wireless headphones and spatial computers"
+     }
+    ]
+   },
+   {
+    "id": "S5",
+    "description": "基于iPadOS的多用途平板产品线",
+    "main_offerings": [
+     "iPad Pro",
+     "iPad Air",
+     "iPad",
+     "iPad mini"
+    ],
+    "citations": [
+     {
+      "ref": "A9",
+      "quote": "line of multipurpose tablets based on its iPadOS"
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 12665,
+  "cache_read_input_tokens": 0,
+  "cache_creation_input_tokens": 18246,
+  "cost_usd": 0.009981899999999998,
+  "answered_model": "claude-haiku-5-5"
+ }
+}

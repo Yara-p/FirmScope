@@ -1,0 +1,218 @@
+{
+ "task_type": "compare_risk_factors",
+ "input_hash": "65076ce6c6a34a689695eaf7a6c76a850c2d269430093e3d8bf5168740948932",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "riskcmp-v1",
+ "output": {
+  "changes": [
+   {
+    "id": "C1",
+    "status": "intensified",
+    "explanation": "新增与 hyperscalers、开源和 frontier model providers 的 AI 竞争（其中部分同时是伙伴）；垂直整合风险从“可能”提高成本，扩展为自研硬件、基础设施和模型，并增加运营风险。",
+    "citations": [
+     {
+      "ref": "A14",
+      "quote": "Our AI offerings compete with AI products from hyperscalers, open-source offerings, and frontier model providers, some of which are also current or potential partners."
+     },
+     {
+      "ref": "A8",
+      "quote": "could increase our cost structure, reduce margins, and expose us to operational risks."
+     }
+    ]
+   },
+   {
+    "id": "C2",
+    "status": "intensified",
+    "explanation": "删去对 Activision Blizzard 和 OpenAI 第三阶段合作的具体描述，改为长期战略合作；同时把“收购完成后仍可能被质疑”改为这类交易“已经且可能”面临法律和监管挑战。",
+    "citations": [
+     {
+      "ref": "A35",
+      "quote": "In addition, these transactions and arrangements have been and may be subject to legal and regulatory challenge."
+     },
+     {
+      "ref": "B30",
+      "quote": "In addition, an acquisition may be subject to challenge even after it has been completed."
+     }
+    ]
+   },
+   {
+    "id": "C3",
+    "status": "intensified",
+    "explanation": "网络安全风险明显加重：威胁方用 AI 提高攻击速度和规模；供应链攻击从“可能”变为“已经发生”；增加对第三方基础设施的依赖，以及攻击者借助 AI 在补丁前复现漏洞的风险。",
+    "citations": [
+     {
+      "ref": "A41",
+      "quote": "Threat actors also utilize emerging technologies such as AI and machine learning to, among other things, increase the speed and scale of attacks"
+     },
+     {
+      "ref": "A43",
+      "quote": "Malicious actors have and may continue to exploit the supply chain to compromise our systems by, for example, injecting malware"
+     },
+     {
+      "ref": "A45",
+      "quote": "Product vulnerabilities can persist even after we have issued security patches if customers have not installed the most recent updates"
+     }
+    ]
+   },
+   {
+    "id": "C4",
+    "status": "intensified",
+    "explanation": "删去“despite our efforts”式的缓和措辞，直接陈述安全控制可能无法阻止数据泄露和内部人员威胁；并新增 agentic AI 使抓取数据更难防范的因素。",
+    "citations": [
+     {
+      "ref": "A55",
+      "quote": "or increasing use of agentic AI, could adversely affect our business, financial condition, and results of operations."
+     },
+     {
+      "ref": "A54",
+      "quote": "Relatedly, we may fail to identify or mitigate insider threat activities that could lead to the misuse of our systems or customer and user data."
+     }
+    ]
+   },
+   {
+    "id": "C5",
+    "status": "intensified",
+    "explanation": "监管重点转向产品设计、safety-by-design 和平台责任，新增年龄验证、家长控制等对 app stores 和操作系统的新义务，并新增对话式 AI 对未成年人的风险。",
+    "citations": [
+     {
+      "ref": "A60",
+      "quote": "Regulatory enforcement is increasingly focused on product design, safety-by-design, and the responsibility of platform providers."
+     },
+     {
+      "ref": "A60",
+      "quote": "In addition, certain AI technologies, including conversational or emotionally engaging AI systems, may present distinct risks for children and adolescents."
+     }
+    ]
+   },
+   {
+    "id": "C6",
+    "status": "intensified",
+    "explanation": "AI 风险由泛泛的“可能”变为明确表述：公司已经出现 AI 方案产生意外后果的情况并预期持续；新增 companion AI 过度依赖、产品责任、社会影响及监管行动等内容。",
+    "citations": [
+     {
+      "ref": "A62",
+      "quote": "We have experienced, and expect to continue to experience, instances in which the AI solutions we enable or offer produce unintended consequences,"
+     },
+     {
+      "ref": "A62",
+      "quote": "Companion or highly-personalized AI systems may result in over-reliance or dependence by users that is harmful."
+     }
+    ]
+   },
+   {
+    "id": "C7",
+    "status": "softened",
+    "explanation": "该条目收窄为仅讲质量问题：删去有限供应商、datacenter 组件短缺、亚洲组装中断等供应风险表述，以及召回、安全警示和产品责任索赔的提法。",
+    "citations": [
+     {
+      "ref": "B58",
+      "quote": "There are limited suppliers for certain device and datacenter components."
+     },
+     {
+      "ref": "B60",
+      "quote": "Failure to prevent, detect, or address defects in design, manufacture, or associated software could result in recalls, safety alerts, or product liability claims"
+     },
+     {
+      "ref": "A76",
+      "quote": "Failure to prevent, detect, or address defects in design, manufacture, or associated software could adversely affect our business and results of operations."
+     }
+    ]
+   },
+   {
+    "id": "C8",
+    "status": "intensified",
+    "explanation": "监管风险扩大：新增政府可能限制先进 AI 模型的开发、可用性和跨境访问；关税与出口管制影响由“可能”变为“已经”发生；ESG 增加许可、基础设施选址要求，并指出 AI 推高能耗与排放。",
+    "citations": [
+     {
+      "ref": "A82",
+      "quote": "governments may impose restrictions on the development, deployment, availability, or cross-border access to advanced AI models"
+     },
+     {
+      "ref": "A84",
+      "quote": "has and may continue to increase operational costs, create uncertainty in the continuity of our products"
+     },
+     {
+      "ref": "A87",
+      "quote": "AI development and deployment has and will likely continue to raise energy use and emissions, making it harder to meet these goals."
+     }
+    ]
+   },
+   {
+    "id": "C9",
+    "status": "neutral",
+    "explanation": "新增源代码被未授权访问或披露会影响未来 trade secret 保护的表述；同时删去专利保护削弱、开源许可及“无法保护则业绩受影响”的句子。整体是改写与取舍，无明显加重或减轻。",
+    "citations": [
+     {
+      "ref": "A96",
+      "quote": "Unauthorized access to or disclosure of source code or other intellectual property may negatively impact future trade secret protection for that intellectual property."
+     },
+     {
+      "ref": "B79",
+      "quote": "Changes in the law may continue to weaken our ability to prevent the use of patented technology."
+     }
+    ]
+   },
+   {
+    "id": "C10",
+    "status": "intensified",
+    "explanation": "经济恶化的影响因素扩大：除通胀、衰退、疫情外，新增经济不确定性、客户需求演变、技术投资周期、利率、汇率和支出结构；影响也扩展到 IT 支出被推迟。",
+    "citations": [
+     {
+      "ref": "A105",
+      "quote": "may cause lower or delayed IT spending and adversely affect our results of operations."
+     },
+     {
+      "ref": "B88",
+      "quote": "may cause lower IT spending and adversely affect our results of operations."
+     }
+    ]
+   },
+   {
+    "id": "C11",
+    "status": "neutral",
+    "explanation": "程序给出的新增句和删除句均为空，说明该条目措辞没有实质改动，风险描述无加重或减轻。此处无可引用的段落，引用的是条目标题。",
+    "citations": [
+     {
+      "ref": "C11",
+      "quote": "Our global business exposes us to operational and economic risks."
+     }
+    ]
+   }
+  ],
+  "removed": [
+   {
+    "id": "D1",
+    "summary": "旧申报专门讲云与 AI 服务的执行和竞争风险：基础设施投入压低 Operating Margin，若用户使用不足则 Revenue 可能跟不上投入；并包含 AI 被滥用和欺诈的风险。",
+    "citations": [
+     {
+      "ref": "B20",
+      "quote": "We are incurring significant costs to build and maintain infrastructure to support cloud-based and AI services, reducing operating margins."
+     },
+     {
+      "ref": "B26",
+      "quote": "It is uncertain whether our strategies will continue to attract users or generate the revenue required to succeed."
+     }
+    ]
+   },
+   {
+    "id": "D2",
+    "summary": "旧申报讲若运营基础设施不足，可能出现服务中断、数据丢失；datacenter 对土地、能源和 GPU 等的依赖及高投入，可能带来合同责任、监管行动和声誉损害。",
+    "citations": [
+     {
+      "ref": "B57",
+      "quote": "We spend substantial amounts to build, purchase, or lease datacenters and equipment and to upgrade our technology and network infrastructure"
+     }
+    ]
+   }
+  ],
+  "added": []
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 4681,
+  "cache_read_input_tokens": 0,
+  "cache_creation_input_tokens": 13313,
+  "cost_usd": 0.100066,
+  "answered_model": "claude-sonnet-5-5"
+ }
+}

@@ -1,0 +1,179 @@
+{
+ "task_type": "summarize_mdna",
+ "input_hash": "4a5db6a38760c24c9b5410daa05e00a58d24b8b6dfeab70461ac8ff7767fff8b",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "mdna-v4",
+ "output": {
+  "priorities": [
+   {
+    "title": "Services 增长",
+    "detail": "Services 靠广告、App Store、云服务增长,拉动整体表现",
+    "impacts": [
+     {
+      "metric_ref": "gross_margin",
+      "direction": "increase",
+      "basis": "inferred",
+      "note": "高毛利 Services 占比提升",
+      "reason": "原文称 Services 毛利额增长主要来自 Services Revenue 提高,且 Services 毛利率高于 Products。Services 占比上升 → 整体 Gross Margin 被拉高。占比变化的持续性存在不确定性。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A50",
+      "quote": "Services net sales increased during 2024 compared to 2023 due primarily to higher net sales from advertising, the App Store® and cloud services."
+     },
+     {
+      "ref": "A58",
+      "quote": "Services gross margin increased during 2024 compared to 2023 due primarily to higher Services net sales."
+     }
+    ]
+   },
+   {
+    "title": "产品与软件更新",
+    "detail": "推出新硬件、操作系统和 Apple Intelligence,以支持产品销售",
+    "impacts": [
+     {
+      "metric_ref": "revenue",
+      "direction": "increase",
+      "basis": "inferred",
+      "note": "新产品周期带动销售",
+      "reason": "原文列出本财年多款新品及 Apple Intelligence 发布,未明确说明对未来财务的影响。新产品通常带动 Revenue,但接受度和换机节奏不确定。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A15",
+      "quote": "Apple IntelligenceTM, a personal intelligence system that uses generative models."
+     },
+     {
+      "ref": "A3",
+      "quote": "The Company announces new product, service and software offerings at various times during the year."
+     }
+    ]
+   },
+   {
+    "title": "R&D 投入",
+    "detail": "增加 headcount 投入研发,维持产品与技术创新",
+    "impacts": [
+     {
+      "metric_ref": "operating_income",
+      "direction": "decrease",
+      "basis": "inferred",
+      "note": "研发费用上升挤压利润",
+      "reason": "原文称 R&D 费用增长主要因 headcount 相关费用增加。人员投入增加 → Operating Expenses 上升 → 若 Revenue 与 Gross Profit 增长不足,Operating Income 承压。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A65",
+      "quote": "The growth in R&D expense during 2024 compared to 2023 was driven primarily by increases in headcount-related expenses."
+     }
+    ]
+   },
+   {
+    "title": "股东回报",
+    "detail": "通过回购和年度加息回馈股东",
+    "impacts": [
+     {
+      "metric_ref": "diluted_shares",
+      "direction": "decrease",
+      "basis": "inferred",
+      "note": "回购减少流通股本",
+      "reason": "原文称已批准新的回购计划并回购普通股,且打算每年提高股息。回购 → 股本减少 → Diluted Shares 下降;回购规模取决于公司实际执行,计划不设最低购买量。"
+     },
+     {
+      "metric_ref": "free_cash_flow",
+      "direction": "uncertain",
+      "basis": "inferred",
+      "note": "回报资金来自现金与经营现金",
+      "reason": "原文称现金与经营现金流足以满足资本回报计划。回报本身不直接改变 Free Cash Flow,但占用现金,影响现金储备。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A91",
+      "quote": "the Company announced a new share repurchase program of up to $110 billion and raised its quarterly dividend"
+     },
+     {
+      "ref": "A90",
+      "quote": "The Company intends to increase its dividend on an annual basis, subject to declaration by the Board."
+     }
+    ]
+   }
+  ],
+  "outlook": [
+   {
+    "statement": "Gross Margin 面临波动和下行压力",
+    "horizon": "",
+    "impacts": [
+     {
+      "metric_ref": "gross_margin",
+      "direction": "decrease",
+      "basis": "stated",
+      "note": "多种因素带来下行压力",
+      "reason": "原文称未来 Gross Margin 受多种风险因素影响,总体将波动并面临下行压力。成本、产品结构、汇率等变化 → 毛利率承压;具体幅度和时间原文未说明。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A60",
+      "quote": "the Company believes, in general, gross margins will be subject to volatility and downward pressure."
+     }
+    ]
+   },
+   {
+    "statement": "现金与经营现金流足以满足需求和资本回报",
+    "horizon": "未来 12 个月及以后",
+    "impacts": [
+     {
+      "metric_ref": "operating_cash_flow",
+      "direction": "uncertain",
+      "basis": "inferred",
+      "note": "经营现金流支撑现金需求",
+      "reason": "原文称现金储备、持续经营产生的现金和债务市场融资渠道足以满足现金需求和资本回报计划。这说明经营现金流是资金来源之一,但没有给出方向性预期。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A74",
+      "quote": "will be sufficient to satisfy its cash requirements and capital return program over the next 12 months and beyond"
+     }
+    ]
+   }
+  ],
+  "targets": [
+   {
+    "statement": "Gross Margin 预期波动并有下行压力",
+    "metric_ref": "gross_margin",
+    "direction": "decrease",
+    "horizon": "未来",
+    "citations": [
+     {
+      "ref": "A60",
+      "quote": "the Company believes, in general, gross margins will be subject to volatility and downward pressure."
+     }
+    ]
+   },
+   {
+    "statement": "每年提高股息",
+    "metric_ref": "none",
+    "direction": "increase",
+    "horizon": "每年",
+    "citations": [
+     {
+      "ref": "A90",
+      "quote": "The Company intends to increase its dividend on an annual basis, subject to declaration by the Board."
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 1874,
+  "cache_read_input_tokens": 4635,
+  "cache_creation_input_tokens": 7535,
+  "cost_usd": 0.0493475,
+  "answered_model": "claude-sonnet-5-5"
+ }
+}

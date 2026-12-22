@@ -1,0 +1,243 @@
+{
+ "task_type": "compare_risk_factors",
+ "input_hash": "f00201bb9df21d11d8775e431fbca3051bfac00fc3fd35fa06a63ae860a6d900",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "riskcmp-v2",
+ "output": {
+  "changes": [
+   {
+    "id": "C1",
+    "status": "intensified",
+    "explanation": "新增对第三方 AI 模型缺乏可见性与控制的风险",
+    "citations": [
+     {
+      "ref": "A24",
+      "quote": "We also have limited visibility into or control over the design, training data, model weights, security practices, updates, evaluations, or behavior of models"
+     }
+    ]
+   },
+   {
+    "id": "C2",
+    "status": "softened",
+    "explanation": "措辞泛化，删去数据处理做法受审视的表述",
+    "citations": [
+     {
+      "ref": "B34",
+      "quote": "Our data-handling practices across our products and services will continue to be under scrutiny."
+     }
+    ]
+   },
+   {
+    "id": "C3",
+    "status": "intensified",
+    "explanation": "大幅新增 AI agent 与网络安全风险叠加；删去具体入侵事件",
+    "citations": [
+     {
+      "ref": "A42",
+      "quote": "AI agents acting independently or in coordination with other agents, with limited or no human intervention, have increased and may continue to increase the speed, scale, and reach"
+     },
+     {
+      "ref": "A44",
+      "quote": "They may take unintended or unauthorized actions, be manipulated by malicious inputs, or be compromised by threat actors"
+     },
+     {
+      "ref": "B40",
+      "quote": "This incident has and may continue to result in harm to our reputation and customer relationships."
+     }
+    ]
+   },
+   {
+    "id": "C4",
+    "status": "neutral",
+    "explanation": "信息抓取保护内容移出本条，改为独立条目",
+    "citations": [
+     {
+      "ref": "B55",
+      "quote": "We may not be able to protect information in our products and services from use by others."
+     }
+    ]
+   },
+   {
+    "id": "C5",
+    "status": "intensified",
+    "explanation": "新增：即便满足监管要求，防护被认为不足仍会损害信任",
+    "citations": [
+     {
+      "ref": "A62",
+      "quote": "If our safeguards are or are perceived to be inadequate, trust could be undermined even where applicable requirements are met."
+     }
+    ]
+   },
+   {
+    "id": "C6",
+    "status": "neutral",
+    "explanation": "AI 开发与使用风险段落移出本条，改为独立条目",
+    "citations": [
+     {
+      "ref": "B62",
+      "quote": "Issues in the development, deployment, and use of AI may result in reputational or competitive harm or liability."
+     }
+    ]
+   },
+   {
+    "id": "C7",
+    "status": "intensified",
+    "explanation": "AI 监管加速、新增数据中心建设监管与跨境数据限制",
+    "citations": [
+     {
+      "ref": "A83",
+      "quote": "Legislative and regulatory action on AI is evolving rapidly and accelerating across multiple jurisdictions, which is increasing costs and may create liability and restrict opportunity."
+     },
+     {
+      "ref": "A88",
+      "quote": "are restricting and delaying infrastructure development, increasing costs, and imposing additional operational and reporting obligations."
+     },
+     {
+      "ref": "A89",
+      "quote": "Data protection authorities and governments in the EU and other markets have and may again restrict and/or block the use of services"
+     }
+    ]
+   },
+   {
+    "id": "C8",
+    "status": "intensified",
+    "explanation": "新增政府合规标准可能变化导致客户不满",
+    "citations": [
+     {
+      "ref": "A93",
+      "quote": "In some cases what is considered compliant or otherwise acceptable government contractor behavior can shift over time, leading to customer dissatisfaction."
+     }
+    ]
+   },
+   {
+    "id": "C9",
+    "status": "intensified",
+    "explanation": "新增使用前沿 AI 第三方技术危及知识产权",
+    "citations": [
+     {
+      "ref": "A98",
+      "quote": "Use of some third-party technology, such as frontier AI that trains on our interactions with it, could put our intellectual property at risk."
+     }
+    ]
+   },
+   {
+    "id": "C10",
+    "status": "neutral",
+    "explanation": "合并改写分销渠道与坏账表述，无实质变化",
+    "citations": [
+     {
+      "ref": "A104",
+      "quote": "Such conditions could also disrupt our distribution channels, including through financial distress or bankruptcy of a significant distributor, OEM, or retailer"
+     }
+    ]
+   },
+   {
+    "id": "C11",
+    "status": "intensified",
+    "explanation": "气候与能源成本表述更确定，聚焦算力基础设施能耗",
+    "citations": [
+     {
+      "ref": "A109",
+      "quote": "could increase the cost or reduce the availability of goods and services necessary to operate our business"
+     },
+     {
+      "ref": "A106",
+      "quote": "our corporate headquarters, a significant portion of our research and development activities, and certain other essential business operations are located in seismically active regions."
+     }
+    ]
+   },
+   {
+    "id": "C12",
+    "status": "softened",
+    "explanation": "删去制裁违规与市场扰动的具体后果列举",
+    "citations": [
+     {
+      "ref": "B113",
+      "quote": "Non-compliance with sanctions as well as general ecosystem disruptions could result in reputational harm, operational delays, monetary fines, loss of revenue"
+     },
+     {
+      "ref": "B114",
+      "quote": "Disruptions of these kinds in developed or emerging markets could negatively impact demand for our products and services"
+     }
+    ]
+   },
+   {
+    "id": "C13",
+    "status": "neutral",
+    "explanation": "人才条款整体改写，保留招聘、移民、工会等要点",
+    "citations": [
+     {
+      "ref": "A112",
+      "quote": "Restrictions on the international flow of technical and professional talent, including changes in U.S. immigration laws or policies"
+     },
+     {
+      "ref": "B115",
+      "quote": "The market for highly skilled workers and leaders in our industry is extremely competitive."
+     }
+    ]
+   }
+  ],
+  "removed": [],
+  "added": [
+   {
+    "id": "N1",
+    "title": "信息被抓取保护",
+    "summary": "LinkedIn 等产品信息可能被 bots、agents 抓取，限制能力受法律与 agentic AI 影响",
+    "category": "法律与监管",
+    "importance": "medium",
+    "citations": [
+     {
+      "ref": "A56",
+      "quote": "LinkedIn and other Microsoft products and services contain valuable information and content protected by contractual restrictions or technical measures."
+     },
+     {
+      "ref": "A57",
+      "quote": "other things, changes in the law, interpretations of law, or increasing use of agentic AI, could adversely affect our business"
+     }
+    ]
+   },
+   {
+    "id": "N2",
+    "title": "AI 开发与使用风险",
+    "summary": "AI 模型与 agentic 系统可能出现意外行为，已发生非预期后果，带来声誉、监管与诉讼风险",
+    "category": "AI 相关",
+    "importance": "high",
+    "citations": [
+     {
+      "ref": "A64",
+      "quote": "Models and agentic systems may pursue unintended goals and be manipulated through prompts, retrieved content, external communications, compromised tools"
+     },
+     {
+      "ref": "A65",
+      "quote": "We have experienced, and expect to continue to experience, instances in which the AI solutions we enable or offer produce unintended consequences"
+     }
+    ]
+   },
+   {
+    "id": "N3",
+    "title": "声誉与品牌受损",
+    "summary": "产品、隐私、AI 或安全事件可能损害品牌，社交媒体放大负面事件",
+    "category": "其他",
+    "importance": "low",
+    "citations": [
+     {
+      "ref": "A102",
+      "quote": "Our reputation and brands affect our ability to attract and retain consumer, business, and public-sector customers."
+     },
+     {
+      "ref": "A103",
+      "quote": "Social media may increase the likelihood, speed, and magnitude of negative brand events."
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 3679,
+  "cache_read_input_tokens": 0,
+  "cache_creation_input_tokens": 13998,
+  "cost_usd": 0.09278600000000001,
+  "answered_model": "claude-sonnet-5-5"
+ }
+}

@@ -1,0 +1,276 @@
+# 行业基准数据（阶段 5，用户 2026-12-03 确认：不下载单个同行公司数据，用 Damodaran 为主 + Census QFR 补时效）。
+# 导入命令（在 backend/ 下）：
+#   .venv\Scripts\python -m app.pipeline.benchmarks download damodaran 2026    # 下载到 data/raw/damodaran/2026/
+#   .venv\Scripts\python -m app.pipeline.benchmarks import damodaran 2026
+#   .venv\Scripts\python -m app.pipeline.benchmarks download qfr 2026Q3
+#   .venv\Scripts\python -m app.pipeline.benchmarks import qfr 2026Q3
+# 更新频率：Damodaran 每年 1 月；QFR 每季度（发布日程 https://www.census.gov/econ/qfr/release_schedule.html）。
+
+damodaran:
+  label: Damodaran（NYU Stern）
+  page: https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datacurrent.html
+  base_url: https://pages.stern.nyu.edu/~adamodar/pc/datasets/
+  stale_after_days: 400          # 超过约 13 个月未更新，界面提示“可能已过期”
+  members_file: indname.xlsx     # 行业 ↔ 公司名单（只导入 Country = United States）
+  # 每个数据集：原文件列名（规范化后比较：忽略大小写和多余空格）→ stat_key、单位。
+  # 只导入下面列出的列；derive 表示导入时做的确定性换算（公式写在 label 里）。
+  datasets:
+    margin.xls:
+      title: Margins by Industry (US)
+      columns:
+        Number of firms: { key: firms, unit: count }
+        Gross Margin: { key: gross_margin, unit: ratio }
+        Net Margin: { key: net_margin, unit: ratio }
+        Pre-tax Unadjusted Operating Margin: { key: operating_margin, unit: ratio }
+        EBITDA/Sales: { key: ebitda_margin, unit: ratio }
+        R&D/Sales: { key: rd_to_sales, unit: ratio }
+        SG&A/ Sales: { key: sga_to_sales, unit: ratio }
+        Stock-Based Compensation/Sales: { key: sbc_to_revenue, unit: ratio }
+    roe.xls:
+      title: Return on Equity by Industry (US)
+      columns:
+        ROE (unadjusted): { key: roe, unit: ratio }
+    EVA.xls:
+      title: Return on Capital and EVA by Industry (US)
+      columns:
+        ROC: { key: roic, unit: ratio }
+        Cost of Capital: { key: cost_of_capital, unit: ratio }
+    histgr.xls:
+      title: Historical and Expected Growth by Industry (US)
+      columns:
+        CAGR in Revenues- Last 5 years: { key: revenue_cagr_5y, unit: ratio }
+        CAGR in Net Income- Last 5 years: { key: net_income_cagr_5y, unit: ratio }
+        Expected Growth in Revenues - Next 2 years: { key: expected_revenue_growth_2y, unit: ratio }
+    wcdata.xls:
+      title: Working Capital Ratios by Industry (US)
+      columns:
+        Acc Rec/ Sales: { key: ar_to_sales, unit: ratio }
+        Inventory/Sales: { key: inventory_to_sales, unit: ratio }
+        Acc Pay/ Sales: { key: ap_to_sales, unit: ratio }
+      derive:
+        dso: { from: ar_to_sales, times: 365, unit: days, label: "Acc Rec/ Sales × 365" }
+    DollarUS.xls:
+      title: Aggregate Dollar Values by Industry (US)
+      columns:
+        Average Company Age (years): { key: avg_company_age, unit: years }
+        Market Cap ($ millions): { key: market_cap, unit: USD_millions }
+        Enteprise Value ($ millions): { key: enterprise_value, unit: USD_millions }
+        Revenues ($ millions): { key: revenue, unit: USD_millions }
+        Gross Profit ($ millions): { key: gross_profit, unit: USD_millions }
+        EBITDA ($ millions): { key: ebitda, unit: USD_millions }
+        EBIT (Operating Income) ($ millions): { key: operating_income, unit: USD_millions }
+        Net Income ( $ millions): { key: net_income, unit: USD_millions }
+        Total Debt (including leases) ($ millions): { key: total_debt_incl_leases, unit: USD_millions }
+    # ---- 2026-12-04 用户要求补充更多指标 ----
+    capex.xls:
+      title: Capital Expenditures by Industry (US)
+      columns:
+        Capital Expenditures (US $ millions): { key: capex_usd, unit: USD_millions }
+    taxrate.xls:
+      title: Tax Rates by Industry (US)
+      columns:
+        # 表里有两列同名：第 1 列是 Effective Tax Rates（应计税），第 2 列是 Cash Tax Rates
+        Aggregate tax rate: { key: effective_tax_rate, unit: ratio, occurrence: 1 }
+    divfund.xls:
+      title: Dividend Fundamentals by Industry (US)
+      columns:
+        Dividend Payout: { key: payout_ratio, unit: ratio }
+        Dividend Yield: { key: dividend_yield, unit: ratio }
+    dbtfund.xls:
+      title: Debt Fundamentals by Industry (US)
+      columns:
+        Debt to EBITDA: { key: debt_to_ebitda, unit: x }
+    pedata.xls:
+      title: PE Ratios by Industry (US)
+      columns:
+        Aggregate Mkt Cap/ Trailing Net Income (only money making firms): { key: pe, unit: x }
+        PEG Ratio: { key: peg, unit: x }
+    psdata.xls:
+      title: Price and Enterprise Value to Sales Ratios by Industry (US)
+      columns:
+        Price/Sales: { key: ps, unit: x }
+        EV/Sales: { key: ev_sales, unit: x }
+    vebitda.xls:
+      title: EV/EBITDA Multiples by Industry (US)
+      columns:
+        # 两组同名列：第 1 组 Only positive EBITDA firms，第 2 组 All firms
+        EV/EBITDA: { key: ev_ebitda, unit: x, occurrence: 1 }
+        EV/EBIT: { key: ev_ebit, unit: x, occurrence: 1 }
+    pbvdata.xls:
+      title: Price and Value to Book Ratios by Industry (US)
+      columns:
+        PBV: { key: pb, unit: x }
+    # ---- 阶段 6：DCF 折现率（CAPM）用 ----
+    wacc.xls:
+      title: Cost of Equity and Capital by Industry (US)
+      columns:
+        Beta: { key: beta, unit: x }
+        Cost of Equity: { key: cost_of_equity, unit: ratio }
+        Cost of Debt: { key: cost_of_debt, unit: ratio }
+        D/(D+E): { key: debt_to_capital, unit: ratio }
+        Cost of Capital: { key: wacc, unit: ratio }
+    optvar.xls:
+      title: Volatility (Standard Deviation) by Industry (US)
+      columns:
+        Std Deviation in Equity: { key: volatility, unit: ratio }
+  # 跨文件派生（导入时计算，存进 into 指定的数据集）。num / den 是上面的 stat key；
+  # den_one_minus: 分母用 (1 − den)；times: 结果再乘的常数。
+  cross_derive:
+    dio: { into: wcdata.xls, num: inventory_to_sales, den: gross_margin, den_one_minus: true, times: 365, unit: days,
+           label: "Inventory/Sales ÷ (1 − Gross Margin) × 365 = 存货 / 营业成本 × 365" }
+    dpo: { into: wcdata.xls, num: ap_to_sales, den: gross_margin, den_one_minus: true, times: 365, unit: days,
+           label: "Acc Pay/Sales ÷ (1 − Gross Margin) × 365 = 应付 / 营业成本 × 365" }
+    capex_to_sales: { into: capex.xls, num: capex_usd, den: revenue, unit: ratio,
+                      label: "Capital Expenditures / Revenues（DollarUS.xls），行业加总" }
+    avg_market_cap: { into: DollarUS.xls, num: market_cap, den: firms, unit: USD_millions,
+                      label: "Market Cap / Number of firms（行业平均市值）" }
+
+qfr:
+  label: Census QFR
+  page: https://www.census.gov/econ/qfr/
+  url: https://www.census.gov/econ/qfr/mmws/current/qfr_tabs_f.xlsx
+  file_name: qfr_tabs_f.xlsx
+  stale_after_days: 200
+  # 只用“总资产 5000 万美元以上”的分组：更接近上市公司规模，且所有 QFR 行业都有这一组
+  size_class: Total Assets $50 Million and Over
+  # 原表科目（规范化后的行名，取第一次出现的“百万美元”行）→ stat_key
+  income_items:
+    Net sales, receipts, and operating revenues: net_sales
+    Income (loss) from operations: income_from_operations
+    Interest expense: interest_expense
+    Income (loss) before income taxes: income_before_tax
+    Income (loss) after income taxes: income_after_tax
+  balance_items:
+    Total current assets: total_current_assets
+    Total Assets: total_assets
+    Total current liabilities: total_current_liabilities
+    Total liabilities: total_liabilities
+    Stockholders' equity: stockholders_equity
+    Total receivables: trade_receivables      # 制造业明细表：含对美国政府的应收
+  # 两行科目：值在下一行
+  balance_items_next_row:
+    Trade accounts and trade notes receivable: trade_receivables
+  # Damodaran 行业 → QFR 行业的人工指定（优先于下面按“成员最常见 SIC”对照）。行业页和公司页都用它，保证一致。
+  # Software (System & Application)：成员最常见 SIC 是笼统的 7370（147 家，对照到 All Other Information），
+  # 但这些公司主要是软件出版商（NAICS 5132），QFR 归在 Publishing Industries；7372 也有 116 家。
+  damodaran_overrides:
+    Software (System & Application): Publishing Industries
+  # SEC SIC → QFR 行业（人工近似对照，用户待确认）。按顺序匹配，越具体的区间写在越前面；industry 为 null 表示 QFR 不覆盖。
+  sic_crosswalk:
+    - { sic: [1000, 1499], industry: All Mining }
+    - { sic: [2080, 2087], industry: Beverage and Tobacco Products }
+    - { sic: [2100, 2199], industry: Beverage and Tobacco Products }
+    - { sic: [2000, 2099], industry: Food }
+    - { sic: [2200, 2299], industry: Textile Mills and Textile Product Mills }
+    - { sic: [2300, 2399], industry: Apparel and Leather Products }
+    - { sic: [3100, 3199], industry: Apparel and Leather Products }
+    - { sic: [2400, 2499], industry: Wood Products }
+    - { sic: [2500, 2599], industry: Furniture and Related Products }
+    - { sic: [2600, 2699], industry: Paper }
+    - { sic: [2710, 2749], industry: Publishing Industries }
+    - { sic: [2750, 2799], industry: Printing and Related Support Activities }
+    - { sic: [2830, 2836], industry: Pharmaceuticals and Medicines }
+    - { sic: [2810, 2829], industry: Basic Chemicals, Resins, and Synthetics }
+    - { sic: [2800, 2899], industry: All Other Chemicals }
+    - { sic: [2900, 2999], industry: Petroleum and Coal Products }
+    - { sic: [3000, 3099], industry: Plastics and Rubber Products }
+    - { sic: [3200, 3299], industry: Nonmetallic Mineral Products }
+    - { sic: [3310, 3317], industry: Iron, Steel, and Ferroalloys }
+    - { sic: [3330, 3359], industry: Nonferrous Metals }
+    - { sic: [3360, 3369], industry: Foundries }
+    - { sic: [3300, 3399], industry: Primary Metals }
+    - { sic: [3400, 3499], industry: Fabricated Metal Products }
+    - { sic: [3570, 3579], industry: Computer and Peripheral Equipment }
+    - { sic: [3500, 3599], industry: Machinery }
+    - { sic: [3650, 3652], industry: All Other Electronic Products }
+    - { sic: [3660, 3669], industry: Communications Equipment }
+    - { sic: [3670, 3679], industry: All Other Electronic Products }
+    - { sic: [3600, 3699], industry: Electrical Equipment, Appliances, and Components }
+    - { sic: [3710, 3716], industry: Motor Vehicles and Parts }
+    - { sic: [3720, 3729], industry: Aerospace Products and Parts }
+    - { sic: [3760, 3769], industry: Aerospace Products and Parts }
+    - { sic: [3700, 3799], industry: Transportation Equipment }
+    - { sic: [3845, 3845], industry: All Other Electronic Products }
+    - { sic: [3840, 3851], industry: Miscellaneous Manufacturing }
+    - { sic: [3800, 3839], industry: All Other Electronic Products }
+    - { sic: [3860, 3999], industry: Miscellaneous Manufacturing }
+    - { sic: [4830, 4841], industry: Broadcasting and Content Providers }
+    - { sic: [4810, 4899], industry: Telecommunications }
+    - { sic: [5000, 5099], industry: "Wholesale Trade, Durable Goods" }
+    - { sic: [5100, 5199], industry: "Wholesale Trade, Nondurable Goods" }
+    - { sic: [5400, 5499], industry: Food and Beverage Stores }
+    - { sic: [5300, 5399], industry: General Merchandise and Clothing Stores }
+    - { sic: [5600, 5699], industry: General Merchandise and Clothing Stores }
+    - { sic: [5800, 5899], industry: null }          # 餐饮在 NAICS 722，QFR 不覆盖
+    - { sic: [5200, 5999], industry: All Other Retail Trade }
+    - { sic: [7372, 7372], industry: Publishing Industries }   # 软件出版 NAICS 5132
+    - { sic: [7371, 7371], industry: Computer Systems Design and Related Services }
+    - { sic: [7373, 7373], industry: Computer Systems Design and Related Services }
+    - { sic: [7370, 7379], industry: All Other Information }
+    - { sic: [7810, 7829], industry: Motion Picture and Sound Recording Industries }
+    - { sic: [8731, 8731], industry: Scientific Research and Development Services }
+    - { sic: [8740, 8748], industry: Management and Technical Consulting Services }
+
+# 我们的指标 ↔ 行业基准（只放口径相近的；note 写口径差异，界面原样显示）
+metric_benchmarks:
+  gross_margin:
+    damodaran: { stat: gross_margin, note: "行业加总毛利 / 加总营收" }
+  operating_margin:
+    damodaran: { stat: operating_margin, note: "Pre-tax Unadjusted Operating Margin，行业加总" }
+    qfr: { stat: operating_margin_ttm, note: "Income from operations / Net sales，近 4 季加总" }
+  net_margin:
+    damodaran: { stat: net_margin, note: "行业加总净利润 / 加总营收" }
+    qfr: { stat: net_margin_ttm, note: "Income after income taxes / Net sales，近 4 季加总" }
+  roe:
+    damodaran: { stat: roe, note: "ROE (unadjusted)，行业加总净利润 / 加总账面权益" }
+    qfr: { stat: roe_ttm, note: "近 4 季税后利润 / 期初期末平均 Stockholders' equity" }
+  roic:
+    damodaran: { stat: roic, note: "Damodaran ROC：经租赁和 R&D 资本化调整，口径与本 App 不同" }
+  sbc_to_revenue:
+    damodaran: { stat: sbc_to_revenue, note: "行业加总 SBC / 加总营收" }
+  dso:
+    damodaran: { stat: dso, note: "Acc Rec / Sales × 365，用期末应收（本 App 用期初期末平均）" }
+    qfr: { stat: dso, note: "期初期末平均 Trade receivables / 近 4 季 Net sales × 365" }
+  current_ratio:
+    qfr: { stat: current_ratio, note: "最新季末 Total current assets / Total current liabilities" }
+  debt_to_assets:
+    qfr: { stat: debt_to_assets, note: "最新季末 Total liabilities / Total Assets" }
+  interest_coverage:
+    qfr: { stat: interest_coverage_ttm, note: "近 4 季 Income from operations / Interest expense" }
+  # ---- 2026-12-04 补充 ----
+  dio:
+    damodaran: { stat: dio, note: "Inventory/Sales ÷ (1 − 行业 Gross Margin) × 365，期末存货" }
+  dpo:
+    damodaran: { stat: dpo, note: "Acc Pay/Sales ÷ (1 − 行业 Gross Margin) × 365，期末应付" }
+  asset_turnover:
+    qfr: { stat: asset_turnover_ttm, note: "近 4 季 Net sales / 期初期末平均 Total Assets" }
+  capex_to_revenue:
+    damodaran: { stat: capex_to_sales, note: "行业加总 Capital Expenditures / 加总营收" }
+  rd_to_revenue:
+    damodaran: { stat: rd_to_sales, note: "行业加总 R&D / 加总营收" }
+  effective_tax_rate:
+    damodaran: { stat: effective_tax_rate, note: "Aggregate tax rate：行业加总应计所得税 / 加总税前利润" }
+  payout_ratio:
+    damodaran: { stat: payout_ratio, note: "行业加总股息 / 加总净利润" }
+  debt_to_ebitda:
+    damodaran: { stat: debt_to_ebitda, note: "Damodaran 的 Debt 含租赁负债；本 App 的 Total Debt 不含" }
+  market_cap:
+    damodaran: { stat: avg_market_cap, note: "行业平均市值 = 行业总市值 / 公司数（受少数巨头拉高）" }
+  pe:
+    damodaran: { stat: pe, note: "盈利公司加总市值 / 加总 TTM 净利润" }
+  ps:
+    damodaran: { stat: ps, note: "Damodaran Price/Sales（市值 / 营收）" }
+  pb:
+    damodaran: { stat: pb, note: "Damodaran PBV（市值 / 账面股东权益），行业加总" }
+  ev_ebit:
+    damodaran: { stat: ev_ebit, note: "仅 EBITDA 为正的公司；Damodaran 的 EV 含租赁负债" }
+  peg:
+    damodaran: { stat: peg, note: "Damodaran PEG 用分析师预期未来 5 年增速；本页 PEG 用历史 EPS 3Y CAGR，口径不同" }
+  ev_sales:
+    damodaran: { stat: ev_sales, note: "Damodaran EV/Sales（EV 含租赁负债）" }
+  ev_ebitda:
+    damodaran: { stat: ev_ebitda, note: "仅 EBITDA 为正的公司；Damodaran 的 EV 含租赁负债" }
+  dividend_yield:
+    damodaran: { stat: dividend_yield, note: "行业加总股息 / 加总市值" }
+  volatility:
+    damodaran: { stat: volatility, note: "Damodaran：5 年月度数据估算的股价标准差，行业内公司平均" }

@@ -1,0 +1,146 @@
+# 投资策略框架（SPEC 8.5 第 2 项）。内置策略的默认规则；在界面上改过的版本存进数据库 strategies 表（覆盖同 key），
+# 也可以在界面上新增策略。阈值是经验参考值，不是数据；note 写明出处（notes = 学习笔记，经验 = 常见经验值，待你校准）。
+#
+# 每个策略：name（英文名，界面显示）、name_zh（中文简称）、question（策略要回答的问题）、
+#   description（释义：怎么选股）、view_match / view_mismatch（符合 / 不符合时的结论观点）、theory（理论依据和出处）、caveat（主要风险 / 局限）、criteria（规则）。
+#
+# 每条规则：
+#   metric:  指标 id（metrics.yaml）
+#   compare: value（与 threshold 比）| industry（与 Damodaran 行业值比，threshold 不用）| history（当前值在自身 5 年历史中的分位，与 threshold 比）
+#   op:      ">=" | "<=" | ">" | "<"
+#   pass_means / fail_means: 满足 / 不满足这条规则说明什么（界面和总结的 reasoning 用）
+# 判断：满足 = ✓；不满足但离阈值在 near_band 内（相对阈值）= ~；否则 ✗；缺数据 = 暂无（不计入）。
+# 结论：全部 ✓ = 符合；得分（✓ 1 分、~ 0.5 分）≥ 有数据条数的一半 = 部分符合；否则不符合；有数据的规则少于 2 条 = 暂无数据。
+
+near_band: 0.10
+
+strategies:
+  value:
+    name: Value Investing
+    name_zh: 价值投资
+    question: 价格是否明显低于内在价值？
+    description: 估算公司的内在价值，只在股价明显低于它（留出安全边际）时买入，等待价格向价值回归。
+    theory: Graham & Dodd《Security Analysis》（1934）提出“安全边际”；Fama & French（1992）发现低估值（高账面市值比）股票长期跑赢，即“价值因子”。
+    caveat: 便宜可能有原因（价值陷阱）；价值风格可能长期跑输成长风格。
+    view_match: 价格明显低于内在价值，有安全边际
+    view_mismatch: 价格没有明显低于内在价值
+    criteria:
+      - { metric: dcf_upside, compare: value, op: ">=", threshold: 0.20, note: "经验：安全边际 20%", pass_means: "按现金流折现，内在价值比股价高出足够的安全边际，即使假设有偏差也有缓冲", fail_means: "按现金流折现，股价没有留出足够的安全边际，买入的价格不够低" }
+      - { metric: pe, compare: industry, op: "<", note: "低于 Damodaran 行业 P/E", pass_means: "每 $1 利润的价格低于同行", fail_means: "每 $1 利润的价格不比同行低" }
+      - { metric: fcf_yield, compare: value, op: ">=", threshold: 0.05, note: "经验", pass_means: "每年的现金回报率可观，不用依赖增长也有回报", fail_means: "现金回报率偏低，回报更依赖未来增长" }
+  quality:
+    name: Quality Investing
+    name_zh: 质量投资
+    question: 是不是一门持续高回报、财务稳健的好生意？
+    description: 选资本回报高、利润率高于同行、负债低的公司，愿意为好生意付合理甚至略高的价格，长期持有。
+    theory: Buffett“以合理价格买优秀公司”；Novy-Marx（2013）发现高毛利（Gross Profitability）公司长期跑赢；Asness 等（2019）“Quality Minus Junk”因子。
+    caveat: 好公司往往不便宜，买贵了会拉低回报；高回报可能被竞争侵蚀。
+    view_match: 是一门高回报、有定价权、财务稳健的好生意
+    view_mismatch: 生意质量不够突出
+    criteria:
+      - { metric: roic, compare: value, op: ">=", threshold: 0.15, note: "参照 notes 速查表 ROE > 15%", pass_means: "每投入 $1 资本一年能赚回足够多，说明生意本身赚钱效率高、可能有护城河", fail_means: "资本回报不够高，生意赚钱效率一般" }
+      - { metric: gross_margin, compare: industry, op: ">", note: "notes：毛利率高于同行", pass_means: "毛利率高于同行，说明有定价权或成本优势", fail_means: "毛利率不比同行高，定价权不突出" }
+      - { metric: net_debt_to_ebitda, compare: value, op: "<=", threshold: 2.0, note: "经验", pass_means: "负债轻，遇到下行周期也不容易出问题", fail_means: "负债偏重，下行周期里风险更大" }
+  garp:
+    name: GARP (Growth at a Reasonable Price)
+    name_zh: 合理价格成长
+    question: 增长够快，价格是否仍然合理？
+    description: 介于价值和成长之间：要求盈利和营收持续增长，同时用 PEG 控制为增长付的价格。
+    theory: Peter Lynch《One Up on Wall Street》（1989）推广 PEG：P/E 约等于增速时价格合理。
+    caveat: 用的是历史增速，未来增速放缓时 PEG 会变贵。
+    view_match: 增长够快，而且为增长付的价格合理
+    view_mismatch: 增长和价格的搭配不够理想
+    criteria:
+      - { metric: peg, compare: value, op: "<=", threshold: 1.0, note: "notes 第五章：PEG ≈ 1 合理", pass_means: "考虑增速后价格不贵", fail_means: "相对增速来说价格偏高，增长已被充分定价" }
+      - { metric: revenue_cagr_3y, compare: value, op: ">=", threshold: 0.10, note: "经验", pass_means: "营收持续较快增长", fail_means: "营收增长不够快" }
+      - { metric: eps_cagr_3y, compare: value, op: ">=", threshold: 0.10, note: "经验", pass_means: "每股利润持续较快增长", fail_means: "每股利润增长不够快" }
+  growth:
+    name: Growth Investing
+    name_zh: 成长投资
+    question: 是否处在高速增长期、且增长有质量？
+    description: 选营收高速增长、毛利率高于同行（说明有定价权）的公司，估值放在次要位置，赚的是业绩增长的钱。
+    theory: Philip Fisher《Common Stocks and Uncommon Profits》（1958）、T. Rowe Price 的成长股理论：长期回报主要来自盈利增长的复利。
+    caveat: 高增长预期已反映在高估值里，增速一旦放缓股价可能大跌。
+    view_match: 处在高质量的高速增长期
+    view_mismatch: 增长速度或质量达不到成长股标准
+    criteria:
+      - { metric: revenue_cagr_3y, compare: value, op: ">=", threshold: 0.15, note: "经验", pass_means: "过去几年营收高速增长", fail_means: "过去几年营收增长没有达到高成长的标准" }
+      - { metric: revenue_yoy, compare: value, op: ">=", threshold: 0.15, note: "经验：增长未放缓", pass_means: "最近一年仍在高速增长，没有明显放缓", fail_means: "最近一年增速放缓到高成长标准以下" }
+      - { metric: gross_margin, compare: industry, op: ">", note: "高于同行 = 有定价权", pass_means: "高增长的同时毛利率高于同行，增长有质量", fail_means: "毛利率不比同行高，增长可能靠低价换来" }
+  magic_formula:
+    name: Magic Formula
+    name_zh: 神奇公式
+    question: 是不是又好又便宜？
+    description: 同时看“便宜”（Earnings Yield = EBIT / EV 高）和“好”（资本回报高），两者都靠前的公司。
+    theory: Joel Greenblatt《The Little Book That Beats the Market》（2005）。原版是在全市场排名后买前 30 名；这里没有全市场数据，改用绝对阈值。
+    caveat: 原版用 EBIT /（净营运资本 + 固定资产）衡量资本回报，这里用 ROIC 近似；单家公司判断不等于组合回测结果。
+    view_match: 又好又便宜
+    view_mismatch: 没有同时做到“好”和“便宜”
+    criteria:
+      - { metric: earnings_yield, compare: value, op: ">=", threshold: 0.06, note: "经验：明显高于 10Y 国债收益率", pass_means: "按营业利润算，买入的回报率够高（“便宜”）", fail_means: "按营业利润算，买入的回报率不够高（不够“便宜”）" }
+      - { metric: roic, compare: value, op: ">=", threshold: 0.20, note: "经验", pass_means: "资本回报高（“好生意”）", fail_means: "资本回报不够高（不够“好”）" }
+  shareholder:
+    name: Shareholder Yield
+    name_zh: 股东回报
+    question: 是否持续、可负担地把现金还给股东？
+    description: 看分红 + 回购合计的回报率，并要求股本不增加、自由现金流足以覆盖，避免借钱回购。
+    theory: Boudoukh 等（2007）发现“分红 + 净回购”的总派息率比股息率更能预测回报；Meb Faber《Shareholder Yield》（2013）。
+    caveat: 高位回购会损害股东价值；回购可以随时停止。
+    view_match: 持续、可负担地把现金还给股东
+    view_mismatch: 股东回报力度或可持续性不够
+    criteria:
+      - { metric: shareholder_yield, compare: value, op: ">=", threshold: 0.03, note: "经验", pass_means: "每年分红加回购还给股东的现金多", fail_means: "还给股东的现金占市值比例不高" }
+      - { metric: diluted_shares_change, compare: value, op: "<=", threshold: 0.0, note: "股本不增加", pass_means: "股本没有增加，股东的持股没有被稀释", fail_means: "股本在增加，股东持股被稀释" }
+      - { metric: shareholder_return_coverage, compare: value, op: ">=", threshold: 1.0, note: "FCF 覆盖分红 + 回购", pass_means: "自由现金流足够支付分红和回购，不需要借钱", fail_means: "自由现金流不够支付分红和回购，可能靠借钱或吃老本" }
+  dividend:
+    name: Dividend Income
+    name_zh: 股息收入
+    question: 能否提供稳定、可持续的现金股息？
+    description: 选股息率较高、派息比例适中、现金流能覆盖派息的公司，以稳定现金收入为主要回报。
+    theory: Gordon 增长模型（1959）：股价 = 下一年股息 /（要求回报率 − 股息增速）；派息比例适中说明股息有增长空间。
+    caveat: 股息率高可能是股价大跌造成的；股息可以被削减。
+    view_match: 能提供稳定、可持续的股息收入
+    view_mismatch: 不适合作为收入型（股息）投资
+    criteria:
+      - { metric: dividend_yield, compare: value, op: ">=", threshold: 0.025, note: "经验", pass_means: "股息率够高，能提供可观的现金收入", fail_means: "股息率偏低，作为收入型投资回报不够" }
+      - { metric: payout_ratio, compare: value, op: "<=", threshold: 0.60, note: "经验：留有余地", pass_means: "分红只占利润的一部分，留有余地，股息比较安全", fail_means: "分红占利润比例太高，遇到利润下滑可能被削减" }
+      - { metric: shareholder_return_coverage, compare: value, op: ">=", threshold: 1.0, note: "FCF 覆盖分红 + 回购", pass_means: "现金流能覆盖股东回报，股息可持续", fail_means: "现金流覆盖不了股东回报，股息可持续性存疑" }
+  low_volatility:
+    name: Low Volatility
+    name_zh: 低波动
+    question: 是否波动小、回撤小、财务稳健？
+    description: 选股价波动小、跌幅小、负债低的公司，牺牲一部分上涨换取更平稳的持有体验。
+    theory: “低波动异象”：Baker、Bradley & Wurgler（2011）、Frazzini & Pedersen（2014，Betting Against Beta）发现低波动股票的风险调整后回报更高。
+    caveat: 牛市里通常跑输；低波动股票被追捧后估值会偏高。
+    view_match: 波动小、财务稳健，持有体验平稳
+    view_mismatch: 波动或回撤较大，不是稳健型标的
+    criteria:
+      - { metric: volatility, compare: value, op: "<=", threshold: 0.25, note: "经验：年化波动率", pass_means: "股价波动小，持有体验平稳", fail_means: "股价波动大，持有期间起伏明显" }
+      - { metric: drawdown_52w, compare: value, op: "<=", threshold: 0.15, note: "经验", pass_means: "离一年高点不远，近期没有大跌", fail_means: "离一年高点较远，近期跌幅大" }
+      - { metric: net_debt_to_ebitda, compare: value, op: "<=", threshold: 2.0, note: "经验", pass_means: "负债轻，财务稳健", fail_means: "负债偏重，财务风险更高" }
+  momentum:
+    name: Momentum / Trend Following
+    name_zh: 动量 / 趋势
+    question: 股价是否处在中期上升趋势？
+    description: 买过去 12 个月涨得多、且股价在长期均线上方的股票，跌破均线就退出。这是用月度数据能做的技术面判断。
+    theory: Jegadeesh & Titman（1993）发现过去 3–12 个月的赢家之后继续跑赢；Faber（2007）用 10 个月均线做趋势过滤降低回撤。
+    caveat: 趋势反转时回撤很大；只用月度数据，信号比日度技术指标慢。
+    view_match: 处在中期上升趋势中
+    view_mismatch: 中期趋势向下或不够强
+    criteria:
+      - { metric: momentum_12_1, compare: value, op: ">=", threshold: 0.10, note: "经验", pass_means: "过去一年明显上涨，中期趋势向上", fail_means: "过去一年涨幅不够或在下跌，中期趋势不强" }
+      - { metric: price_vs_sma10, compare: value, op: ">", threshold: 0.0, note: "Faber：股价在 10 个月均线上方", pass_means: "股价在 10 个月均线上方，趋势向上", fail_means: "股价跌破 10 个月均线，趋势向下" }
+      - { metric: drawdown_52w, compare: value, op: "<=", threshold: 0.15, note: "经验：离高点不远", pass_means: "接近一年高点，上涨趋势没有被破坏", fail_means: "离一年高点较远，上涨趋势已被破坏" }
+  contrarian:
+    name: Contrarian / Mean Reversion
+    name_zh: 逆向投资
+    question: 是否被市场错杀、估值处于自身低位而基本面未坏？
+    description: 在股价大跌、估值处于自身历史低位，但营收仍在增长时买入，赌市场情绪过度悲观后回归。
+    theory: De Bondt & Thaler（1985）“Does the Stock Market Overreact?”：过去 3–5 年的输家之后倾向于跑赢；均值回归。
+    caveat: 下跌可能反映基本面真的变坏（接飞刀）；和动量策略的信号相反，需要看持有期。
+    view_match: 被市场错杀而基本面未坏，符合逆向机会特征
+    view_mismatch: 不符合“错杀”特征
+    criteria:
+      - { metric: drawdown_52w, compare: value, op: ">=", threshold: 0.20, note: "经验：距 52 周高点跌 20% 以上", pass_means: "股价从高点大幅回落，市场情绪悲观", fail_means: "股价没有大幅下跌，谈不上被错杀" }
+      - { metric: pe, compare: history, op: "<=", threshold: 0.30, note: "P/E 处于自身 5 年低 30%", pass_means: "估值倍数处在自身历史低位", fail_means: "估值倍数不在自身历史低位" }
+      - { metric: revenue_yoy, compare: value, op: ">", threshold: 0.0, note: "营收仍在增长", pass_means: "营收仍在增长，下跌不是因为生意变坏", fail_means: "营收在下滑，下跌可能有基本面原因" }

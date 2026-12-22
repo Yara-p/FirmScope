@@ -1,0 +1,246 @@
+{
+ "task_type": "summarize_mdna",
+ "input_hash": "3b6a588cb965ec61652c18e1722200fe5d64a28631af05335d869ec6d93ba917",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "mdna-v3",
+ "output": {
+  "priorities": [
+   {
+    "title": "云与AI基础设施投入",
+    "detail": "扩建datacenter与服务器容量，满足AI服务需求增长",
+    "impacts": [
+     {
+      "metric_ref": "operating_margin",
+      "direction": "decrease",
+      "basis": "stated",
+      "note": "运营成本上升可能压低Operating Margin"
+     },
+     {
+      "metric_ref": "capex",
+      "direction": "increase",
+      "basis": "stated",
+      "note": "持续增加物业设备投入"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A20",
+      "quote": "We continue to identify and evaluate opportunities to expand our datacenter locations and increase our server capacity to meet the evolving needs of our customers"
+     },
+     {
+      "ref": "A147",
+      "quote": "We will continue to invest in capital expenditures to support growth in our cloud offerings and our investments in AI infrastructure and training."
+     }
+    ]
+   },
+   {
+    "title": "云与AI工程研发",
+    "detail": "投入cloud和AI engineering，推动各分部增长",
+    "impacts": [
+     {
+      "metric_ref": "operating_income",
+      "direction": "uncertain",
+      "basis": "inferred",
+      "note": "研发费用上升抵消部分增长"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A89",
+      "quote": "Research and development expenses increased $3.0 billion or 10% driven by investments in cloud and AI engineering and Gaming"
+     }
+    ]
+   },
+   {
+    "title": "OpenAI战略合作",
+    "detail": "整合OpenAI模型与基础设施进入产品，Azure独家承载API",
+    "impacts": [
+     {
+      "metric_ref": "revenue",
+      "direction": "increase",
+      "basis": "inferred",
+      "note": "Azure OpenAI Service带动云消费"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A17",
+      "quote": "The OpenAI API is exclusive to Azure, runs on Azure, and is available through the Azure OpenAI Service."
+     }
+    ]
+   },
+   {
+    "title": "向云订阅转型",
+    "detail": "客户从交易型授权转向云，收入按订阅期或消耗确认",
+    "impacts": [
+     {
+      "metric_ref": "revenue",
+      "direction": "uncertain",
+      "basis": "stated",
+      "note": "确认时点由一次性转为分期"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A131",
+      "quote": "the associated revenue will shift from being recognized at the time of the transaction to being recognized over the subscription period or upon consumption"
+     }
+    ]
+   },
+   {
+    "title": "股东回报",
+    "detail": "继续派发dividends，并保留回购计划",
+    "impacts": [
+     {
+      "metric_ref": "diluted_shares",
+      "direction": "decrease",
+      "basis": "inferred",
+      "note": "回购减少流通股"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A145",
+      "quote": "We intend to continue returning capital to shareholders in the form of dividends, subject to declaration by our Board of Directors."
+     }
+    ]
+   }
+  ],
+  "outlook": [
+   {
+    "statement": "云与AI基础设施投资将推高运营成本，可能压低Operating Margin",
+    "horizon": "",
+    "impacts": [
+     {
+      "metric_ref": "operating_margin",
+      "direction": "decrease",
+      "basis": "stated",
+      "note": "成本上升压低利润率"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A20",
+      "quote": "will continue to increase our operating costs and may decrease our operating margins"
+     }
+    ]
+   },
+   {
+    "statement": "现金及经营现金流足以覆盖至少未来12个月及可预见future的需求",
+    "horizon": "未来12个月及以后",
+    "impacts": [],
+    "citations": [
+     {
+      "ref": "A117",
+      "quote": "for at least the next 12 months and thereafter for the foreseeable future"
+     }
+    ]
+   },
+   {
+    "statement": "Additions to property and equipment将持续，含datacenters",
+    "horizon": "",
+    "impacts": [
+     {
+      "metric_ref": "capex",
+      "direction": "increase",
+      "basis": "stated",
+      "note": "持续新建设施与datacenter"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A147",
+      "quote": "Additions to property and equipment will continue, including new facilities, datacenters, and computer systems"
+     }
+    ]
+   },
+   {
+    "statement": "OBBBA从FY2027起适用GILTI税率，并提供bonus depreciation，仍在评估",
+    "horizon": "FY2027起",
+    "impacts": [
+     {
+      "metric_ref": "net_income",
+      "direction": "uncertain",
+      "basis": "inferred",
+      "note": "税率与折旧规则变化，影响待评估"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A112",
+      "quote": "We are currently assessing the One Big Beautiful Bill Act (“OBBBA”) which was enacted on July 4, 2025."
+     }
+    ]
+   },
+   {
+    "statement": "IRS转让定价争议预计未来12个月无最终结果，税务准备无显著变化",
+    "horizon": "未来12个月",
+    "impacts": [],
+    "citations": [
+     {
+      "ref": "A114",
+      "quote": "We do not expect a final resolution of these issues in the next 12 months."
+     }
+    ]
+   }
+  ],
+  "targets": [
+   {
+    "statement": "Capex继续增加，支持云与AI基础设施",
+    "metric_ref": "capex",
+    "direction": "increase",
+    "horizon": "下一财年",
+    "citations": [
+     {
+      "ref": "A147",
+      "quote": "We will continue to invest in capital expenditures to support growth in our cloud offerings and our investments in AI infrastructure and training."
+     }
+    ]
+   },
+   {
+    "statement": "Operating Margin可能因云/AI投资下降",
+    "metric_ref": "operating_margin",
+    "direction": "decrease",
+    "horizon": "未来几年",
+    "citations": [
+     {
+      "ref": "A20",
+      "quote": "will continue to increase our operating costs and may decrease our operating margins"
+     }
+    ]
+   },
+   {
+    "statement": "继续派发dividends",
+    "metric_ref": "none",
+    "direction": "maintain",
+    "horizon": "下一财年",
+    "citations": [
+     {
+      "ref": "A145",
+      "quote": "We intend to continue returning capital to shareholders in the form of dividends, subject to declaration by our Board of Directors."
+     }
+    ]
+   },
+   {
+    "statement": "支付第八期transition tax",
+    "metric_ref": "none",
+    "direction": "other",
+    "horizon": "FY2026第一季度",
+    "citations": [
+     {
+      "ref": "A141",
+      "quote": "our eighth transition tax installment of $4.4 billion is short-term and payable in the first quarter of fiscal year 2026"
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 2032,
+  "cache_read_input_tokens": 4601,
+  "cache_creation_input_tokens": 17646,
+  "cost_usd": 0.0913681,
+  "answered_model": "claude-sonnet-5-5"
+ }
+}

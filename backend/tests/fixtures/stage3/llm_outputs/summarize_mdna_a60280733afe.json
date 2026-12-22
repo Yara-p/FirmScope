@@ -1,0 +1,197 @@
+{
+ "task_type": "summarize_mdna",
+ "input_hash": "a60280733afeb664bd1c8a4adc1b995333b2818fea3b3391f54e6cdd5e94c7f4",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "mdna-v3",
+ "output": {
+  "priorities": [
+   {
+    "title": "AI 与研发投入",
+    "detail": "加大 AI 基础设施和人员投入,支撑产品与服务",
+    "impacts": [
+     {
+      "metric_ref": "operating_margin",
+      "direction": "decrease",
+      "basis": "inferred",
+      "note": "R&D 增长压低 Operating Margin"
+     },
+     {
+      "metric_ref": "operating_income",
+      "direction": "uncertain",
+      "basis": "inferred",
+      "note": "费用上升与收入增长相抵"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A67",
+      "quote": "R&D expense increased during 2026 compared to 2025 primarily due to higher infrastructure-related costs, including investments in artificial intelligence, and headcount-related expenses."
+     }
+    ]
+   },
+   {
+    "title": "产品与软件更新",
+    "detail": "全年持续发布新硬件与 Siri AI、新系统,驱动销售",
+    "impacts": [
+     {
+      "metric_ref": "revenue",
+      "direction": "increase",
+      "basis": "inferred",
+      "note": "新品带动 iPhone、Mac 销售"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A3",
+      "quote": "The Company announces new product, service and software offerings at various times during the year."
+     },
+     {
+      "ref": "A44",
+      "quote": "iPhone net sales increased during 2026 compared to 2025 due to higher net sales of Pro models."
+     }
+    ]
+   },
+   {
+    "title": "Services 增长",
+    "detail": "广告与云服务带动 Services 增长,毛利率更高",
+    "impacts": [
+     {
+      "metric_ref": "gross_margin",
+      "direction": "increase",
+      "basis": "inferred",
+      "note": "Services 占比提升抬高毛利率"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A52",
+      "quote": "Services net sales increased during 2026 compared to 2025 primarily due to higher net sales from advertising and cloud services."
+     }
+    ]
+   },
+   {
+    "title": "股东回报",
+    "detail": "新回购授权并年度提高股息,持续资本回报",
+    "impacts": [
+     {
+      "metric_ref": "diluted_shares",
+      "direction": "decrease",
+      "basis": "inferred",
+      "note": "回购减少流通股"
+     },
+     {
+      "metric_ref": "free_cash_flow",
+      "direction": "decrease",
+      "basis": "inferred",
+      "note": "现金用于回购与分红"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A88",
+      "quote": "In April 2026, the Company announced a new share repurchase program of up to $100 billion"
+     },
+     {
+      "ref": "A87",
+      "quote": "The Company intends to increase its dividend on an annual basis, subject to declaration by the Board."
+     }
+    ]
+   }
+  ],
+  "outlook": [
+   {
+    "statement": "Memory 和 storage 供应紧张、成本上涨预计加剧",
+    "horizon": "",
+    "impacts": [
+     {
+      "metric_ref": "gross_margin",
+      "direction": "decrease",
+      "basis": "inferred",
+      "note": "零部件成本上升压低毛利率"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A23",
+      "quote": "The Company expects these trends to intensify for memory and storage components."
+     }
+    ]
+   },
+   {
+    "statement": "Gross Margin 将波动并承受下行压力",
+    "horizon": "未来",
+    "impacts": [
+     {
+      "metric_ref": "gross_margin",
+      "direction": "decrease",
+      "basis": "stated",
+      "note": "原文称面临下行压力"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A62",
+      "quote": "the Company believes, in general, gross margins will be subject to volatility and downward pressure."
+     }
+    ]
+   },
+   {
+    "statement": "现金与经营现金流足以满足现金需求和资本回报",
+    "horizon": "未来 12 个月及以后",
+    "impacts": [],
+    "citations": [
+     {
+      "ref": "A75",
+      "quote": "will be sufficient to satisfy its cash requirements and capital return program over the next 12 months and beyond."
+     }
+    ]
+   }
+  ],
+  "targets": [
+   {
+    "statement": "Gross Margin 面临下行压力",
+    "metric_ref": "gross_margin",
+    "direction": "decrease",
+    "horizon": "未来",
+    "citations": [
+     {
+      "ref": "A62",
+      "quote": "the Company believes, in general, gross margins will be subject to volatility and downward pressure."
+     }
+    ]
+   },
+   {
+    "statement": "年度提高股息",
+    "metric_ref": "none",
+    "direction": "increase",
+    "horizon": "每年",
+    "citations": [
+     {
+      "ref": "A87",
+      "quote": "The Company intends to increase its dividend on an annual basis, subject to declaration by the Board."
+     }
+    ]
+   },
+   {
+    "statement": "Memory 与 storage 成本压力加剧",
+    "metric_ref": "none",
+    "direction": "increase",
+    "horizon": "",
+    "citations": [
+     {
+      "ref": "A23",
+      "quote": "The Company expects these trends to intensify for memory and storage components."
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 1533,
+  "cache_read_input_tokens": 4601,
+  "cache_creation_input_tokens": 7975,
+  "cost_usd": 0.0476941,
+  "answered_model": "claude-sonnet-5-5"
+ }
+}

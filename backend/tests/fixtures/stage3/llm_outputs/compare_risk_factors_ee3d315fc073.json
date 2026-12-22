@@ -1,0 +1,207 @@
+{
+ "task_type": "compare_risk_factors",
+ "input_hash": "ee3d315fc0738efa1b61a8719792df7691ea07100e61382079ebf4e0b61d9494",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "riskcmp-v2",
+ "output": {
+  "changes": [
+   {
+    "id": "C1",
+    "status": "intensified",
+    "explanation": "新增 AI 与 hyperscaler、前沿模型商竞争，垂直整合扩至自研硬件和模型",
+    "citations": [
+     {
+      "ref": "A14",
+      "quote": "Our AI offerings compete with AI products from hyperscalers, open-source offerings, and frontier model providers, some of which are also current or potential partners."
+     },
+     {
+      "ref": "A8",
+      "quote": "could increase our cost structure, reduce margins, and expose us to operational risks"
+     }
+    ]
+   },
+   {
+    "id": "C2",
+    "status": "intensified",
+    "explanation": "新增 agentic computing、监管审查、产品滥用及增长不达预期等表述",
+    "citations": [
+     {
+      "ref": "A24",
+      "quote": "increasing regulatory and governmental scrutiny, intense competition, and rapid technological change, such as the accelerating importance of agentic computing."
+     },
+     {
+      "ref": "A31",
+      "quote": "Failure to do so could reduce adoption, market share, and revenue growth."
+     }
+    ]
+   },
+   {
+    "id": "C3",
+    "status": "neutral",
+    "explanation": "OpenAI 表述改为长期战略合作，删去 Activision 提及，新增交易受法律挑战",
+    "citations": [
+     {
+      "ref": "A35",
+      "quote": "Additionally, we have a long-term strategic partnership with OpenAI."
+     },
+     {
+      "ref": "A35",
+      "quote": "In addition, these transactions and arrangements have been and may be subject to legal and regulatory challenge."
+     }
+    ]
+   },
+   {
+    "id": "C4",
+    "status": "intensified",
+    "explanation": "新增 AI 加速攻击、供应链攻击已发生及第三方基础设施风险",
+    "citations": [
+     {
+      "ref": "A41",
+      "quote": "increase the speed and scale of attacks by generating and refining malicious content and code"
+     },
+     {
+      "ref": "A43",
+      "quote": "Malicious actors have and may continue to exploit the supply chain to compromise our systems"
+     }
+    ]
+   },
+   {
+    "id": "C5",
+    "status": "intensified",
+    "explanation": "数据抓取风险新增 agentic AI 因素，并删去“尽管努力改进”的缓和措辞",
+    "citations": [
+     {
+      "ref": "A55",
+      "quote": "or increasing use of agentic AI, could adversely affect our business, financial condition, and results of operations."
+     },
+     {
+      "ref": "A54",
+      "quote": "we may fail to identify or mitigate insider threat activities that could lead to the misuse of our systems or customer and user data."
+     }
+    ]
+   },
+   {
+    "id": "C6",
+    "status": "intensified",
+    "explanation": "新增监管聚焦产品设计、年龄验证及 AI 对未成年人风险",
+    "citations": [
+     {
+      "ref": "A60",
+      "quote": "Regulatory enforcement is increasingly focused on product design, safety-by-design, and the responsibility of platform providers."
+     },
+     {
+      "ref": "A60",
+      "quote": "certain AI technologies, including conversational or emotionally engaging AI systems, may present distinct risks for children and adolescents."
+     }
+    ]
+   },
+   {
+    "id": "C7",
+    "status": "intensified",
+    "explanation": "AI 风险由“可能”变为已发生意外后果，新增陪伴式 AI 依赖等",
+    "citations": [
+     {
+      "ref": "A62",
+      "quote": "We have experienced, and expect to continue to experience, instances in which the AI solutions we enable or offer produce unintended consequences"
+     },
+     {
+      "ref": "A62",
+      "quote": "Companion or highly-personalized AI systems may result in over-reliance or dependence by users that is harmful."
+     }
+    ]
+   },
+   {
+    "id": "C8",
+    "status": "intensified",
+    "explanation": "新增容量受限、电力与 GPU 成本，及依赖第三方数据中心提供商",
+    "citations": [
+     {
+      "ref": "A72",
+      "quote": "We may experience outages, disruptions, or capacity constraints if we fail to maintain and operate adequate infrastructure or secure the resources necessary to support it."
+     },
+     {
+      "ref": "A73",
+      "quote": "we rely on third-party providers, including colocation facilities, leased datacenters, and cloud infrastructure providers, to support portions of our operations."
+     }
+    ]
+   },
+   {
+    "id": "C9",
+    "status": "softened",
+    "explanation": "删去供应商有限、零部件短缺及组装中断等供应风险，仅保留质量问题",
+    "citations": [
+     {
+      "ref": "B58",
+      "quote": "There are limited suppliers for certain device and datacenter components."
+     },
+     {
+      "ref": "A76",
+      "quote": "Failure to prevent, detect, or address defects in design, manufacture, or associated software could adversely affect our business and results of operations."
+     }
+    ]
+   },
+   {
+    "id": "C10",
+    "status": "intensified",
+    "explanation": "新增 AI 出口管制、关税已造成影响及 ESG 与 AI 能耗要求",
+    "citations": [
+     {
+      "ref": "A84",
+      "quote": "U.S. tariffs, shifting AI export controls policies, and disagreements among governments on sanctions policies toward third countries, has and may continue to increase operational costs"
+     },
+     {
+      "ref": "A82",
+      "quote": "governments may impose restrictions on the development, deployment, availability, or cross-border access to advanced AI models"
+     }
+    ]
+   },
+   {
+    "id": "C11",
+    "status": "neutral",
+    "explanation": "源代码泄露表述改写，删去开源许可及专利保护弱化句",
+    "citations": [
+     {
+      "ref": "A96",
+      "quote": "Unauthorized access to or disclosure of source code or other intellectual property may negatively impact future trade secret protection for that intellectual property."
+     },
+     {
+      "ref": "B79",
+      "quote": "Changes in the law may continue to weaken our ability to prevent the use of patented technology."
+     }
+    ]
+   },
+   {
+    "id": "C12",
+    "status": "intensified",
+    "explanation": "经济风险因素扩展至利率、汇率、技术投资周期及客户支出结构",
+    "citations": [
+     {
+      "ref": "A105",
+      "quote": "evolution of customer demand, technology investment cycles, interest rates, foreign exchange rates, or the timing and mix of customer spending"
+     }
+    ]
+   },
+   {
+    "id": "C13",
+    "status": "neutral",
+    "explanation": "仅为措辞微调，无实质加重或减轻",
+    "citations": [
+     {
+      "ref": "A105",
+      "quote": "Worsening economic conditions, including inflation, recession, pandemic, or other changes in economic conditions"
+     }
+    ]
+   }
+  ],
+  "removed": [],
+  "added": []
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 2069,
+  "cache_read_input_tokens": 0,
+  "cache_creation_input_tokens": 14598,
+  "cost_usd": 0.079086,
+  "answered_model": "claude-sonnet-5-5"
+ }
+}

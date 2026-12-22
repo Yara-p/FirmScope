@@ -1,0 +1,79 @@
+# 债券与信用（阶段 7，用户 2026-12-06 按推荐方案批准）。
+# 这里是模型假设和外部数据源配置，不是财务数据；结果里都会写明用了哪个值。标“待确认”的数值是我先定的。
+
+# 信用利差指数：FRED 上的 ICE BofA 期权调整利差（OAS），fredgraph.csv 不需要 key。
+# 2026-04 起 FRED 只保留最近 3 年；ICE 授权仅限内部使用，不对外分发。
+fred:
+  label: ICE BofA OAS（FRED）
+  csv_url: "https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}"
+  page_url: "https://fred.stlouisfed.org/series/{series}"
+  user_agent: "FirmScope/0.1"
+  ttl_hours: 12
+oas_series:            # 评级档 → FRED 序列
+  AAA: BAMLC0A1CAAA
+  AA: BAMLC0A2CAA
+  A: BAMLC0A3CA
+  BBB: BAMLC0A4CBBB
+  BB: BAMLH0A1HYBB
+  B: BAMLH0A2HYB
+  CCC: BAMLH0A3HYC
+
+# Damodaran 合成评级表：利息覆盖倍数（EBIT / Interest Expense）→ 评级 → 违约利差（每年 1 月更新）
+damodaran_ratings:
+  label: Damodaran 合成评级表
+  url: https://pages.stern.nyu.edu/~adamodar/pc/ratings.xls
+  page: https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/ratings.html
+  ttl_days: 30
+  small_firm_market_cap: 5.0e9     # 表里写 “Small: <$5 billion”（按市值）；小于此用小公司表
+
+# 国债收益率期限（用于组合隐含利差：按加权平均剩余期限取最近的期限列）
+treasury_tenors: { "1 Yr": 1, "2 Yr": 2, "3 Yr": 3, "5 Yr": 5, "7 Yr": 7, "10 Yr": 10, "20 Yr": 20, "30 Yr": 30 }
+
+# 单券分析（按久期近似）
+shocks:
+  rate: 0.01           # 利率 ±1%
+  spread: 0.02         # 利差 +2%
+coupon_frequency: 2    # 美元公司债一般半年付息
+
+# 流动性与到期墙
+liquidity:
+  horizon_years: 2     # “两年内大额到期但流动性不足”：未来 2 年到期本金 > 现金 + 未用授信
+
+# 回收率瀑布（规则；数值待确认）
+recovery:
+  admin_claims: 0.05             # 破产费用等优先支付，占违约时企业价值
+  base_ebitda_haircut: 0.0       # 基准：违约时 EBITDA = 最近 TTM
+  bear_ebitda_haircut: 0.30      # 悲观：EBITDA 下降 30%（待确认）
+  bear_multiple_haircut: 0.25    # 悲观：行业 EV/EBITDA 再打 75 折（待确认）
+  revolver_fully_drawn: true     # 违约前授信全部提用（未用授信计入对应优先级的债权）
+  unknown_seniority_as: senior_unsecured   # 优先级未抽取时按无担保计
+
+# 违约情景触发（买股还是买债）：任一条件成立，Bear 情景按违约处理（待确认）
+default_triggers:
+  bear_interest_coverage_below: 1.5    # Bear 情景 EBIT（按 bear_ebitda_haircut 下降）/ Interest < 1.5x
+  maturities_exceed_liquidity: true    # 未来 horizon_years 年到期本金 > 现金 + 未用授信
+
+# 信用红旗（SPEC 8.6 扩展）
+red_flags:
+  leverage_rise_years: 3         # Net Debt / EBITDA 连续 N 个财年上升
+  covenant_headroom_warn: 0.15   # 维持型契约余量 < 15%
+  debt_funded_buyback_ratio: 1.0 # 回购 > FCF 且 Total Debt 同比增加
+  spread_widen_bp: 0.005         # 组合隐含利差一年扩大 > 50bp 且股价一年未跌
+  maturity_liquidity: true
+
+# 信用总结：违约风险档（按隐含评级）
+risk_bands:
+  low: [AAA, AA, A]
+  medium: [BBB]
+  high: [BB, B, CCC, CC, C, D]
+
+# 散户买单只公司债的门槛（固定说明，不是数据）+ 可比较的债券 ETF（按评级档）
+retail:
+  notes:
+    - 单只公司债起投面额通常 $1,000，新发行常为 $2,000 起
+    - 场外成交，散户买卖价差和加价通常高于机构
+    - 小额、冷门券流动性差，可能难以按合理价格卖出
+    - 分散一家公司的违约风险需要买很多只；债券 ETF 自带分散
+  etfs:
+    investment_grade: [LQD, VCIT, IGIB]
+    high_yield: [HYG, JNK, USHY]

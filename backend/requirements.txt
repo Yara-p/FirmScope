@@ -1,0 +1,20 @@
+# 运行依赖（版本为阶段 0 安装时的实际版本）
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+SQLAlchemy==2.1.9
+alembic==1.20.1
+pydantic-settings==2.16.3
+PyYAML==6.0.4
+httpx==0.29.0
+anthropic==2.16.0
+# 阶段 3：申报 Item 切分、XBRL 实例解析、结构化输出校验、文本相似度
+edgartools==6.5.0
+lxml==6.2.1
+jsonschema==4.26.0
+rapidfuzz==3.14.7
+
+# 开发 / 测试
+pytest==9.2.0
+# 阶段 5：Damodaran 行业数据（.xls / .xlsx）、Census QFR（.xlsx）
+xlrd==2.0.1
+openpyxl==3.1.5

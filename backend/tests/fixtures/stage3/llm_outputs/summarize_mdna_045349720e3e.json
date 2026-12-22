@@ -1,0 +1,166 @@
+{
+ "task_type": "summarize_mdna",
+ "input_hash": "045349720e3ed6b8fd62e07c193d70cae55eb60e288fd610d9361251904c5af0",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "mdna-v1",
+ "output": {
+  "priorities": [
+   {
+    "title": "AI 与云基础设施投入",
+    "detail": "管理层持续投资 cloud 和 AI 基础设施，并评估扩建 datacenter 位置、增加 server 容量，以满足客户需求，尤其是不断增长的 AI 服务需求。",
+    "citations": [
+     {
+      "ref": "A21",
+      "quote": "We continue to identify and evaluate opportunities to expand our datacenter locations and increase our server capacity to meet the evolving needs of our customers"
+     }
+    ]
+   },
+   {
+    "title": "AI 驱动的平台与工具",
+    "detail": "公司定位为致力于让数字技术和 AI 广泛可得并负责任使用的科技公司，通过 AI 驱动的平台和工具满足客户不断变化的需求。",
+    "citations": [
+     {
+      "ref": "A3",
+      "quote": "We create platforms and tools, powered by AI, that deliver innovative solutions that meet the evolving needs of our customers."
+     }
+    ]
+   },
+   {
+    "title": "研发与技术创新",
+    "detail": "管理层把行业变化视为创造新产品、新技术的机会，并通过广泛的研发活动应对客户需求、行业趋势和竞争压力的变化。",
+    "citations": [
+     {
+      "ref": "A18",
+      "quote": "Each industry shift is an opportunity to conceive new products, new technologies, or new ideas that can further transform the industry and our business."
+     }
+    ]
+   },
+   {
+    "title": "持续投入业务与并购",
+    "detail": "管理层表示将继续投入销售、营销、产品支持基础设施及现有和前沿技术领域，同时进行与业务战略相符的收购。",
+    "citations": [
+     {
+      "ref": "A152",
+      "quote": "We will continue to invest in sales, marketing, product support infrastructure, and existing and advanced areas of technology"
+     }
+    ]
+   },
+   {
+    "title": "向股东返还资本",
+    "detail": "管理层表示有意继续以 dividends 形式向股东返还资本，具体以董事会宣告为准；同时仍有 share repurchase 授权额度剩余。",
+    "citations": [
+     {
+      "ref": "A150",
+      "quote": "We intend to continue returning capital to shareholders in the form of dividends, subject to declaration by our Board of Directors."
+     }
+    ]
+   },
+   {
+    "title": "吸引并留住人才",
+    "detail": "管理层强调公司成功高度依赖吸引和留住合格员工，通过工作环境、客户覆盖、资源规模、职业发展和有竞争力的薪酬在全球竞争人才。",
+    "citations": [
+     {
+      "ref": "A22",
+      "quote": "Our success is highly dependent on our ability to attract and retain qualified employees."
+     }
+    ]
+   }
+  ],
+  "outlook": [
+   {
+    "statement": "管理层预计 cloud 和 AI 基础设施及 devices 方面的投资会持续推高运营成本，并可能压低 Operating Margin。",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A21",
+      "quote": "will continue to increase our operating costs and may decrease our operating margins"
+     }
+    ]
+   },
+   {
+    "statement": "管理层预计现有现金、经营现金流和资本市场渠道足以支持运营及投融资现金需求，包括 dividends、share repurchases、债务到期和重大 Capex。",
+    "horizon": "至少未来 12 个月及可预见的未来",
+    "citations": [
+     {
+      "ref": "A122",
+      "quote": "to continue to be sufficient to fund our operating activities and cash commitments for investing and financing activities"
+     }
+    ]
+   },
+   {
+    "statement": "管理层预计 Capex 在未来几年增加，以支持 cloud 产品增长以及 AI 基础设施和训练方面的投资。",
+    "horizon": "未来几年",
+    "citations": [
+     {
+      "ref": "A152",
+      "quote": "We expect capital expenditures to increase in coming years to support growth in our cloud offerings and our investments in AI infrastructure and training."
+     }
+    ]
+   },
+   {
+    "statement": "OECD Pillar Two 将从下一财年起适用于公司，管理层目前不预计对合并财务报表产生重大影响，并将继续跟踪各国立法进展。",
+    "horizon": "下一财年",
+    "citations": [
+     {
+      "ref": "A112",
+      "quote": "While we do not currently estimate a material impact to our consolidated financial statements, we continue to monitor the impact"
+     }
+    ]
+   },
+   {
+    "statement": "针对 IRS 的转让定价 NOPAs，管理层表示将积极抗辩，预计短期内不会最终解决，也不预计相关 income tax contingencies 出现重大增减。",
+    "horizon": "未来 12 个月",
+    "citations": [
+     {
+      "ref": "A114",
+      "quote": "We do not expect a final resolution of these issues in the next 12 months."
+     }
+    ]
+   },
+   {
+    "statement": "若客户选择 cloud 版本而非交易型产品，相关 Revenue 将从交易时点确认转为按订阅期或使用量确认。",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A136",
+      "quote": "the associated revenue will shift from being recognized at the time of the transaction to being recognized over the subscription period"
+     }
+    ]
+   }
+  ],
+  "targets": [
+   {
+    "statement": "管理层预计 Capex 在未来几年增加，以支持 cloud 和 AI 基础设施投入。",
+    "metric_ref": "capex",
+    "direction": "increase",
+    "horizon": "未来几年",
+    "citations": [
+     {
+      "ref": "A152",
+      "quote": "We expect capital expenditures to increase in coming years to support growth in our cloud offerings and our investments in AI infrastructure and training."
+     }
+    ]
+   },
+   {
+    "statement": "cloud、AI 基础设施及 devices 投资可能压低 Operating Margin（原文为“可能”，方向性预期）。",
+    "metric_ref": "operating_margin",
+    "direction": "decrease",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A21",
+      "quote": "will continue to increase our operating costs and may decrease our operating margins"
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 1954,
+  "cache_read_input_tokens": 4053,
+  "cache_creation_input_tokens": 18556,
+  "cost_usd": 0.0941733,
+  "answered_model": "claude-sonnet-5-5"
+ }
+}

@@ -1,0 +1,164 @@
+{
+ "task_type": "summarize_mdna",
+ "input_hash": "a4c164a8d9a923bb53d86b3114f483e75df8559c7947b1c52e7e667432dd07a0",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "mdna-v4",
+ "output": {
+  "priorities": [
+   {
+    "title": "扩大股东回报",
+    "detail": "新增回购授权并提高股息，持续回馈股东",
+    "impacts": [
+     {
+      "metric_ref": "diluted_shares",
+      "direction": "decrease",
+      "basis": "inferred",
+      "note": "回购减少流通股",
+      "reason": "原文称新批准了回购计划，并计划每年提高股息，且本年已大量回购股票。回购 → 流通股减少 → Diluted Shares 下降；但回购节奏不设最低要求，实际幅度不确定。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A93",
+      "quote": "In May 2025, the Company announced a new share repurchase program of up to $100 billion"
+     },
+     {
+      "ref": "A92",
+      "quote": "The Company intends to increase its dividend on an annual basis, subject to declaration by the Board."
+     }
+    ]
+   },
+   {
+    "title": "Services 增长",
+    "detail": "广告、App Store、云服务带动，Services 毛利率更高",
+    "impacts": [
+     {
+      "metric_ref": "gross_margin",
+      "direction": "increase",
+      "basis": "inferred",
+      "note": "高毛利业务占比提升",
+      "reason": "原文称 Services 收入增长来自广告、App Store 和云服务，且 Services 毛利率显著高于 Products。Services 占比提高 → 整体 Gross Margin 被拉升；但原文未明确未来占比。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A53",
+      "quote": "Services net sales increased during 2025 compared to 2024 primarily due to higher net sales from advertising, the App Store and cloud services."
+     }
+    ]
+   },
+   {
+    "title": "持续投入研发",
+    "detail": "增加人员和基础设施，支持产品与软件更新",
+    "impacts": [
+     {
+      "metric_ref": "operating_income",
+      "direction": "decrease",
+      "basis": "inferred",
+      "note": "研发费用上升压缩利润",
+      "reason": "原文称 R&D 增长主要来自人员相关费用和基础设施相关成本。费用基数抬高 → Operating Expenses 增加 → 若收入增速不足则 Operating Income 承压；原文未给出未来投入计划。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A69",
+      "quote": "The growth in R&D expense during 2025 compared to 2024 was primarily driven by increases in headcount-related expenses and infrastructure-related costs."
+     }
+    ]
+   }
+  ],
+  "outlook": [
+   {
+    "statement": "毛利率面临波动和下行压力",
+    "horizon": "",
+    "impacts": [
+     {
+      "metric_ref": "gross_margin",
+      "direction": "decrease",
+      "basis": "stated",
+      "note": "多种因素带来下行压力",
+      "reason": "原文明确称未来 Gross Margin 会受多种风险因素影响，总体将波动并面临下行压力。因此 Gross Margin 方向偏下，但具体驱动因素和幅度原文未说明。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A64",
+      "quote": "the Company believes, in general, gross margins will be subject to volatility and downward pressure"
+     }
+    ]
+   },
+   {
+    "statement": "现金与经营现金流足以覆盖未来需求和资本回报",
+    "horizon": "未来 12 个月及以后",
+    "impacts": [
+     {
+      "metric_ref": "operating_cash_flow",
+      "direction": "uncertain",
+      "basis": "inferred",
+      "note": "依赖经营现金流支撑支出",
+      "reason": "原文称现金储备、持续经营产生的现金和债务市场融资渠道足以满足现金需求与资本回报。这依赖 Operating Cash Flow 持续产生，但原文未说明其未来方向。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A78",
+      "quote": "will be sufficient to satisfy its cash requirements and capital return program over the next 12 months and beyond"
+     }
+    ]
+   },
+   {
+    "statement": "关税影响仍不确定，可能冲击供应链与毛利",
+    "horizon": "",
+    "impacts": [
+     {
+      "metric_ref": "gross_margin",
+      "direction": "decrease",
+      "basis": "stated",
+      "note": "关税成本压低毛利率",
+      "reason": "原文称关税及其他措施可能对供应链、原材料供应、定价和 Gross Margin 产生重大不利影响，最终影响取决于关税是否加码及持续时间。方向偏负，但幅度不确定。"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A26",
+      "quote": "The ultimate impact remains uncertain and will depend on several factors"
+     }
+    ]
+   }
+  ],
+  "targets": [
+   {
+    "statement": "Gross Margin 面临下行压力",
+    "metric_ref": "gross_margin",
+    "direction": "decrease",
+    "horizon": "未来",
+    "citations": [
+     {
+      "ref": "A64",
+      "quote": "gross margins will be subject to volatility and downward pressure"
+     }
+    ]
+   },
+   {
+    "statement": "股息每年提高",
+    "metric_ref": "none",
+    "direction": "increase",
+    "horizon": "每年",
+    "citations": [
+     {
+      "ref": "A92",
+      "quote": "The Company intends to increase its dividend on an annual basis, subject to declaration by the Board."
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 1674,
+  "cache_read_input_tokens": 4635,
+  "cache_creation_input_tokens": 8352,
+  "cost_usd": 0.050615499999999994,
+  "answered_model": "claude-sonnet-5-5"
+ }
+}

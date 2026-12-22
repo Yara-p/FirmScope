@@ -1,0 +1,170 @@
+{
+ "task_type": "summarize_mdna",
+ "input_hash": "786324cf344184e79f1e0e0fbcea3101e20b07481d6ac9c9dadca8a27dd9fee7",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "mdna-v1",
+ "output": {
+  "priorities": [
+   {
+    "title": "AI 与云基础设施投入",
+    "detail": "管理层强调持续扩展 datacenter 位置和 server 容量，以满足不断增长的 AI 服务需求，并继续投入 AI 基础设施与训练，支持 cloud 产品增长。",
+    "citations": [
+     {
+      "ref": "A20",
+      "quote": "We continue to identify and evaluate opportunities to expand our datacenter locations and increase our server capacity to meet the evolving needs of our customers"
+     },
+     {
+      "ref": "A147",
+      "quote": "We will continue to invest in capital expenditures to support growth in our cloud offerings and our investments in AI infrastructure and training."
+     }
+    ]
+   },
+   {
+    "title": "云与 AI 工程研发",
+    "detail": "Operating expenses 增长主要由 cloud 和 AI engineering 以及 Gaming 的投入驱动，显示研发资源持续向 cloud 与 AI 产品倾斜。",
+    "citations": [
+     {
+      "ref": "A51",
+      "quote": "Operating expenses increased $3.8 billion or 6% driven by investments in cloud and AI engineering and Gaming"
+     }
+    ]
+   },
+   {
+    "title": "OpenAI 战略合作",
+    "detail": "管理层描述与 OpenAI 的长期战略合作：作为主要投资方，持有其 IP 权利用于产品集成，OpenAI API 独家运行于 Azure，并拥有新增容量需求的优先购买权。",
+    "citations": [
+     {
+      "ref": "A17",
+      "quote": "The OpenAI API is exclusive to Azure, runs on Azure, and is available through the Azure OpenAI Service."
+     }
+    ]
+   },
+   {
+    "title": "商业销售与持续投资",
+    "detail": "除 AI 外，管理层表示将继续投入销售、营销、产品支持基础设施及先进技术领域，并投资与战略相符的收购。",
+    "citations": [
+     {
+      "ref": "A147",
+      "quote": "We will continue to invest in sales, marketing, product support infrastructure, and existing and advanced areas of technology"
+     }
+    ]
+   },
+   {
+    "title": "向 cloud 增长聚焦",
+    "detail": "管理层调整 segment 与 metrics，将 Microsoft 365 商业部分整合，并提升 cloud revenue growth 指标，以对齐公司对 cloud 增长的战略重点。",
+    "citations": [
+     {
+      "ref": "A33",
+      "quote": "elevating our cloud revenue growth metrics to align to our strategic focus on cloud growth"
+     }
+    ]
+   },
+   {
+    "title": "持续股东回报",
+    "detail": "管理层表示打算继续以 dividends 形式向股东返还资本（需董事会宣布），同时保留 share repurchase 计划。",
+    "citations": [
+     {
+      "ref": "A145",
+      "quote": "We intend to continue returning capital to shareholders in the form of dividends, subject to declaration by our Board of Directors."
+     }
+    ]
+   }
+  ],
+  "outlook": [
+   {
+    "statement": "管理层预计 cloud 与 AI 基础设施及设备方面的投资将继续推高运营成本，并可能压低 Operating Margin。",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A20",
+      "quote": "will continue to increase our operating costs and may decrease our operating margins"
+     }
+    ]
+   },
+   {
+    "statement": "管理层预计现有现金、经营现金流及资本市场渠道足以覆盖运营、分红、回购、债务到期和重大 Capex 等资金需求。",
+    "horizon": "至少未来 12 个月及可预见的未来",
+    "citations": [
+     {
+      "ref": "A117",
+      "quote": "to continue to be sufficient to fund our operating activities and cash commitments for investing and financing activities"
+     }
+    ]
+   },
+   {
+    "statement": "管理层表示 Additions to property and equipment 将继续，包括新设施、datacenter 和计算机系统。",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A147",
+      "quote": "Additions to property and equipment will continue, including new facilities, datacenters, and computer systems"
+     }
+    ]
+   },
+   {
+    "statement": "管理层预计 IRS 针对 2004 至 2013 年税务年度的转让定价争议不会在近期最终解决，income tax contingencies 也预计不会显著变化。",
+    "horizon": "未来 12 个月",
+    "citations": [
+     {
+      "ref": "A114",
+      "quote": "We do not expect a final resolution of these issues in the next 12 months."
+     }
+    ]
+   },
+   {
+    "statement": "管理层正在评估新税法 OBBBA 的影响，其中涉及 GILTI 有效税率变化、bonus depreciation 及研发支出费用化选择。",
+    "horizon": "自 fiscal year 2027 起",
+    "citations": [
+     {
+      "ref": "A112",
+      "quote": "We are currently assessing the One Big Beautiful Bill Act (“OBBBA”) which was enacted on July 4, 2025."
+     }
+    ]
+   },
+   {
+    "statement": "管理层认为 Pillar Two 全球最低税规则目前预计不会对合并财务报表产生重大影响，但会持续关注各国立法进展。",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A111",
+      "quote": "While we do not currently estimate a material impact to our consolidated financial statements, we continue to monitor the impact"
+     }
+    ]
+   }
+  ],
+  "targets": [
+   {
+    "statement": "管理层预计 cloud 与 AI 基础设施及设备投资将增加运营成本，并可能使 Operating Margin 下降。",
+    "metric_ref": "operating_margin",
+    "direction": "decrease",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A20",
+      "quote": "will continue to increase our operating costs and may decrease our operating margins"
+     }
+    ]
+   },
+   {
+    "statement": "管理层表示将继续投入 Capex，以支持 cloud 产品增长及 AI 基础设施与训练，预计 Capex 持续。",
+    "metric_ref": "capex",
+    "direction": "increase",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A147",
+      "quote": "We will continue to invest in capital expenditures to support growth in our cloud offerings and our investments in AI infrastructure and training."
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 2027,
+  "cache_read_input_tokens": 4053,
+  "cache_creation_input_tokens": 17341,
+  "cost_usd": 0.09004329999999999,
+  "answered_model": "claude-sonnet-5-5"
+ }
+}

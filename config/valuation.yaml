@@ -1,0 +1,72 @@
+# 估值与投资逻辑（阶段 6，用户 2026-12-06 按推荐方案批准）。
+# 这里都是模型假设参数，不是财务数据；每次计算都在结果里写明用了哪个值和来源。
+
+# 无风险利率：美国财政部每日国债收益率（不需要 key）
+risk_free:
+  label: U.S. Treasury
+  page: https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve
+  url: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{year}/all?type=daily_treasury_yield_curve&field_tdr_date_value={year}&page&_format=csv"
+  column: "10 Yr"
+  ttl_hours: 12
+
+# 股权风险溢价：Damodaran 每月初发布的隐含 ERP（S&P 500）
+erp:
+  label: Damodaran Implied ERP
+  page: https://pages.stern.nyu.edu/~adamodar/New_Home_Page/home.htm
+  url: https://pages.stern.nyu.edu/~adamodar/pc/implprem/ERPbymonth.xlsx
+  sheet: Historical ERP
+  # 表里有两列：“ERP (T12 m with sustainable payout)”和“ERP (T12m)”。默认前者（待用户确认）
+  column: "ERP (T12 m with sustainable payout)"
+  ttl_days: 7
+
+# WACC（CAPM）：Ke = Rf + Beta × ERP；Kd = Rf + 行业信用利差；按公司市值 / 债务加权
+wacc:
+  beta_source: "Damodaran wacc.xls Beta（行业平均回归 Beta）"
+  # 行业信用利差 = wacc.xls 的 Cost of Debt − 该表所用的长期国债利率（表头 “Long Term Treasury bond rate =”）
+  marginal_tax_rate: 0.25          # Damodaran 对美国公司用的边际税率（联邦 21% + 州税）
+  scenario_shift: 0.01             # 悲观 +1pp，乐观 −1pp
+
+dcf:
+  years: 10
+  high_growth_years: 5             # 第 1–5 年用增速 g；第 6–10 年线性降到永续增长率
+  terminal_growth_cap: 0.025       # 永续增长率 = min(10Y 国债收益率, 该上限)
+  growth_cap: 0.25                 # 第 1–5 年增速上限（避免高增长公司算出离谱结果；待用户确认）
+  growth_floor: -0.10              # 下限（同上）
+  fcf_margin_years: 5              # FCF Margin 默认值取最近 N 个财年
+  deduct_sbc: true                 # FCF 默认扣 SBC（可在界面切换）
+  consensus_years: 2               # 一致预期最多用到最新财年之后第 N 年（2026-12-15，Alpha Vantage EARNINGS_ESTIMATES）
+  probabilities: { bear: 0.25, base: 0.50, bull: 0.25 }   # 估值 tab 已改用蒙特卡洛分位数；“买股还是买债”仍用这组权重
+  discounting: end_of_year         # 年末折现
+  reverse_search: [-0.5, 1.0]      # 反推增速的二分区间
+
+# 蒙特卡洛（2026-12-15）：Bear / Base / Bull 参数 = 三角分布的 最小 / 最可能 / 最大，各参数独立抽样
+monte_carlo:
+  samples: 10000
+  seed: 20261215                   # 固定种子：同样输入永远得到同样结果
+  band: [10, 90]                   # 区间 = P10–P90（80% 的模拟结果落在里面）
+  tornado_terminal_shift: 0.005    # 龙卷风图里永续增长率 ±0.5pp（三个情景相同时）
+
+# 估值区间（足球场图）
+range:
+  history_months: 60               # 自身历史区间：最近 60 个月末
+  history_min_months: 24
+  history_short_months: 36         # 另给一个 3 年窗口（界面可切换）；策略和总结仍用 5 年
+  history_short_min_months: 24
+  history_band: [0.10, 0.90]       # 历史倍数区间取 10%–90% 分位，排除极端月份
+  week52_months: 12                # 52 周区间 ≈ 最近 12 个月的月度最高 / 最低价（按复权系数换算）
+  near_band: 0.10                  # 估值区间：股价在区间边界 ±10% 内算“接近”
+
+# 价格趋势（月度复权收盘价）
+trend:
+  momentum_months: 12              # 12-1 个月动量：1 个月前 / 12 个月前 − 1
+  momentum_skip: 1
+  sma_months: 10                   # Faber 10 个月均线
+
+# 投资逻辑自动对照
+theses:
+  watch_band: 0.10                 # 满足条件但离阈值不到 10%（相对阈值）→ 需关注
+  adverse_periods: 2               # 连续 N 期往不利方向变化 → 需关注
+
+# 总结
+summary:
+  margin_of_safety: 0.20           # DCF 模拟中位数（P50）比股价高 ≥ 20% 算“支持”；买入线 = P50 ×（1 − 该值），卖出线 = P90

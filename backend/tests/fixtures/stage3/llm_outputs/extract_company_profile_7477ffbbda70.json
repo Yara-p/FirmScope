@@ -1,0 +1,331 @@
+{
+ "task_type": "extract_company_profile",
+ "input_hash": "7477ffbbda7053ba5a2d27efbaaf22641e385c9a920b2fe37b8cb1cd191b4350",
+ "model": "claude-haiku-5-5",
+ "prompt_version": "profile-v1",
+ "output": {
+  "summary": {
+   "text": "微软是以AI、云计算、生产力与协作及个人计算为核心的科技公司，使命是让每个人和组织实现更多。收入主要来自云服务与AI消费计费、Microsoft 365等软件订阅与授权、服务器产品、设备、XBOX游戏内容与订阅以及在线广告。客户涵盖个人、各类规模企业、公共部门和开发者，通过直销与合作伙伴网络触达。公司自述依托Microsoft Cloud的规模经济与平台整合能力，并在云、办公软件、安全等领域面对多家竞争对手。",
+   "citations": [
+    {
+     "ref": "A2",
+     "quote": "Our mission is to empower every person and every organization on the planet to achieve more."
+    },
+    {
+     "ref": "A8",
+     "quote": "We offer an array of services, including cloud-based solutions that provide customers with AI"
+    },
+    {
+     "ref": "A11",
+     "quote": "Our cloud business benefits from three economies of scale"
+    },
+    {
+     "ref": "A68",
+     "quote": "Azure faces diverse competition from cloud service providers and open-source offerings"
+    }
+   ]
+  },
+  "business_model": {
+   "offerings": {
+    "text": "主要产品与服务包括：Microsoft 365 Commercial 与 Consumer 产品及云服务、LinkedIn、Dynamics 产品与云服务、Azure 与其他云服务、GitHub、SQL Server 与 Windows Server 等服务器产品、Windows 与 Surface 等设备，以及 XBOX 游戏内容与服务和 Bing、Copilot、Microsoft Edge 等搜索广告产品。",
+    "citations": [
+     {
+      "ref": "A9",
+      "quote": "Our products include operating systems, server applications, business solution applications, software development tools"
+     },
+     {
+      "ref": "A38",
+      "quote": "Microsoft 365 Commercial products and cloud services, including Microsoft 365 Commercial cloud"
+     },
+     {
+      "ref": "A77",
+      "quote": "including XBOX hardware and XBOX content and services"
+     }
+    ]
+   },
+   "revenue_model": {
+    "text": "收入类型包括按消费计费的云服务（如 Azure）、订阅与用户授权的软件（如 Microsoft 365、Dynamics）、OEM 预装的 Windows 授权、设备销售、XBOX 订阅与内容以及广告。Azure 收入主要受 IaaS 与 PaaS 消费计费影响，Dynamics 收入由授权用户数和应用使用驱动。",
+    "citations": [
+     {
+      "ref": "A61",
+      "quote": "Azure revenue is mainly affected by infrastructure-as-a-service and platform-as-a-service consumption-based services."
+     },
+     {
+      "ref": "A49",
+      "quote": "Dynamics revenue is driven by the number of users licensed and applications consumed"
+     },
+     {
+      "ref": "A80",
+      "quote": "Windows OEM revenue is impacted significantly by the number of Windows operating system licenses purchased by OEMs"
+     },
+     {
+      "ref": "A94",
+      "quote": "XBOX revenue is mainly affected by subscriptions and sales of first- and third-party content"
+     }
+    ]
+   },
+   "customers_channels": {
+    "text": "客户包括大型跨国企业、公共部门机构、中小企业，以及消费者、开发者和 IT 专业人员。销售渠道分为直销与通过合作伙伴网络的间接销售；OEM 预装授权同时通过设备销售到终端客户，部分产品和服务也通过在线购买渠道和数字市场提供。",
+    "citations": [
+     {
+      "ref": "A119",
+      "quote": "Direct sales activities serve customers ranging from large multinational enterprises and public sector organizations"
+     },
+     {
+      "ref": "A119",
+      "quote": "Indirect sales activities serve customers through a broad network of partners"
+     },
+     {
+      "ref": "A121",
+      "quote": "OEMs license and preinstall certain Microsoft software on devices that are sold to end customers"
+     },
+     {
+      "ref": "A121",
+      "quote": "certain products and services are available through online purchasing channels and digital marketplaces"
+     }
+    ]
+   },
+   "competitive_advantages": {
+    "text": "公司自述优势包括：Microsoft Cloud 的三类规模经济（低单位成本的数据中心、需求聚合提升资源利用率、多租户降低维护人工）；Azure 的混合云部署能力与全球规模；以及覆盖安全、合规、身份与管理的整合产品组合。公司还称自主研发产品带来差异化和更强的技术控制。",
+    "citations": [
+     {
+      "ref": "A11",
+      "quote": "Our cloud business benefits from three economies of scale"
+     },
+     {
+      "ref": "A68",
+      "quote": "enabling a hybrid cloud, allowing deployment of existing datacenters with our public cloud"
+     },
+     {
+      "ref": "A113",
+      "quote": "We develop most of our products and services internally which allows us to maintain competitive advantages"
+     },
+     {
+      "ref": "A12",
+      "quote": "We prioritize security above all else and we offer our customers integrated AI-driven products"
+     }
+    ]
+   },
+   "growth_focus": {
+    "text": "管理层强调在 AI 平台、Microsoft 365 Copilot 与 agents、统一智能层、端到端安全与合规、云服务与工作场所应用上投入大量资源。在消费端，重点是借助 Windows 推动云业务并扩大 Edge、Bing、Copilot 等服务的参与度，以及拓展游戏平台和生态。",
+    "citations": [
+     {
+      "ref": "A19",
+      "quote": "We are investing significant resources in"
+     },
+     {
+      "ref": "A23",
+      "quote": "using Microsoft 365 Copilot and agents"
+     },
+     {
+      "ref": "A28",
+      "quote": "Leveraging Windows to fuel our cloud business, grow our share of the PC market"
+     },
+     {
+      "ref": "A93",
+      "quote": "We are focused on growing the platform and expanding to new ecosystems to engage as many gamers as possible"
+     }
+    ]
+   },
+   "key_dependencies": {
+    "text": "关键依赖包括：数据中心所需的许可土地、可预测能源、网络设备及服务器与 GPU 等组件；设备依赖第三方制造商代工；部分服务器与设备组件的合格供应商很少，供应中断可能影响运营与按时交付；同时受欧盟 DMA、DSA 等监管要求约束。",
+    "citations": [
+     {
+      "ref": "A107",
+      "quote": "Our datacenters depend on the availability of permitted and buildable land, predictable energy"
+     },
+     {
+      "ref": "A108",
+      "quote": "We engage third-party manufacturers to produce our devices"
+     },
+     {
+      "ref": "A109",
+      "quote": "There are few qualified suppliers for certain components of our servers and devices"
+     },
+     {
+      "ref": "A125",
+      "quote": "some of the programs and processes are tailored to meet specific regulatory obligations"
+     }
+    ]
+   }
+  },
+  "key_terms": [
+   {
+    "term": "Microsoft Cloud",
+    "zh": "微软云",
+    "explanation": "原文定义的云业务整体，涵盖 Microsoft 365 Commercial cloud、Azure 等云服务，是公司披露的核心业务口径之一。",
+    "citations": [
+     {
+      "ref": "B325",
+      "quote": "Our Microsoft Cloud revenue, which includes Microsoft 365 Commercial cloud, Azure and other cloud services"
+     }
+    ]
+   },
+   {
+    "term": "Azure",
+    "zh": "Azure 云平台",
+    "explanation": "提供计算、网络、存储、AI 与物联网等能力的云服务集合，开发者和企业可在其上构建与部署应用。",
+    "citations": [
+     {
+      "ref": "A61",
+      "quote": "Azure is a comprehensive set of cloud services that offer developers, IT professionals, and enterprises"
+     }
+    ]
+   },
+   {
+    "term": "consumption-based services",
+    "zh": "消费计费服务",
+    "explanation": "按实际使用量计费的云与 AI 服务，是 Azure 与服务器云业务收入的重要形式。",
+    "citations": [
+     {
+      "ref": "A58",
+      "quote": "comprising cloud and AI consumption-based services, GitHub cloud services"
+     }
+    ]
+   },
+   {
+    "term": "Microsoft 365 Copilot",
+    "zh": "Microsoft 365 Copilot",
+    "explanation": "嵌入 Microsoft 365 的 AI 助手与 agents，原文将其列为办公生产力产品中的 AI 能力。",
+    "citations": [
+     {
+      "ref": "A23",
+      "quote": "using Microsoft 365 Copilot and agents"
+     }
+    ]
+   },
+   {
+    "term": "OEM",
+    "zh": "原始设备制造商",
+    "explanation": "在其出售的设备上预装 Microsoft 软件（如 Windows）的硬件厂商，是 Windows 授权的重要渠道。",
+    "citations": [
+     {
+      "ref": "A80",
+      "quote": "Windows OEM revenue is impacted significantly by the number of Windows operating system licenses purchased by OEMs"
+     }
+    ]
+   },
+   {
+    "term": "volume purchasing programs",
+    "zh": "批量采购计划",
+    "explanation": "面向不同规模组织的批量授权与采购方案，可通过直接或合作伙伴方式购买软件与云服务。",
+    "citations": [
+     {
+      "ref": "A123",
+      "quote": "We offer a range of volume purchasing programs that enable organizations of varying sizes"
+     }
+    ]
+   },
+   {
+    "term": "XBOX Game Pass",
+    "zh": "XBOX Game Pass 订阅",
+    "explanation": "提供精选游戏库访问权限的订阅服务，原文称其为 XBOX 内容与服务的基石。",
+    "citations": [
+     {
+      "ref": "A92",
+      "quote": "These unique gaming experiences are the cornerstone of XBOX Game Pass, a subscription service"
+     }
+    ]
+   }
+  ],
+  "competitors": [],
+  "segments": [
+   {
+    "id": "S1",
+    "description": "包含 Microsoft 365 Commercial 与 Consumer 的产品及云服务、LinkedIn，以及 Dynamics 产品与云服务，覆盖生产力、沟通与信息服务，面向企业、消费者、专业人士及中小企业等客户。",
+    "main_offerings": [
+     "Microsoft 365 Commercial products and cloud services",
+     "Microsoft 365 Consumer products and cloud services",
+     "LinkedIn (Talent Solutions, Marketing Solutions, Premium Subscriptions, Sales Solutions)",
+     "Dynamics products and cloud services"
+    ],
+    "citations": [
+     {
+      "ref": "A37",
+      "quote": "Our Productivity and Business Processes segment consists of products and services in our portfolio"
+     },
+     {
+      "ref": "A43",
+      "quote": "Microsoft 365 Commercial is an AI-powered business and productivity solutions platform"
+     },
+     {
+      "ref": "A49",
+      "quote": "Dynamics provides cloud-based and on-premises business solutions for financial management"
+     },
+     {
+      "ref": "A47",
+      "quote": "LinkedIn offers monetized solutions designed to offer AI-enabled insights and productivity"
+     }
+    ]
+   },
+   {
+    "id": "S2",
+    "description": "包含 Azure 与其他云服务、GitHub、Health and Life Sciences 云服务、SQL Server、Windows Server、Visual Studio 等服务器产品，以及企业与合作伙伴服务。面向服务于现代企业与开发者的客户，并为其提供支持与咨询。",
+    "main_offerings": [
+     "Azure and other cloud services",
+     "GitHub cloud services",
+     "Health and Life Sciences cloud services",
+     "Server products (SQL Server, Windows Server, Visual Studio, System Center)",
+     "Enterprise and partner services (Enterprise Support Services, Industry Solutions, Microsoft Partner Network, Learning Experience)"
+    ],
+    "citations": [
+     {
+      "ref": "A57",
+      "quote": "server products and cloud services that power modern business and developers"
+     },
+     {
+      "ref": "A59",
+      "quote": "Enterprise and partner services, including Enterprise Support Services, Industry Solutions"
+     },
+     {
+      "ref": "A66",
+      "quote": "Enterprise and partner services assist customers in developing, deploying, and managing Microsoft server solutions"
+     },
+     {
+      "ref": "A64",
+      "quote": "GitHub provides a collaboration platform for developers to manage code"
+     }
+    ]
+   },
+   {
+    "id": "S3",
+    "description": "包含 Windows OEM 授权、Devices（Surface 与 PC 配件）、XBOX 硬件、内容与服务（含 XBOX Game Pass、XBOX Cloud Gaming），以及搜索广告（Bing、Copilot、Microsoft News、Microsoft Edge 等）。面向终端用户、Windows OEM 合作伙伴和游戏玩家。",
+    "main_offerings": [
+     "Windows OEM licensing (Windows Pro and non-Pro licenses)",
+     "Devices (Surface and PC accessories)",
+     "XBOX hardware",
+     "XBOX content and services",
+     "XBOX Game Pass",
+     "XBOX Cloud Gaming",
+     "Search advertising (Bing, Copilot, Microsoft News, Microsoft Edge)"
+    ],
+    "citations": [
+     {
+      "ref": "A75",
+      "quote": "Our More Personal Computing segment consists of products and services that put customers at the center"
+     },
+     {
+      "ref": "A76",
+      "quote": "Windows and Devices, including Windows OEM licensing (Windows Pro and non-Pro licenses sold through the OEM channel)"
+     },
+     {
+      "ref": "A78",
+      "quote": "Search advertising (formerly Search and news advertising), comprising Bing, Copilot, Microsoft News"
+     },
+     {
+      "ref": "A92",
+      "quote": "These unique gaming experiences are the cornerstone of XBOX Game Pass, a subscription service"
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 14610,
+  "cache_read_input_tokens": 0,
+  "cache_creation_input_tokens": 25827,
+  "cost_usd": 0.0124706,
+  "answered_model": "claude-haiku-5-5"
+ }
+}

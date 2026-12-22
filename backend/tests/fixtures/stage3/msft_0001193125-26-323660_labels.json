@@ -1,0 +1,21 @@
+{
+ "msft_DynamicsProductsAndCloudServicesMember": "Dynamics products and cloud services",
+ "us-gaap_ServiceOtherMember": "Service and Other",
+ "msft_OpenAIGlobalLlcMember": "OpenAI Global, LLC",
+ "msft_MorePersonalComputingMember": "More Personal Computing",
+ "msft_XBOXMember": "XBOX",
+ "msft_MicrosoftThreeSixFiveConsumerProductsAndCloudServicesMember": "Microsoft 365 Consumer products and cloud services",
+ "us-gaap_ProductMember": "Product",
+ "msft_WindowsAndDevicesMember": "Windows and Devices",
+ "msft_MicrosoftThreeSixFiveCommercialProductsAndCloudServicesMember": "Microsoft 365 Commercial Products and Cloud Services",
+ "country_US": "United States",
+ "msft_SearchAdvertisingMember": "Search advertising",
+ "msft_LinkedInCorporationMember": "LinkedIn",
+ "msft_EnterpriseAndPartnerServicesMember": "Enterprise and partner services",
+ "msft_OtherProductsAndServicesMember": "Other",
+ "msft_IntelligentCloudMember": "Intelligent Cloud",
+ "msft_ProductivityAndBusinessProcessesMember": "Productivity and Business Processes",
+ "us-gaap_NonUsMember": "Other Countries",
+ "msft_ServerProductsAndCloudServicesMember": "Server Products and Cloud Services",
+ "msft_MicrosoftCloudMember": "Microsoft Cloud"
+}

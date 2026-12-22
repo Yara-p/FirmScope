@@ -1,0 +1,50 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# data & caches (SEC 原始文件、数据库)
+backend/data/
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.log
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*.duckdb
+*.parquet
+
+# node
+node_modules/
+frontend/dist/
+frontend/dist-pages/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*.docx
+
+# claude local settings
+.claude/settings.local.json
+.claude/launch.json
+docs/美股基本面分析学习笔记.docx
+*.tsbuildinfo
+
+# 发给朋友的安装包（scripts/make_release.py 生成）
+release/

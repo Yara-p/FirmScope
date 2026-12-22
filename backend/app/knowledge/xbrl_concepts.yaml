@@ -1,0 +1,431 @@
+# 标准科目 → 候选 XBRL 标签（按优先级）。SPEC 5.3 第 1 点。
+# 每个期间独立选择：按顺序取第一个在该期间有值的标签，并记录用了哪个标签。
+#
+# kind:        duration（期间值，利润表 / 现金流量表）| instant（时点值，资产负债表）
+# unit:        companyfacts 中的单位
+# additive:    duration 科目是否可加（可做 YTD 差分和 TTM 求和）。EPS、加权股数不可加。
+# tags:        候选标签，格式 taxonomy:Tag，省略 taxonomy 时为 us-gaap
+# sum_of:      最后手段：几个标签之和（只有全部存在时才使用），作为一个候选
+# fallback:    排在 sum_of 之后的候选（阶段 7）：{tags, negate: 取相反数且只用取反后为正的期间,
+#              only_if_absent: 公司报过其中任一标签就不用 fallback}
+#
+# 新增公司时如果发现缺标签，在这里追加候选，并在测试中覆盖。
+
+revenue:
+  name: 营业收入
+  name_en: "Revenue"
+  kind: duration
+  unit: USD
+  additive: true
+  tags:
+    - RevenueFromContractWithCustomerExcludingAssessedTax
+    - Revenues
+    - SalesRevenueNet
+    - RevenueFromContractWithCustomerIncludingAssessedTax
+
+cost_of_revenue:
+  name: 营业成本
+  name_en: "Cost of Revenue"
+  kind: duration
+  unit: USD
+  additive: true
+  tags:
+    - CostOfGoodsAndServicesSold
+    - CostOfRevenue
+    - CostOfGoodsSold
+    - CostOfServices
+
+gross_profit:
+  name: 毛利
+  name_en: "Gross Profit"
+  kind: duration
+  unit: USD
+  additive: true
+  tags: [GrossProfit]
+
+operating_income:
+  name: 营业利润
+  name_en: "Operating Income"
+  kind: duration
+  unit: USD
+  additive: true
+  tags: [OperatingIncomeLoss]
+
+pretax_income:
+  name: 税前利润
+  name_en: "Pretax Income"
+  kind: duration
+  unit: USD
+  additive: true
+  tags:
+    - IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest
+    - IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments
+  sum_of:
+    - [IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic, IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign]
+
+income_tax:
+  name: 所得税费用
+  name_en: "Income Tax Expense"
+  kind: duration
+  unit: USD
+  additive: true
+  tags: [IncomeTaxExpenseBenefit]
+
+net_income:
+  name: 净利润（归属母公司）
+  name_en: "Net Income"
+  kind: duration
+  unit: USD
+  additive: true
+  tags: [NetIncomeLoss, NetIncomeLossAvailableToCommonStockholdersBasic, ProfitLoss]
+
+interest_expense:
+  name: 利息费用
+  name_en: "Interest Expense"
+  kind: duration
+  unit: USD
+  additive: true
+  tags: [InterestExpense, InterestExpenseNonoperating, InterestExpenseDebt]
+  # 阶段 7（CHTR）：利润表只报 "Interest expense, net"，标签是负值的 InterestIncomeExpenseNonoperatingNet。
+  # 取相反数作为 Interest Expense（净额口径，已扣利息收入）；为正（净利息收入）的期间不用。
+  fallback:
+    negate: true
+    tags: [InterestIncomeExpenseNonoperatingNet, InterestIncomeExpenseNet]
+
+depreciation_amortization:
+  name: 折旧与摊销
+  name_en: "Depreciation & Amortization"
+  kind: duration
+  unit: USD
+  additive: true
+  tags:
+    - DepreciationDepletionAndAmortization
+    - DepreciationAndAmortization
+    - DepreciationAmortizationAndAccretionNet
+  sum_of:
+    - [Depreciation, AmortizationOfIntangibleAssets]
+
+sbc:
+  name: 股权激励费用
+  name_en: "Stock-Based Compensation"
+  kind: duration
+  unit: USD
+  additive: true
+  tags: [ShareBasedCompensation, AllocatedShareBasedCompensationExpense]
+
+research_and_development:
+  name: 研发费用
+  name_en: "R&D Expense"
+  kind: duration
+  unit: USD
+  additive: true
+  tags: [ResearchAndDevelopmentExpense, ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost]
+
+goodwill_impairment:
+  name: 商誉减值
+  name_en: "Goodwill Impairment"
+  kind: duration
+  unit: USD
+  additive: true
+  tags: [GoodwillImpairmentLoss]
+
+operating_cash_flow:
+  name: 经营活动现金流
+  name_en: "Operating Cash Flow"
+  kind: duration
+  unit: USD
+  additive: true
+  tags:
+    - NetCashProvidedByUsedInOperatingActivities
+    - NetCashProvidedByUsedInOperatingActivitiesContinuingOperations
+
+capex:
+  name: 资本开支
+  name_en: "Capex"
+  kind: duration
+  unit: USD
+  additive: true
+  tags: [PaymentsToAcquirePropertyPlantAndEquipment, PaymentsToAcquireProductiveAssets]
+
+buybacks:
+  name: 股票回购
+  name_en: "Share Buybacks"
+  kind: duration
+  unit: USD
+  additive: true
+  tags: [PaymentsForRepurchaseOfCommonStock]
+
+dividends_paid:
+  name: 支付的股息
+  name_en: "Dividends Paid"
+  kind: duration
+  unit: USD
+  additive: true
+  tags: [PaymentsOfDividendsCommonStock, PaymentsOfDividends]
+
+share_repurchases:
+  name: 股票回购
+  name_en: "Share Repurchases"
+  kind: duration
+  unit: USD
+  additive: true
+  tags: [PaymentsForRepurchaseOfCommonStock, PaymentsForRepurchaseOfEquity]
+
+diluted_shares:
+  name: 稀释后加权平均股数
+  name_en: "Diluted Shares"
+  kind: duration
+  unit: shares
+  additive: false
+  tags: [WeightedAverageNumberOfDilutedSharesOutstanding]
+
+eps_diluted:
+  name: 稀释后每股收益
+  name_en: "Diluted EPS"
+  kind: duration
+  unit: USD/shares
+  additive: false
+  tags: [EarningsPerShareDiluted]
+
+total_assets:
+  name: 总资产
+  name_en: "Total Assets"
+  kind: instant
+  unit: USD
+  tags: [Assets]
+
+total_liabilities:
+  name: 总负债
+  name_en: "Total Liabilities"
+  kind: instant
+  unit: USD
+  tags: [Liabilities]
+
+equity:
+  name: 股东权益（归属母公司）
+  name_en: "Shareholders' Equity"
+  kind: instant
+  unit: USD
+  tags: [StockholdersEquity, StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest]
+
+current_assets:
+  name: 流动资产
+  name_en: "Current Assets"
+  kind: instant
+  unit: USD
+  tags: [AssetsCurrent]
+
+current_liabilities:
+  name: 流动负债
+  name_en: "Current Liabilities"
+  kind: instant
+  unit: USD
+  tags: [LiabilitiesCurrent]
+
+cash:
+  name: 现金及等价物
+  name_en: "Cash & Equivalents"
+  kind: instant
+  unit: USD
+  tags: [CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents]
+
+cash_and_short_term_investments:
+  name: 现金及短期投资
+  name_en: "Cash & Short-Term Investments"
+  kind: instant
+  unit: USD
+  tags: [CashCashEquivalentsAndShortTermInvestments]
+  sum_of:
+    - [CashAndCashEquivalentsAtCarryingValue, ShortTermInvestments]
+    - [CashAndCashEquivalentsAtCarryingValue, AvailableForSaleSecuritiesDebtSecuritiesCurrent]
+    - [CashAndCashEquivalentsAtCarryingValue, AvailableForSaleSecuritiesCurrent]
+    - [CashAndCashEquivalentsAtCarryingValue, MarketableSecuritiesCurrent]
+  # 阶段 7（CHTR）：从未报过任何短期投资标签的公司，Cash & Short-Term Investments = Cash & Equivalents
+  fallback:
+    tags: [CashAndCashEquivalentsAtCarryingValue]
+    only_if_absent: [CashCashEquivalentsAndShortTermInvestments, ShortTermInvestments,
+                     AvailableForSaleSecuritiesDebtSecuritiesCurrent, AvailableForSaleSecuritiesCurrent,
+                     MarketableSecuritiesCurrent]
+
+accounts_receivable:
+  name: 应收账款
+  name_en: "Accounts Receivable"
+  kind: instant
+  unit: USD
+  tags: [AccountsReceivableNetCurrent, ReceivablesNetCurrent]
+
+inventory:
+  name: 存货
+  name_en: "Inventory"
+  kind: instant
+  unit: USD
+  tags: [InventoryNet]
+
+accounts_payable:
+  name: 应付账款
+  name_en: "Accounts Payable"
+  kind: instant
+  unit: USD
+  tags: [AccountsPayableCurrent, AccountsPayableTradeCurrent]
+
+goodwill:
+  name: 商誉
+  name_en: "Goodwill"
+  kind: instant
+  unit: USD
+  tags: [Goodwill]
+
+long_term_debt_noncurrent:
+  name: 长期债务（非流动部分）
+  name_en: "Long-Term Debt (Noncurrent)"
+  kind: instant
+  unit: USD
+  tags: [LongTermDebtNoncurrent, LongTermDebtAndCapitalLeaseObligations]
+
+long_term_debt_current:
+  name: 长期债务（一年内到期部分）
+  name_en: "Long-Term Debt (Current)"
+  kind: instant
+  unit: USD
+  tags: [LongTermDebtCurrent, LongTermDebtAndCapitalLeaseObligationsCurrent]
+
+short_term_borrowings:
+  name: 短期借款 / 商业票据
+  name_en: "Short-Term Borrowings / Commercial Paper"
+  kind: instant
+  unit: USD
+  tags: [ShortTermBorrowings, CommercialPaper]
+
+# ---------------------------------------------------------------- 阶段 7：债券与信用
+
+retained_earnings:
+  name: 留存收益
+  name_en: "Retained Earnings"
+  kind: instant
+  unit: USD
+  tags: [RetainedEarningsAccumulatedDeficit]
+
+long_term_debt_fair_value:
+  name: 长期债务公允价值
+  name_en: "Long-Term Debt Fair Value"
+  kind: instant
+  unit: USD
+  tags: [LongTermDebtFairValue, DebtInstrumentFairValue]
+
+debt_principal_maturing_y1:
+  name: 一年内到期本金
+  name_en: "Debt Maturities: Next 12 Months"
+  kind: instant
+  unit: USD
+  tags: [LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths]
+
+debt_principal_maturing_y2:
+  name: 第 2 年到期本金
+  name_en: "Debt Maturities: Year 2"
+  kind: instant
+  unit: USD
+  tags: [LongTermDebtMaturitiesRepaymentsOfPrincipalInYearTwo]
+
+debt_principal_maturing_y3:
+  name: 第 3 年到期本金
+  name_en: "Debt Maturities: Year 3"
+  kind: instant
+  unit: USD
+  tags: [LongTermDebtMaturitiesRepaymentsOfPrincipalInYearThree]
+
+debt_principal_maturing_y4:
+  name: 第 4 年到期本金
+  name_en: "Debt Maturities: Year 4"
+  kind: instant
+  unit: USD
+  tags: [LongTermDebtMaturitiesRepaymentsOfPrincipalInYearFour]
+
+debt_principal_maturing_y5:
+  name: 第 5 年到期本金
+  name_en: "Debt Maturities: Year 5"
+  kind: instant
+  unit: USD
+  tags: [LongTermDebtMaturitiesRepaymentsOfPrincipalInYearFive]
+
+debt_principal_maturing_after5:
+  name: 5 年以后到期本金
+  name_en: "Debt Maturities: After Year 5"
+  kind: instant
+  unit: USD
+  tags: [LongTermDebtMaturitiesRepaymentsOfPrincipalAfterYearFive]
+
+revolver_capacity:
+  name: 授信额度
+  name_en: "Credit Facility Capacity"
+  kind: instant
+  unit: USD
+  tags: [LineOfCreditFacilityMaximumBorrowingCapacity, LineOfCreditFacilityCurrentBorrowingCapacity]
+
+revolver_available:
+  name: 未用授信
+  name_en: "Credit Facility Available"
+  kind: instant
+  unit: USD
+  tags: [LineOfCreditFacilityRemainingBorrowingCapacity]
+
+# ---------------------------------------------------------------- 阶段 8：只用于数据复核（不进指标，见 analysis/source_checks.py）
+liabilities_and_equity:
+  name: 负债和股东权益合计
+  name_en: "Liabilities & Equity"
+  kind: instant
+  unit: USD
+  tags: [LiabilitiesAndStockholdersEquity]
+
+equity_incl_nci:
+  name: 股东权益（含少数股东权益）
+  name_en: "Equity incl. NCI"
+  kind: instant
+  unit: USD
+  tags: [StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest]
+
+minority_interest:
+  name: 少数股东权益
+  name_en: "Noncontrolling Interest"
+  kind: instant
+  unit: USD
+  tags: [MinorityInterest]
+
+profit_loss:
+  name: 净利润（含少数股东损益）
+  name_en: "Net Income incl. NCI"
+  kind: duration
+  unit: USD
+  additive: true
+  tags: [ProfitLoss]
+
+net_income_to_common_diluted:
+  name: 归属普通股股东净利润（稀释）
+  name_en: "Net Income to Common (Diluted)"
+  kind: duration
+  unit: USD
+  additive: true
+  tags: [NetIncomeLossAvailableToCommonStockholdersDiluted, NetIncomeLossAvailableToCommonStockholdersBasic]
+
+eps_basic:
+  name: 基本每股收益
+  name_en: "Basic EPS"
+  kind: duration
+  unit: USD/shares
+  additive: false
+  tags: [EarningsPerShareBasic]
+
+basic_shares:
+  name: 基本加权平均股数
+  name_en: "Basic Shares"
+  kind: duration
+  unit: shares
+  additive: false
+  tags: [WeightedAverageNumberOfSharesOutstandingBasic]
+
+intangibles_purchases:
+  name: 购买无形资产
+  name_en: "Purchases of Intangibles"
+  kind: duration
+  unit: USD
+  additive: true
+  tags: [PaymentsToAcquireIntangibleAssets]

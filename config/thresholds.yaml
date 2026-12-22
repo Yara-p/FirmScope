@@ -1,0 +1,76 @@
+# 阈值配置（SPEC 原则 7）。这些是经验参考值，不是数据；界面优先展示同行百分位。
+# 来源标注：notes = 学习笔记；spec = 项目说明。按行业覆盖写在 industry_overrides 下。
+
+defaults:
+  roe_good_min: 0.15                 # notes 4.4 / 速查表：连续多年 > 15%
+  roe_weak_max: 0.10                 # notes 速查表：常年 < 10% 是红线
+  debt_to_assets_warn: 0.60          # notes 4.5：一般行业 < 60%
+  current_ratio_healthy: [1.5, 2.0]  # notes 4.5
+  current_ratio_warn_below: 1.0      # notes 速查表
+  quick_ratio_good_min: 1.0          # notes 4.5
+  debt_to_equity_good_max: 1.0       # notes 4.5
+  peg_fair: 1.0                      # notes 第五章
+
+red_flags:
+  ar_growth_minus_revenue_growth: 0.10        # spec 10：差距 > 10 个百分点
+  inventory_growth_minus_revenue_growth: 0.10 # spec 10：同上口径（用户 2026-12-03 确认）
+  inventory_materiality_min_ratio: 0.02       # 期末存货 / 营收 < 2% 时存货规则不适用（用户 2026-12-03 确认）
+  ocf_below_net_income_years: 2               # “长期”= 连续 N 个财年（用户 2026-12-03 确认）
+  diluted_shares_rising_years: 3              # “持续上升”= 连续 N 个财年（用户 2026-12-03 确认）
+  goodwill_impairment_lookback_years: 3       # 近 N 个财年内出现商誉减值 → 关注
+  auditor_change_lookback_years: 3            # 近 N 年内有 8-K Item 4.01 或 10-K 审计师变化 → 警示
+  # 商誉 / 总资产没有通用阈值（视收购情况而定），只展示数值，阶段 5 起展示同行百分位
+  source_check_tolerance: 0.02                # spec 5.4：与 FMP 相差 > 2% 需检查
+
+# 与行业基准比较（阶段 5）。Damodaran 和 QFR 只发布行业汇总值、没有公司分布，所以算不出“同行百分位”，
+# 改为“高于 / 接近 / 低于行业”：与行业值的差在带宽以内算“接近”，超出按指标方向判为优势或劣势。
+# 没有行业基准时回退到上面 defaults 里的经验阈值（并注明“经验阈值”）。
+industry_compare:
+  priority: [damodaran, qfr]   # 判断用哪个基准（两个都会显示）
+  ratio_band: 0.05             # 比率类（%）：相差 ≤ 5 个百分点算“接近”（初始值，用户待确认）
+  relative_band: 0.20          # 倍数 / 天数类：相差 ≤ 20%（相对行业值）算“接近”（初始值，用户待确认）
+
+# 按 Damodaran 行业名覆盖（可覆盖 defaults 的键和 industry_compare 的键）。
+industry_overrides: {}
+  # 例：
+  # "Software (System & Application)":
+  #   debt_to_assets_warn: 0.50
+  #   industry_compare: { ratio_band: 0.08 }
+
+# 暂不支持通用指标体系的行业（SPEC 7.2），按 SIC 代码区间匹配。区间待确认。
+unsupported_industries:
+  banks:      { sic_ranges: [[6020, 6036]], label: 银行 }
+  insurance:  { sic_ranges: [[6311, 6411]], label: 保险 }
+  reits:      { sic_ranges: [[6798, 6798]], label: REITs }
+  utilities:  { sic_ranges: [[4900, 4991]], label: 公用事业 }
+
+# 风险因素年度对比的文本相似度阈值（rapidfuzz，0–100）。只决定“延续 / 有改动 / 新增 / 删除”的规则分组；
+# 有改动的条目再由 LLM 判断措辞加重 / 减轻 / 中性。
+risk_matching:
+  heading_same: 97        # 标题相似度 ≥ 该值且正文 ≥ text_same → 延续（不调用 LLM）
+  text_same: 98
+  heading_candidate: 80   # 标题相似度 ≥ 该值即视为同一条目的候选
+  heading_loose: 50       # 标题相似度在 heading_loose 和 heading_candidate 之间时，再看正文
+  text_candidate: 85      # 正文 token_set 相似度 ≥ 该值也视为同一条目
+  # 第二轮语义配对（本地 embedding，nomic-embed-text 余弦相似度），只在文字相似度没配上的条目之间进行，
+  # 且要求互为最佳候选。2026-12-03 用 MSFT / AAPL 校准：被改写或拆分的同一风险 0.93–0.95；
+  # 真正新增的风险与最近的旧条目 0.82–0.86（AAPL 新增 AI 风险 0.82、MSFT 10-Q 新增条目 0.82–0.84）。
+  embedding_same_topic: 0.88
+
+# 阶段 8 数据复核（SPEC 5.4；用户 2026-12-08 批准）。全部规则判断，不用 LLM。
+source_checks:
+  tolerance: 0.02              # 与 FMP 相对差 ≤ 2% 算一致（同 red_flags.source_check_tolerance）
+  eps_abs_tolerance: 0.01      # EPS 用绝对容差 $0.01（四舍五入就可能超过 2%）
+  price_tolerance: 0.02        # 同一交易日收盘价相对差
+  internal_tolerance: 0.001    # 同一来源内部勾稽（资产负债表、季度合计、毛利）：0.1%
+  segment_tolerance: 0.005     # 分部合计 vs 合并营收
+  debt_tolerance: 0.05         # 债券清单 / 到期表本金 vs XBRL 总债务（面值 vs 账面值，允许 5%）
+  fy_years: 5                  # FMP 免费档最多 5 期
+  match_days: 7                # FMP 期末日期与 SEC 期末相差 ≤ 7 天算同一期间
+
+# 数据新鲜度（用户 2026-12-08 批准初始值）
+freshness:
+  damodaran_max_months: 13     # Damodaran 每年 1 月更新；发布超过 13 个月 → 过期
+  qfr_max_lag_quarters: 2      # QFR 落后最近一个已结束季度 ≥ 2 季 → 过期
+  price_max_trading_days: 3    # 股价数据日期距今超过 3 个交易日 → 过期
+  treasury_max_trading_days: 5 # 国债收益率超过 5 个交易日 → 过期

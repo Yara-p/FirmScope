@@ -1,0 +1,359 @@
+{
+ "task_type": "extract_risk_factors",
+ "input_hash": "d2f0a380170cc940286bcd84bb56d46e4f9334170049d3c561e5b81a263a4b52",
+ "model": "claude-haiku-5-5",
+ "prompt_version": "risksum-v1",
+ "output": {
+  "risks": [
+   {
+    "id": "R1",
+    "summary": "市场竞争激烈，涵盖平台生态、垂直整合、开源及免费模式等竞争方式，可能导致销量下降、降价或运营成本上升，影响财务状况与经营业绩。",
+    "category": "竞争与市场",
+    "citations": [
+     {
+      "ref": "A19",
+      "quote": "The competitive pressures described above may cause decreased sales volumes, price reductions, and/or increased operating costs"
+     },
+     {
+      "ref": "A5",
+      "quote": "Barriers to entry in many of our businesses are low"
+     }
+    ]
+   },
+   {
+    "id": "R2",
+    "summary": "云与AI战略需大规模资本与运营投入，回报依赖客户需求、定价与融资条件；若AI采用慢于预期或客户转向其他平台，投资回报可能无法实现。",
+    "category": "AI 相关",
+    "citations": [
+     {
+      "ref": "A20",
+      "quote": "we may not realize the expected returns on our investments"
+     },
+     {
+      "ref": "A20",
+      "quote": "These investments are being made at significant scale and on an accelerated timeline"
+     }
+    ]
+   },
+   {
+    "id": "R3",
+    "summary": "云与AI产品需获得广泛采用并实现可持续增长；若产品无法满足客户需求、定价变现不当或留存不足，可能削弱采用率、市场份额与收入增长。",
+    "category": "业务与执行",
+    "citations": [
+     {
+      "ref": "A31",
+      "quote": "Failure to do so could reduce adoption, market share, and revenue growth."
+     },
+     {
+      "ref": "A24",
+      "quote": "achieve broad customer adoption and sustainable revenue growth"
+     }
+    ]
+   },
+   {
+    "id": "R4",
+    "summary": "研发、营销与硬件投资具有推测性，新产品可能数年内无法带来显著收入或达到历史运营利润率，客户不认可价值时购买与升级也会减少。",
+    "category": "业务与执行",
+    "citations": [
+     {
+      "ref": "A34",
+      "quote": "Investments in new technology are speculative."
+     },
+     {
+      "ref": "A34",
+      "quote": "New products and services may not be profitable or may not achieve operating margins as high as we have experienced historically"
+     }
+    ]
+   },
+   {
+    "id": "R5",
+    "summary": "收购、合资与战略联盟可能回报不及预期、整合困难或被重新谈判，并可能因表现不佳产生商誉或无形资产减值，影响经营业绩。",
+    "category": "业务与执行",
+    "citations": [
+     {
+      "ref": "A35",
+      "quote": "which could cause an impairment of goodwill or intangibles."
+     },
+     {
+      "ref": "A35",
+      "quote": "Acquisitions and other transactions and arrangements involve significant challenges and risks"
+     }
+    ]
+   },
+   {
+    "id": "R6",
+    "summary": "网络攻击与安全漏洞可能导致收入减少、成本上升、责任索赔及声誉受损；原文提及已发生的未授权访问事件，相关损害可能持续，并增加法律与监管风险。",
+    "category": "技术、网络安全与数据",
+    "citations": [
+     {
+      "ref": "A40",
+      "quote": "This incident has and may continue to result in harm to our reputation and customer relationships."
+     },
+     {
+      "ref": "A39",
+      "quote": "we have experienced cybersecurity incidents in which such actors have gained unauthorized access"
+     }
+    ]
+   },
+   {
+    "id": "R7",
+    "summary": "个人数据泄露或被滥用可能使公司承担法律责任、损害声誉并增加成本或减少收入；未能防范内部威胁或第三方不当使用数据，也会加剧该风险。",
+    "category": "技术、网络安全与数据",
+    "citations": [
+     {
+      "ref": "A54",
+      "quote": "Improper disclosure or misuse could harm our reputation, lead to legal exposure to customers or users"
+     },
+     {
+      "ref": "A54",
+      "quote": "Relatedly, we may fail to identify or mitigate insider threat activities"
+     }
+    ]
+   },
+   {
+    "id": "R8",
+    "summary": "平台上的冒充、误导信息及有害内容可能损害声誉与用户参与度；应对需大量人力与技术投入且成效不确定，儿童保护等监管义务也在增加。",
+    "category": "业务与执行",
+    "citations": [
+     {
+      "ref": "A58",
+      "quote": "Preventing or responding to these actions may require us to make substantial investments in people and technology"
+     },
+     {
+      "ref": "A60",
+      "quote": "Regulatory enforcement is increasingly focused on product design"
+     }
+    ]
+   },
+   {
+    "id": "R9",
+    "summary": "产品设计缺陷、客户的不当或高风险使用、第三方产品交互以及AI输出问题，可能引发法律索赔、监管行动、成本增加和声誉损害。",
+    "category": "技术、网络安全与数据",
+    "citations": [
+     {
+      "ref": "A61",
+      "quote": "we may be subject to legal claims or enforcement actions"
+     },
+     {
+      "ref": "A62",
+      "quote": "Our implementation of AI systems could result in legal liability, regulatory action, litigation"
+     }
+    ]
+   },
+   {
+    "id": "R10",
+    "summary": "数据中心扩建依赖土地、电力、设备及专业人才，若无法及时获取或受政策与社区反对阻碍，可能无法满足需求，并推高建设与运营成本。",
+    "category": "供应链与运营",
+    "citations": [
+     {
+      "ref": "A65",
+      "quote": "Maintaining, securing, and expanding our infrastructure globally is expensive and complex."
+     },
+     {
+      "ref": "A66",
+      "quote": "Limitations in power availability, delays in obtaining power connections, outages, shortages"
+     }
+    ]
+   },
+   {
+    "id": "R11",
+    "summary": "关键半导体、网络设备及电力、冷却等部件供应紧张，可能延迟数据中心部署、增加成本或减少销售；Xbox、Surface等硬件也受供应链中断影响。",
+    "category": "供应链与运营",
+    "citations": [
+     {
+      "ref": "A69",
+      "quote": "We have experienced and may continue to experience supply constraints, including shortages of semiconductors"
+     },
+     {
+      "ref": "A71",
+      "quote": "other products such as XBOX consoles, Surface devices, and other hardware are similarly subject to supply chain challenges"
+     }
+    ]
+   },
+   {
+    "id": "R12",
+    "summary": "基础设施维护或运营不足，以及第三方数据中心与云服务商的中断，可能导致服务质量下降、合同责任、客户索赔及用户流失，并影响经营业绩。",
+    "category": "供应链与运营",
+    "citations": [
+     {
+      "ref": "A74",
+      "quote": "could diminish the actual or perceived quality of our products, services, and user experience"
+     },
+     {
+      "ref": "A73",
+      "quote": "If any of these providers fail to meet our requirements, or experience service interruptions"
+     }
+    ]
+   },
+   {
+    "id": "R13",
+    "summary": "软件与硬件缺陷、流程薄弱或与第三方产品的交互问题，可能导致销售减少、修复成本增加、发布延迟及法律责任；责任限制条款也未必被认可。",
+    "category": "业务与执行",
+    "citations": [
+     {
+      "ref": "A75",
+      "quote": "Weaknesses in our processes could result in defects we do not detect and fix in pre-release testing"
+     },
+     {
+      "ref": "A75",
+      "quote": "these provisions may not withstand legal challenge"
+     }
+    ]
+   },
+   {
+    "id": "R14",
+    "summary": "隐私、竞争、AI、贸易及网络安全等法规持续演变且各地不一，合规可能增加成本或改变业务模式，违规可能面临罚款或刑事制裁。",
+    "category": "法律与监管",
+    "citations": [
+     {
+      "ref": "A88",
+      "quote": "Compliance with existing, expanding, or new laws and regulations may involve significant costs and operational efforts"
+     },
+     {
+      "ref": "A88",
+      "quote": "Noncompliance could result in the imposition of penalties, criminal sanctions"
+     }
+    ]
+   },
+   {
+    "id": "R15",
+    "summary": "公司面临多类诉讼与索赔，涵盖新产品、AI、交易及雇佣事务；不利结果可能导致重大金钱赔偿或禁令，限制业务开展并影响财务状况与经营业绩。",
+    "category": "法律与监管",
+    "citations": [
+     {
+      "ref": "A89",
+      "quote": "Adverse outcomes in some or all of these claims may result in significant monetary damages or injunctive relief"
+     }
+    ]
+   },
+   {
+    "id": "R16",
+    "summary": "政府合同受审计、调查及拨款审批影响，未满足合规要求可能被暂停或取消资格，部分合同可被政府无因终止，进而影响公共部门需求与声誉。",
+    "category": "法律与监管",
+    "citations": [
+     {
+      "ref": "A90",
+      "quote": "Some contracts may be subject to periodic funding approval, reductions, cancellations, or delays"
+     },
+     {
+      "ref": "A90",
+      "quote": "Some agreements may allow a government to terminate without cause"
+     }
+    ]
+   },
+   {
+    "id": "R17",
+    "summary": "税法、国际税收框架（含全球最低税）变化及各地税务审计可能增加税负；IRS对转让定价的调整主张若最终结果不同，可能影响经营业绩。",
+    "category": "财务与税务",
+    "citations": [
+     {
+      "ref": "A91",
+      "quote": "We may recognize additional tax expense and be subject to additional tax liabilities due to changes in tax laws"
+     },
+     {
+      "ref": "A92",
+      "quote": "The final resolution of the proposed adjustments, and other audits or litigation, may differ from the amounts recorded"
+     }
+    ]
+   },
+   {
+    "id": "R18",
+    "summary": "全球知识产权保护难度大，专利法不统一；源代码等未经授权披露可能削弱商业秘密保护，使第三方更易复制产品功能，损害经营业绩。",
+    "category": "法律与监管",
+    "citations": [
+     {
+      "ref": "A96",
+      "quote": "It may then become easier for third parties to compete with our products by copying functionality"
+     },
+     {
+      "ref": "A95",
+      "quote": "Protecting our intellectual property rights and combating unlicensed copying and use of our software"
+     }
+    ]
+   },
+   {
+    "id": "R19",
+    "summary": "第三方可能指控公司侵犯知识产权，包括AI训练、推理及输出引发的版权主张；和解可能需支付许可费、修改或停售产品，或承担赔偿。",
+    "category": "法律与监管",
+    "citations": [
+     {
+      "ref": "A97",
+      "quote": "including current copyright infringement and other claims arising from AI training, inference, and output"
+     },
+     {
+      "ref": "A97",
+      "quote": "we may enter into royalty-bearing data access or licensing agreements"
+     }
+    ]
+   },
+   {
+    "id": "R20",
+    "summary": "经济衰退、通胀、利率与汇率变化可能导致IT支出减少或推迟，消费设备需求下降，合作伙伴或客户付款困难也会影响收入与应收账款。",
+    "category": "宏观与地缘",
+    "citations": [
+     {
+      "ref": "A105",
+      "quote": "may cause lower or delayed IT spending and adversely affect our results of operations"
+     },
+     {
+      "ref": "A107",
+      "quote": "Challenging economic conditions also may impair the ability of our customers to pay for products and services they have purchased"
+     }
+    ]
+   },
+   {
+    "id": "R21",
+    "summary": "地震、天气、网络攻击、疫情及地缘冲突可能中断销售、服务与关键职能；总部与研发集中于地震活跃区，云服务韧性不足将放大服务中断的负面影响。",
+    "category": "宏观与地缘",
+    "citations": [
+     {
+      "ref": "A109",
+      "quote": "could cause delays in completing sales, providing services, or performing other critical functions"
+     },
+     {
+      "ref": "A109",
+      "quote": "Providing our customers with more services and solutions in the cloud puts a premium on the resilience of our systems"
+     }
+    ]
+   },
+   {
+    "id": "R22",
+    "summary": "全球经营面临关税、制裁、政治动荡及新兴市场不确定性，汇率波动也会影响业绩；违反制裁或出口管制可能导致罚款及出口特权被撤销。",
+    "category": "宏观与地缘",
+    "citations": [
+     {
+      "ref": "A113",
+      "quote": "Non-compliance with sanctions as well as general ecosystem disruptions could result in reputational harm"
+     },
+     {
+      "ref": "A114",
+      "quote": "significant fluctuations in foreign exchange rates between the U.S. dollar and foreign currencies could adversely affect our results of operations"
+     }
+    ]
+   },
+   {
+    "id": "R23",
+    "summary": "公司依赖吸引与留住高技能人才，人才竞争、美国移民限制、继任规划不足及员工组织工会化趋势，可能增加成本并影响研发与产品交付。",
+    "category": "人才与治理",
+    "citations": [
+     {
+      "ref": "A115",
+      "quote": "If we are less successful in our recruiting efforts, or if we cannot retain highly skilled workers and key leaders"
+     },
+     {
+      "ref": "A115",
+      "quote": "We are also limited in our ability to recruit internationally by restrictive domestic immigration laws"
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 18223,
+  "cache_read_input_tokens": 0,
+  "cache_creation_input_tokens": 29364,
+  "cost_usd": 0.014984500000000001,
+  "answered_model": "claude-haiku-5-5"
+ }
+}

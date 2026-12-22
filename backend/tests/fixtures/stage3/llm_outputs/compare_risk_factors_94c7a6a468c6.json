@@ -1,0 +1,276 @@
+{
+ "task_type": "compare_risk_factors",
+ "input_hash": "94c7a6a468c6ec61ace42e389a1a720ac55660ece2533f38f78e91e5d4790965",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "riskcmp-v2",
+ "output": {
+  "changes": [
+   {
+    "id": "C1",
+    "status": "neutral",
+    "explanation": "仅合并改写标题句与结果列表，无实质变化",
+    "citations": [
+     {
+      "ref": "A7",
+      "quote": "Potential outcomes include financial instability, inability to obtain credit, and insolvency."
+     }
+    ]
+   },
+   {
+    "id": "C2",
+    "status": "intensified",
+    "explanation": "新增关税已实施、退税可能无法收回，扩展至 AI 技术管制与单一来源",
+    "citations": [
+     {
+      "ref": "A11",
+      "quote": "Restrictions on international trade, such as tariffs and other controls on imports or exports of goods, technologies, including artificial intelligence and super intelligence technologies, or data, can materially adversely affect the Company’s business and supply chain"
+     },
+     {
+      "ref": "A12",
+      "quote": "If tariffs are subsequently rescinded or revoked, the Company may not be able to successfully claim and collect tariff refunds."
+     }
+    ]
+   },
+   {
+    "id": "C3",
+    "status": "intensified",
+    "explanation": "新增 AI 竞争风险：可能失去份额、客户与人才",
+    "citations": [
+     {
+      "ref": "A22",
+      "quote": "Failure to successfully develop, deploy or differentiate artificial intelligence capabilities, or to do so as quickly or cost-effectively as competitors, could result in loss of market share"
+     }
+    ]
+   },
+   {
+    "id": "C4",
+    "status": "intensified",
+    "explanation": "新增 AI agent 获取个人数据引发隐私与信任风险",
+    "citations": [
+     {
+      "ref": "A26",
+      "quote": "Furthermore, the introduction of emerging technologies, such as artificial intelligence agents that require access to personal data, creates privacy and data security concerns"
+     }
+    ]
+   },
+   {
+    "id": "C5",
+    "status": "neutral",
+    "explanation": "供应商行为准则违规表述拆分改写，实质不变",
+    "citations": [
+     {
+      "ref": "A28",
+      "quote": "Additionally, while the Company relies on its partners to adhere to its supplier code of conduct, violations occur from time to time."
+     }
+    ]
+   },
+   {
+    "id": "C6",
+    "status": "intensified",
+    "explanation": "供应短缺与成本上涨已在发生，预计存储更紧，新增算力资源依赖",
+    "citations": [
+     {
+      "ref": "A30",
+      "quote": "For example, the Company is experiencing supply constraints and rising costs driven by industry-wide supply-demand imbalances for key components, including advanced semiconductors, memory and storage."
+     },
+     {
+      "ref": "A30",
+      "quote": "The Company expects these trends to intensify for memory and storage components."
+     },
+     {
+      "ref": "A32",
+      "quote": "There are limited third-party providers that can reliably meet such demand, and the Company may be unable to secure sufficient capacity on commercially reasonable terms, or at all"
+     }
+    ]
+   },
+   {
+    "id": "C7",
+    "status": "intensified",
+    "explanation": "新增 AI 非确定性输出、AI 开发引入漏洞及用户指控有害等风险",
+    "citations": [
+     {
+      "ref": "A35",
+      "quote": "many artificial intelligence technologies are inherently nondeterministic and may produce inconsistent, unpredictable or inaccurate outputs"
+     },
+     {
+      "ref": "A35",
+      "quote": "The use of artificial intelligence in the development and operation of operating system software, applications and services may also give rise to additional risks from errors, bugs or vulnerabilities."
+     }
+    ]
+   },
+   {
+    "id": "C8",
+    "status": "neutral",
+    "explanation": "知识产权侵权指控措辞调整，增加“已被指控”表述",
+    "citations": [
+     {
+      "ref": "A41",
+      "quote": "the Company’s products and services have been, and may in the future be, alleged to infringe the intellectual property rights of others"
+     }
+    ]
+   },
+   {
+    "id": "C9",
+    "status": "intensified",
+    "explanation": "新增 App Store 佣金流失及开发者欺诈违法行为风险",
+    "citations": [
+     {
+      "ref": "A47",
+      "quote": "the Company may earn a lower commission on such sales, or may not earn a commission at all."
+     },
+     {
+      "ref": "A48",
+      "quote": "some third-party developers have engaged, and may in the future engage, in fraudulent activity or other illegal or improper behavior"
+     }
+    ]
+   },
+   {
+    "id": "C10",
+    "status": "neutral",
+    "explanation": "仅改写句式，去除重大不利影响措辞",
+    "citations": [
+     {
+      "ref": "A50",
+      "quote": "The Company may be unable to obtain or create digital content that appeals to the Company’s customers or to make such content available on commercially reasonable terms."
+     }
+    ]
+   },
+   {
+    "id": "C11",
+    "status": "neutral",
+    "explanation": "仅整合重复的后果表述，无实质变化",
+    "citations": [
+     {
+      "ref": "A56",
+      "quote": "Any of the foregoing could materially adversely affect the Company’s business, reputation, results of operations, financial condition and stock price."
+     }
+    ]
+   },
+   {
+    "id": "C12",
+    "status": "intensified",
+    "explanation": "新增 ERP 系统升级可能导致中断与数据完整性失败",
+    "citations": [
+     {
+      "ref": "A61",
+      "quote": "the implementation of upgrades or replacements to the Company’s global enterprise resource planning system may result in disruptions, cost overruns or data integrity failures"
+     }
+    ]
+   },
+   {
+    "id": "C13",
+    "status": "intensified",
+    "explanation": "新增 AI 加剧网络攻击、系统性风险及漏洞补丁无法保证",
+    "citations": [
+     {
+      "ref": "A65",
+      "quote": "The rapid advancement and widespread dissemination of artificial intelligence technologies significantly increases the risks associated with cybersecurity attacks."
+     },
+     {
+      "ref": "A67",
+      "quote": "the Company cannot guarantee that patches will be applied before such vulnerabilities can be exploited"
+     }
+    ]
+   },
+   {
+    "id": "C14",
+    "status": "intensified",
+    "explanation": "新增 AI 重大投入及数据中心、能源承诺可能无法盈利",
+    "citations": [
+     {
+      "ref": "A70",
+      "quote": "the Company has made significant investments in artificial intelligence technologies, infrastructure and personnel, including commitments to secure data center capacity, components, equipment and energy resources."
+     }
+    ]
+   },
+   {
+    "id": "C15",
+    "status": "intensified",
+    "explanation": "新增未成年人安全、产品责任及 AI 训练数据侵权等新型诉讼风险",
+    "citations": [
+     {
+      "ref": "A82",
+      "quote": "claims relating to the safety of minors and compliance with laws and regulations on child safety and the distribution of exploitative material have resulted in significant litigation"
+     },
+     {
+      "ref": "A81",
+      "quote": "the Company has faced, and will continue to face, additional class-action and other lawsuits based on various legal theories"
+     }
+    ]
+   },
+   {
+    "id": "C16",
+    "status": "intensified",
+    "explanation": "新增各国政府突然限制、被迫暂停或退出市场的风险",
+    "citations": [
+     {
+      "ref": "A89",
+      "quote": "Such actions could require the Company to suspend or exit operations, or limit the Company’s ability to offer certain products, services and technologies"
+     }
+    ]
+   },
+   {
+    "id": "C17",
+    "status": "intensified",
+    "explanation": "新增最高法院审查禁令、DMA 互操作义务及 Siri AI 未在部分地区推出",
+    "citations": [
+     {
+      "ref": "A94",
+      "quote": "The Ninth Circuit Court’s decision is currently being reviewed by the U.S."
+     },
+     {
+      "ref": "A95",
+      "quote": "Interoperability and other requirements have in the past, and may in the future, cause the Company to not launch or maintain products, services and features, such as Siri AI, in certain jurisdictions."
+     }
+    ]
+   },
+   {
+    "id": "C18",
+    "status": "intensified",
+    "explanation": "新增中国数据本地化要求及营业执照被吊销风险",
+    "citations": [
+     {
+      "ref": "A101",
+      "quote": "China has regulatory requirements relating to data processing and localization that govern the Company’s ability to collect, use, and transfer data in China"
+     },
+     {
+      "ref": "A101",
+      "quote": "Noncompliance could result in suspension or revocation of business licenses, significant penalties and legal liability."
+     }
+    ]
+   },
+   {
+    "id": "C19",
+    "status": "intensified",
+    "explanation": "新增存储器成本、AI 投资及第三方许可安排依赖作为波动因素",
+    "citations": [
+     {
+      "ref": "A107",
+      "quote": "A decline in demand for that product and those services, or an unfavorable change in the Company’s services offerings, including its third-party licensing arrangements, could significantly impact"
+     }
+    ]
+   },
+   {
+    "id": "C20",
+    "status": "neutral",
+    "explanation": "仅改写股价预期表述，措辞更偏事实陈述",
+    "citations": [
+     {
+      "ref": "A122",
+      "quote": "The Company believes the price of its stock reflects investor expectations regarding future growth and profitability"
+     }
+    ]
+   }
+  ],
+  "removed": [],
+  "added": []
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 2836,
+  "cache_read_input_tokens": 0,
+  "cache_creation_input_tokens": 20329,
+  "cost_usd": 0.10968,
+  "answered_model": "claude-sonnet-5-5"
+ }
+}

@@ -1,0 +1,249 @@
+{
+ "task_type": "compare_risk_factors",
+ "input_hash": "5bd71189833a6d897542d48c4d6f6e665efaa5b535a7ff245307ae50edcdcd89",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "riskcmp-v1",
+ "output": {
+  "changes": [
+   {
+    "id": "C1",
+    "status": "intensified",
+    "explanation": "新增一句，指出公司对第三方提供的模型在设计、训练数据、安全实践、更新和行为等方面可见度与控制力有限，扩大了 AI 战略的依赖性风险范围。",
+    "citations": [
+     {
+      "ref": "A24",
+      "quote": "We also have limited visibility into or control over the design, training data, model weights, security practices, updates, evaluations, or behavior of models"
+     }
+    ]
+   },
+   {
+    "id": "C2",
+    "status": "softened",
+    "explanation": "收益不确定性的表述改为泛指“these investments”，并删去了关于数据处理实践将持续受到审查的一句，整体措辞略有收窄。",
+    "citations": [
+     {
+      "ref": "A35",
+      "quote": "We may not achieve significant revenue from these investments for several years, if at all."
+     },
+     {
+      "ref": "B34",
+      "quote": "Our data-handling practices across our products and services will continue to be under scrutiny."
+     }
+    ]
+   },
+   {
+    "id": "C3",
+    "status": "intensified",
+    "explanation": "新增大量 AI agent 相关网络安全风险：自主 agent 放大攻击速度与范围、AI 与网络安全风险相互叠加、内部 agent 类似高权限用户。同时删去了对既往具体入侵事件的描述。",
+    "citations": [
+     {
+      "ref": "A42",
+      "quote": "AI agents acting independently or in coordination with other agents, with limited or no human intervention, have increased and may continue to increase the speed, scale, and reach"
+     },
+     {
+      "ref": "A43",
+      "quote": "As a result, the risks associated with AI and cybersecurity increasingly overlap and amplify one another."
+     },
+     {
+      "ref": "B40",
+      "quote": "This incident has and may continue to result in harm to our reputation and customer relationships."
+     }
+    ]
+   },
+   {
+    "id": "C4",
+    "status": "neutral",
+    "explanation": "原本在该风险因素中的信息保护与第三方抓取内容被拆出，成为新申报中独立的风险因素，本条仅是内容移出，并非风险消失。",
+    "citations": [
+     {
+      "ref": "B55",
+      "quote": "We may not be able to protect information in our products and services from use by others."
+     },
+     {
+      "ref": "A56",
+      "quote": "Limitations on our ability to prevent third parties from scraping or gathering information or content through use of bots, agents, or other measures"
+     }
+    ]
+   },
+   {
+    "id": "C5",
+    "status": "intensified",
+    "explanation": "新增一句，指出即使满足适用要求，只要保护措施被认为不足，用户信任仍可能受损，把风险从实际不足扩展到“被认为不足”。",
+    "citations": [
+     {
+      "ref": "A62",
+      "quote": "If our safeguards are or are perceived to be inadequate, trust could be undermined even where applicable requirements are met."
+     }
+    ]
+   },
+   {
+    "id": "C6",
+    "status": "neutral",
+    "explanation": "原先放在此条下的 AI 开发、部署和使用风险被整体移出，在新申报中成为独立风险因素，并有所扩充，本条自身只是内容拆分。",
+    "citations": [
+     {
+      "ref": "B62",
+      "quote": "Issues in the development, deployment, and use of AI may result in reputational or competitive harm or liability."
+     },
+     {
+      "ref": "A64",
+      "quote": "The increasing scale and adoption of AI amplifies challenges that may affect its development, deployment, and use"
+     }
+    ]
+   },
+   {
+    "id": "C7",
+    "status": "intensified",
+    "explanation": "监管描述整体加重：AI 立法“加速”并可能产生责任，新增美国多州外部审计义务；数据中心建设受限和延误、跨境数据与个人数据新义务也被明确写入。",
+    "citations": [
+     {
+      "ref": "A83",
+      "quote": "Legislative and regulatory action on AI is evolving rapidly and accelerating across multiple jurisdictions, which is increasing costs and may create liability and restrict opportunity."
+     },
+     {
+      "ref": "A88",
+      "quote": "Emerging laws, regulations, and policies governing the siting, permitting, construction, and operation of datacenters are restricting and delaying infrastructure development, increasing costs"
+     },
+     {
+      "ref": "A89",
+      "quote": "New and evolving rules and restrictions could increase the cost and complexity of delivering our products and services."
+     }
+    ]
+   },
+   {
+    "id": "C8",
+    "status": "intensified",
+    "explanation": "新增一句，指出政府承包商行为的合规或可接受标准可能随时间变化，进而导致客户不满，为政府客户业务增加了新的不确定性。",
+    "citations": [
+     {
+      "ref": "A93",
+      "quote": "In some cases what is considered compliant or otherwise acceptable government contractor behavior can shift over time, leading to customer dissatisfaction."
+     }
+    ]
+   },
+   {
+    "id": "C9",
+    "status": "intensified",
+    "explanation": "新增一句，指出使用会基于交互进行训练的前沿 AI 等第三方技术，可能使公司知识产权面临风险，是新的具体风险来源。",
+    "citations": [
+     {
+      "ref": "A98",
+      "quote": "Use of some third-party technology, such as frontier AI that trains on our interactions with it, could put our intellectual property at risk."
+     }
+    ]
+   },
+   {
+    "id": "C10",
+    "status": "neutral",
+    "explanation": "需求下降、分销渠道中断和客户付款能力受损等内容被压缩合并改写，核心风险不变；删去了关于投资组合的一句。",
+    "citations": [
+     {
+      "ref": "A104",
+      "quote": "Such conditions could also disrupt our distribution channels, including through financial distress or bankruptcy of a significant distributor, OEM, or retailer"
+     },
+     {
+      "ref": "B106",
+      "quote": "Our product distribution system relies on an extensive partner and retail network."
+     }
+    ]
+   },
+   {
+    "id": "C11",
+    "status": "neutral",
+    "explanation": "地震、疫情和气候的表述被改写：地理细节被概括，疫情段落精简，气候部分改为强调能源及算力基础设施成本与可得性，没有明显的整体加重或减轻。",
+    "citations": [
+     {
+      "ref": "A106",
+      "quote": "our corporate headquarters, a significant portion of our research and development activities, and certain other essential business operations are located in seismically active regions."
+     },
+     {
+      "ref": "A109",
+      "quote": "Climate change and related environmental regulation or changes in the availability, demand, or cost of energy and other resources could increase the cost or reduce the availability"
+     }
+    ]
+   },
+   {
+    "id": "C12",
+    "status": "softened",
+    "explanation": "删去了制裁违规和生态系统中断可能造成的具体后果清单（声誉损害、罚款、出口特权丧失、刑事制裁等）及对需求和区域运营的影响，仅保留笼统表述。",
+    "citations": [
+     {
+      "ref": "B113",
+      "quote": "Non-compliance with sanctions as well as general ecosystem disruptions could result in reputational harm, operational delays, monetary fines, loss of revenue"
+     },
+     {
+      "ref": "A110",
+      "quote": "Non-compliance with sanctions as well as general ecosystem disruptions could adversely affect our business, financial condition, and results of operations."
+     }
+    ]
+   },
+   {
+    "id": "C13",
+    "status": "neutral",
+    "explanation": "人才风险被整体改写并压缩，涉及招聘竞争、移民限制、继任计划、雇佣法规和工会化等要点基本保持；删去了美国工会参与度上升的背景描述。",
+    "citations": [
+     {
+      "ref": "A112",
+      "quote": "Restrictions on the international flow of technical and professional talent, including changes in U.S. immigration laws or policies, may limit our ability to adequately staff our research and development efforts."
+     },
+     {
+      "ref": "B115",
+      "quote": "In the U.S., there has been a general increase in workers exercising their right to form or join a union."
+     }
+    ]
+   }
+  ],
+  "removed": [],
+  "added": [
+   {
+    "id": "N1",
+    "summary": "公司可能无法阻止第三方通过 bot、agent 等方式抓取 LinkedIn 及其他产品中的受保护信息，agentic AI 的使用增加了该风险。",
+    "category": "技术、网络安全与数据",
+    "citations": [
+     {
+      "ref": "A56",
+      "quote": "Limitations on our ability to prevent third parties from scraping or gathering information or content through use of bots, agents, or other measures"
+     }
+    ]
+   },
+   {
+    "id": "N2",
+    "summary": "AI 开发、部署和使用中的问题（模型缺陷、有害输出、agent 被操纵、已出现的意外后果）可能带来声誉、竞争和法律责任风险。",
+    "category": "AI 相关",
+    "citations": [
+     {
+      "ref": "A64",
+      "quote": "The increasing scale and adoption of AI amplifies challenges that may affect its development, deployment, and use"
+     },
+     {
+      "ref": "A65",
+      "quote": "We have experienced, and expect to continue to experience, instances in which the AI solutions we enable or offer produce unintended consequences"
+     }
+    ]
+   },
+   {
+    "id": "N3",
+    "summary": "声誉或品牌受损（产品问题、公共政策立场、隐私与 AI 争议、安全事件等）可能损害业务，社交媒体会放大负面品牌事件。",
+    "category": "其他",
+    "citations": [
+     {
+      "ref": "A102",
+      "quote": "Our reputation and brands affect our ability to attract and retain consumer, business, and public-sector customers."
+     },
+     {
+      "ref": "A103",
+      "quote": "Social media may increase the likelihood, speed, and magnitude of negative brand events."
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 4768,
+  "cache_read_input_tokens": 0,
+  "cache_creation_input_tokens": 13652,
+  "cost_usd": 0.102292,
+  "answered_model": "claude-sonnet-5-5"
+ }
+}

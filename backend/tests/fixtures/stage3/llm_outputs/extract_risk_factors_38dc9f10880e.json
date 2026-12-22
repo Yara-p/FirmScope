@@ -1,0 +1,434 @@
+{
+ "task_type": "extract_risk_factors",
+ "input_hash": "38dc9f10880e320e312891da5f8d00197a0eb0d06255510d8a66a965fb40171e",
+ "model": "claude-haiku-5-5",
+ "prompt_version": "risksum-v2",
+ "output": {
+  "risks": [
+   {
+    "id": "R1",
+    "title": "全球经济环境敏感",
+    "summary": "宏观放缓、通胀或利率上升可能抑制消费需求，并影响合作伙伴的稳定。",
+    "category": "宏观与地缘",
+    "importance": "low",
+    "citations": [
+     {
+      "ref": "A6",
+      "quote": "Adverse macroeconomic conditions, including slow growth or recession, high unemployment, inflation, tighter credit, higher interest rates, and currency fluctuations"
+     }
+    ]
+   },
+   {
+    "id": "R2",
+    "title": "地缘冲突与关税",
+    "summary": "关税、贸易报复与地缘冲突可能扰乱供应链，推高成本并抑制需求。",
+    "category": "宏观与地缘",
+    "importance": "high",
+    "citations": [
+     {
+      "ref": "A12",
+      "quote": "Beginning in the second quarter of 2025, new tariffs were announced on imports to the U.S."
+     },
+     {
+      "ref": "A11",
+      "quote": "Restrictions on international trade, such as tariffs and other controls on imports or exports of goods"
+     }
+    ]
+   },
+   {
+    "id": "R3",
+    "title": "市场竞争激烈",
+    "summary": "价格竞争与对手模仿可能压缩毛利，并削弱在各产品市场的竞争力。",
+    "category": "竞争与市场",
+    "importance": "medium",
+    "citations": [
+     {
+      "ref": "A17",
+      "quote": "aggressive price competition, downward pressure on gross margins, continual improvement in product performance"
+     }
+    ]
+   },
+   {
+    "id": "R4",
+    "title": "产品迭代与转型",
+    "summary": "新品与技术转型若执行不力，可能压低收入与利润率，影响需求。",
+    "category": "业务与执行",
+    "importance": "medium",
+    "citations": [
+     {
+      "ref": "A26",
+      "quote": "New products, services and technologies may replace or supersede existing offerings and may produce lower revenue and lower profit margins."
+     }
+    ]
+   },
+   {
+    "id": "R5",
+    "title": "亚洲制造外包集中",
+    "summary": "大部分硬件由亚洲外包伙伴组装，直接控制力有限，中断影响大。",
+    "category": "供应链与运营",
+    "importance": "high",
+    "citations": [
+     {
+      "ref": "A28",
+      "quote": "partners primarily located in Asia for final assembly of substantially all of the Company’s hardware products"
+     },
+     {
+      "ref": "A28",
+      "quote": "The Company relies on single-source partners in the U.S., Asia and Europe to supply and manufacture many components"
+     }
+    ]
+   },
+   {
+    "id": "R6",
+    "title": "关键零部件与算力短缺",
+    "summary": "关键组件与算力供应紧张、成本上升，可能限制产品供应与功能上线。",
+    "category": "供应链与运营",
+    "importance": "high",
+    "citations": [
+     {
+      "ref": "A30",
+      "quote": "the Company is experiencing supply constraints and rising costs driven by industry-wide supply-demand imbalances for key components"
+     }
+    ]
+   },
+   {
+    "id": "R7",
+    "title": "产品设计与制造缺陷",
+    "summary": "设计与制造缺陷及AI输出不确定，可能引发召回、索赔和声誉损害。",
+    "category": "业务与执行",
+    "importance": "medium",
+    "citations": [
+     {
+      "ref": "A35",
+      "quote": "many artificial intelligence technologies are inherently nondeterministic and may produce inconsistent, unpredictable or inaccurate outputs"
+     },
+     {
+      "ref": "A36",
+      "quote": "the Company can be exposed to regulatory scrutiny, product and other legal liability claims, recalls"
+     }
+    ]
+   },
+   {
+    "id": "R8",
+    "title": "存货与资产减记风险",
+    "summary": "需求预测失误可能导致存货与采购承诺减记，并产生取消费用。",
+    "category": "财务与税务",
+    "importance": "medium",
+    "citations": [
+     {
+      "ref": "A39",
+      "quote": "there is a risk the Company will forecast incorrectly and order or produce excess or insufficient amounts of components or products"
+     },
+     {
+      "ref": "A38",
+      "quote": "the Company may incur write-downs, impairments and other charges"
+     }
+    ]
+   },
+   {
+    "id": "R9",
+    "title": "第三方知识产权授权",
+    "summary": "部分技术依赖第三方授权，授权不可得或成本高可能限制产品功能。",
+    "category": "法律与监管",
+    "importance": "medium",
+    "citations": [
+     {
+      "ref": "A41",
+      "quote": "The Company is not always able to obtain all necessary licenses to third-party intellectual property rights on commercially reasonable terms or at all."
+     }
+    ]
+   },
+   {
+    "id": "R10",
+    "title": "第三方开发者生态依赖",
+    "summary": "开发者更倾向竞争对手平台，应用供给减少可能削弱硬件购买意愿。",
+    "category": "竞争与市场",
+    "importance": "high",
+    "citations": [
+     {
+      "ref": "A45",
+      "quote": "The Company’s minority market share in the global smartphone, personal computer, tablet and wearables markets can make developers less inclined"
+     },
+     {
+      "ref": "A43",
+      "quote": "decisions by customers to purchase its hardware products depend in part on the availability of third-party software applications"
+     }
+    ]
+   },
+   {
+    "id": "R11",
+    "title": "数字内容获取风险",
+    "summary": "内容授权期限短且续约不确定，自制内容也可能无法吸引用户。",
+    "category": "业务与执行",
+    "importance": "medium",
+    "citations": [
+     {
+      "ref": "A51",
+      "quote": "The licensing or other distribution arrangements for this content can be for relatively short time periods"
+     }
+    ]
+   },
+   {
+    "id": "R12",
+    "title": "核心人才与文化",
+    "summary": "核心人员流失或竞争性薪酬上升，可能影响战略执行与成本。",
+    "category": "人才与治理",
+    "importance": "low",
+    "citations": [
+     {
+      "ref": "A54",
+      "quote": "Experienced personnel in the technology industry are in high demand and competition for their talents is intense"
+     }
+    ]
+   },
+   {
+    "id": "R13",
+    "title": "运营商与经销商依赖",
+    "summary": "依赖运营商与经销商分销，其条款变化或财务状况恶化会影响销量。",
+    "category": "竞争与市场",
+    "importance": "medium",
+    "citations": [
+     {
+      "ref": "A58",
+      "quote": "The Company distributes its products and certain of its services through cellular network carriers and other resellers"
+     },
+     {
+      "ref": "A59",
+      "quote": "resellers could stop distributing the Company’s products"
+     }
+    ]
+   },
+   {
+    "id": "R14",
+    "title": "IT系统故障与网络中断",
+    "summary": "IT系统与网络中断可能阻碍在线服务、客户交易和产品发运。",
+    "category": "技术、网络安全与数据",
+    "importance": "low",
+    "citations": [
+     {
+      "ref": "A61",
+      "quote": "Such failures or disruptions can adversely impact the Company’s business by, among other things, preventing access to the Company’s online services"
+     }
+    ]
+   },
+   {
+    "id": "R15",
+    "title": "网络安全与数据泄露",
+    "summary": "公司因知名度较高更易成为攻击目标，数据泄露可能带来诉讼与罚款。",
+    "category": "技术、网络安全与数据",
+    "importance": "medium",
+    "citations": [
+     {
+      "ref": "A66",
+      "quote": "the Company is at a relatively greater risk of being targeted because of its high profile"
+     },
+     {
+      "ref": "A64",
+      "quote": "The Company experiences malicious attacks and other attempts to gain unauthorized access to its systems on a regular basis"
+     }
+    ]
+   },
+   {
+    "id": "R16",
+    "title": "新业务与收购风险",
+    "summary": "新业务与收购可能分散管理层精力，并带来未预期的减值与损失。",
+    "category": "业务与执行",
+    "importance": "medium",
+    "citations": [
+     {
+      "ref": "A70",
+      "quote": "New business strategies and ventures are inherently risky, may not be successful, and may not generate a profit."
+     }
+    ]
+   },
+   {
+    "id": "R17",
+    "title": "AI应用的合规与声誉风险",
+    "summary": "AI 的法律、监管与输出不确定，可能引发诉讼、罚款与声誉损害。",
+    "category": "AI 相关",
+    "importance": "high",
+    "citations": [
+     {
+      "ref": "A75",
+      "quote": "The divergent and rapidly evolving nature of legal and regulatory frameworks around artificial intelligence"
+     },
+     {
+      "ref": "A74",
+      "quote": "In addition, such technologies may conceal actions, hide, withhold or manipulate information"
+     }
+    ]
+   },
+   {
+    "id": "R18",
+    "title": "诉讼与政府调查",
+    "summary": "多项诉讼与政府调查未决，败诉可能带来罚款并要求改变业务做法。",
+    "category": "法律与监管",
+    "importance": "high",
+    "citations": [
+     {
+      "ref": "A79",
+      "quote": "The number of claims, legal proceedings and government investigations involving the Company, and their alleged magnitude, has generally increased over time"
+     },
+     {
+      "ref": "A84",
+      "quote": "The outcome of litigation or government investigations is inherently uncertain."
+     }
+    ]
+   },
+   {
+    "id": "R19",
+    "title": "全球法规复杂多变",
+    "summary": "多地法规要求复杂且相互冲突，合规成本高，违规可能被罚款。",
+    "category": "法律与监管",
+    "importance": "medium",
+    "citations": [
+     {
+      "ref": "A86",
+      "quote": "The Company’s global operations are subject to complex and changing laws and regulations worldwide"
+     },
+     {
+      "ref": "A87",
+      "quote": "Compliance with these laws and regulations is onerous and expensive."
+     }
+    ]
+   },
+   {
+    "id": "R20",
+    "title": "社会议题利益相关方期望",
+    "summary": "各方对社会议题期望不一，目标或立场不符可能引发诉讼与声誉损害。",
+    "category": "其他",
+    "importance": "low",
+    "citations": [
+     {
+      "ref": "A92",
+      "quote": "Various stakeholders, including governments, regulators, investors, employees, customers and others, have differing expectations"
+     }
+    ]
+   },
+   {
+    "id": "R21",
+    "title": "App Store与反垄断监管",
+    "summary": "佣金限制与DMA合规要求若扩大，可能显著压缩服务收入与毛利。",
+    "category": "法律与监管",
+    "importance": "high",
+    "citations": [
+     {
+      "ref": "A94",
+      "quote": "The Company is also currently subject to a court-ordered injunction in the U.S. preventing it from imposing any commission or fee on purchases"
+     },
+     {
+      "ref": "A97",
+      "quote": "the Company is the subject of investigations in Europe and other jurisdictions relating to App Store terms and conditions"
+     }
+    ]
+   },
+   {
+    "id": "R22",
+    "title": "个人数据法规合规",
+    "summary": "各地数据收集、转移与本地化规则不一，违规可能导致业务受限或罚款。",
+    "category": "法律与监管",
+    "importance": "medium",
+    "citations": [
+     {
+      "ref": "A101",
+      "quote": "China has regulatory requirements relating to data processing and localization that govern the Company’s ability"
+     }
+    ]
+   },
+   {
+    "id": "R23",
+    "title": "单一品类收入集中",
+    "summary": "收入较集中于单一品类，该品类需求或授权服务变化将显著影响业绩。",
+    "category": "财务与税务",
+    "importance": "high",
+    "citations": [
+     {
+      "ref": "A107",
+      "quote": "the Company generates a significant portion of its net sales from a single product category"
+     }
+    ]
+   },
+   {
+    "id": "R24",
+    "title": "美元汇率波动",
+    "summary": "非美元收入与成本受汇率影响，可能影响定价、需求与毛利。",
+    "category": "财务与税务",
+    "importance": "low",
+    "citations": [
+     {
+      "ref": "A110",
+      "quote": "The weakening of foreign currencies relative to the U.S. dollar adversely affects the U.S. dollar value"
+     }
+    ]
+   },
+   {
+    "id": "R25",
+    "title": "投资组合信用与价值",
+    "summary": "现金与有价证券受流动性、信用及利率变化影响，可能出现损失。",
+    "category": "财务与税务",
+    "importance": "low",
+    "citations": [
+     {
+      "ref": "A114",
+      "quote": "The Company’s investments can be negatively affected by changes in liquidity, credit deterioration, financial results"
+     }
+    ]
+   },
+   {
+    "id": "R26",
+    "title": "应收与预付款信用风险",
+    "summary": "渠道应收款集中，经济恶化时坏账风险与预付款风险上升。",
+    "category": "财务与税务",
+    "importance": "medium",
+    "citations": [
+     {
+      "ref": "A116",
+      "quote": "a significant portion of the Company’s trade receivables can be concentrated within cellular network carriers or other resellers"
+     },
+     {
+      "ref": "A116",
+      "quote": "the Company has made prepayments associated with long-term supply agreements to secure supply"
+     }
+    ]
+   },
+   {
+    "id": "R27",
+    "title": "税率与税务稽查风险",
+    "summary": "国际税制改革与税务稽查结果不确定，可能推高有效税率与税负。",
+    "category": "财务与税务",
+    "importance": "low",
+    "citations": [
+     {
+      "ref": "A118",
+      "quote": "The Company is subject to taxes in the U.S. and numerous foreign jurisdictions, including Ireland and Singapore"
+     },
+     {
+      "ref": "A119",
+      "quote": "The outcome of such examinations is inherently uncertain."
+     }
+    ]
+   },
+   {
+    "id": "R28",
+    "title": "股价波动",
+    "summary": "股价历史波动大，未达市场预期可能导致显著下跌和员工留存压力。",
+    "category": "其他",
+    "importance": "low",
+    "citations": [
+     {
+      "ref": "A122",
+      "quote": "The Company’s stock has experienced substantial price volatility in the past and may continue to do so in the future."
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 18333,
+  "cache_read_input_tokens": 0,
+  "cache_creation_input_tokens": 31715,
+  "cost_usd": 0.015509700000000001,
+  "answered_model": "claude-haiku-5-5"
+ }
+}

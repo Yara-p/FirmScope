@@ -1,0 +1,243 @@
+{
+ "task_type": "summarize_mdna",
+ "input_hash": "063b987baf5831c36099a83317612dbe50693e5c4c1fd8bd4de7664cb3226809",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "mdna-v3",
+ "output": {
+  "priorities": [
+   {
+    "title": "AI 基础设施投入",
+    "detail": "持续扩建 datacenter 与服务器容量，满足 AI 服务增长需求",
+    "impacts": [
+     {
+      "metric_ref": "capex",
+      "direction": "increase",
+      "basis": "stated",
+      "note": "新增设施与计算机系统支出"
+     },
+     {
+      "metric_ref": "operating_margin",
+      "direction": "decrease",
+      "basis": "stated",
+      "note": "运营成本上升压低利润率"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A21",
+      "quote": "We continue to identify and evaluate opportunities to expand our datacenter locations and increase our server capacity to meet the evolving needs of our customers"
+     },
+     {
+      "ref": "A154",
+      "quote": "We will continue to invest in capital expenditures to support growth in our cloud offerings and our investments in AI training and other infrastructure."
+     }
+    ]
+   },
+   {
+    "title": "Copilot 与 AI 产品",
+    "detail": "加大 AI 基础设施以支持 Microsoft 365 Copilot 席位与使用增长",
+    "impacts": [
+     {
+      "metric_ref": "revenue",
+      "direction": "increase",
+      "basis": "stated",
+      "note": "Copilot 推动每用户收入增长"
+     },
+     {
+      "metric_ref": "gross_margin",
+      "direction": "decrease",
+      "basis": "stated",
+      "note": "AI 使用增长拉低毛利率"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A67",
+      "quote": "Cost of revenue increased $2.6 billion or 12% driven by investments in AI infrastructure to support Microsoft 365 Copilot seat and usage growth."
+     },
+     {
+      "ref": "A62",
+      "quote": "growth in revenue per user driven by Microsoft 365 Copilot and Microsoft 365 E5"
+     }
+    ]
+   },
+   {
+    "title": "研发与 AI 人才",
+    "detail": "投入 compute、AI 人才和数据，支撑全产品组合开发",
+    "impacts": [
+     {
+      "metric_ref": "operating_income",
+      "direction": "decrease",
+      "basis": "inferred",
+      "note": "研发费用增加"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A52",
+      "quote": "continued investments in research and development compute capacity, AI talent, and data to support product development that benefits the entire portfolio"
+     }
+    ]
+   },
+   {
+    "title": "OpenAI 合作",
+    "detail": "延续战略合作，获得收入分成并集成其模型与 IP 入产品",
+    "impacts": [
+     {
+      "metric_ref": "net_income",
+      "direction": "uncertain",
+      "basis": "inferred",
+      "note": "投资损益波动影响利润"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A18",
+      "quote": "Microsoft is a major investor in OpenAI and will continue to receive revenue-sharing payments."
+     },
+     {
+      "ref": "A18",
+      "quote": "We hold rights to OpenAI’s intellectual property, including models and infrastructure, for integration into our products."
+     }
+    ]
+   },
+   {
+    "title": "股东回报",
+    "detail": "继续通过股息与回购回馈股东",
+    "impacts": [
+     {
+      "metric_ref": "diluted_shares",
+      "direction": "decrease",
+      "basis": "inferred",
+      "note": "回购减少股本"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A152",
+      "quote": "We intend to continue returning capital to shareholders in the form of dividends, subject to declaration by our Board of Directors."
+     }
+    ]
+   }
+  ],
+  "outlook": [
+   {
+    "statement": "云与 AI 基础设施投资将推高运营成本，可能压低 Operating Margin",
+    "horizon": "",
+    "impacts": [
+     {
+      "metric_ref": "operating_margin",
+      "direction": "decrease",
+      "basis": "stated",
+      "note": "运营成本上升"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A21",
+      "quote": "will continue to increase our operating costs and may decrease our operating margins"
+     }
+    ]
+   },
+   {
+    "statement": "现金与经营现金流足以覆盖运营、资本开支、回购及债务到期",
+    "horizon": "未来至少 12 个月及可预见的未来",
+    "impacts": [],
+    "citations": [
+     {
+      "ref": "A126",
+      "quote": "for at least the next 12 months and thereafter for the foreseeable future"
+     }
+    ]
+   },
+   {
+    "statement": "Capex 持续，包括新设施、datacenter 与计算机系统",
+    "horizon": "",
+    "impacts": [
+     {
+      "metric_ref": "capex",
+      "direction": "increase",
+      "basis": "stated",
+      "note": "新增设施与系统支出"
+     },
+     {
+      "metric_ref": "free_cash_flow",
+      "direction": "decrease",
+      "basis": "inferred",
+      "note": "资本开支占用现金"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A154",
+      "quote": "Additions to property and equipment will continue, including new facilities, datacenters, and computer systems"
+     }
+    ]
+   },
+   {
+    "statement": "客户转向云版本，收入确认由交易时点转为订阅期内",
+    "horizon": "",
+    "impacts": [
+     {
+      "metric_ref": "revenue",
+      "direction": "uncertain",
+      "basis": "stated",
+      "note": "确认节奏后移"
+     }
+    ],
+    "citations": [
+     {
+      "ref": "A140",
+      "quote": "the associated revenue will shift from being recognized at the time of the transaction to being recognized over the subscription period"
+     }
+    ]
+   }
+  ],
+  "targets": [
+   {
+    "statement": "AI 与云投资推高成本，Operating Margin 可能下降",
+    "metric_ref": "operating_margin",
+    "direction": "decrease",
+    "horizon": "未来",
+    "citations": [
+     {
+      "ref": "A21",
+      "quote": "will continue to increase our operating costs and may decrease our operating margins"
+     }
+    ]
+   },
+   {
+    "statement": "Capex 继续增加",
+    "metric_ref": "capex",
+    "direction": "increase",
+    "horizon": "未来",
+    "citations": [
+     {
+      "ref": "A154",
+      "quote": "We will continue to invest in capital expenditures to support growth in our cloud offerings"
+     }
+    ]
+   },
+   {
+    "statement": "继续派发股息",
+    "metric_ref": "none",
+    "direction": "maintain",
+    "horizon": "未来",
+    "citations": [
+     {
+      "ref": "A152",
+      "quote": "We intend to continue returning capital to shareholders in the form of dividends"
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 1970,
+  "cache_read_input_tokens": 0,
+  "cache_creation_input_tokens": 23335,
+  "cost_usd": 0.113044,
+  "answered_model": "claude-sonnet-5-5"
+ }
+}

@@ -1,0 +1,77 @@
+# LLM 任务路由（SPEC 6.1）。模型 ID 以官方文档为准：https://code.claude.com/docs
+# provider:
+#   claude_code  本机 Claude Code CLI（claude -p），用订阅账号登录，消耗订阅额度（默认）
+#   claude_api   Anthropic API key，按用量计费（备用）
+#   ollama       本地模型
+# effort: low | medium | high | xhigh | max（claude_api 用 output_config；claude_code 用 --effort；ollama 不用）
+
+defaults:
+  provider: claude_code
+  model: claude-sonnet-5-5
+  effort: medium
+  max_tokens: 16000
+
+tasks:
+  # 批量抽取：每份申报只做一次（阶段 3）
+  extract_company_profile:  { model: claude-haiku-5-5, effort: low }     # 公司画像 + 业务板块说明
+  extract_risk_factors:     { model: claude-haiku-5-5, effort: low }     # 风险条目概要与分类
+  extract_segments:         { model: claude-haiku-5-5, effort: low }     # 仅 XBRL 无分部数据时
+  compare_risk_factors:     { model: claude-sonnet-5-5, effort: medium } # 措辞加重 / 减轻判断
+  extract_debt_terms:       { model: claude-haiku-5-5, effort: low }
+  extract_covenants:        { model: claude-haiku-5-5, effort: low }
+
+  # 解读类：需要准确理解财务语境
+  explain_metric:           { model: claude-sonnet-5-5, effort: medium }
+  summarize_mdna:           { model: claude-sonnet-5-5, effort: medium }
+  summary_card:             { model: claude-sonnet-5-5, effort: medium }
+  summarize_financials:     { model: claude-sonnet-5-5, effort: medium }   # 财务小结（关键财务下面）
+  summarize_company:        { model: claude-sonnet-5-5, effort: medium }   # 综合总结（页面最底部）
+  summarize_valuation:      { model: claude-sonnet-5-5, effort: medium }   # 估值&投资 tab：估值小结 + 策略小结（按需）
+
+  # 讨论聊天
+  chat:                     { model: claude-sonnet-5-5, effort: medium }
+  summarize_chat_note:      { model: claude-sonnet-5-5, effort: medium }   # AI 对话整理到“我的笔记”
+  summarize_chat_history:   { model: claude-haiku-5-5, effort: low }       # 聊天较早轮次压缩成摘要（省 token）
+
+  # 本地任务（先全部用 Claude 跑通，之后再切换并对比质量）
+  risk_dedup_embedding:     { provider: ollama, model: nomic-embed-text }
+
+# 右上角用量面板可选 Claude 模型 / effort（用户 2026-12-08，存 app_settings 表；“默认”= 按上面的路由）。
+# 只覆盖下面这些解读 / 总结 / 聊天任务；批量抽取（extract_* 等）保持上面的路由。
+ui_override:
+  tasks: [explain_metric, summarize_mdna, summary_card, summarize_financials, summarize_company,
+          summarize_valuation, chat, summarize_chat_note]
+
+# 聊天历史（用户 2026-12-08）：原样带最近 recent_messages 条（一问一答算 2 条）；
+# 摘要之后的原样消息（不含本轮）达到 recent_messages + summarize_batch 条时，把窗口之外的部分并入摘要。
+chat:
+  recent_messages: 8
+  summarize_batch: 8
+
+# 用量软上限（SPEC 6.5）：本 App 自己的 tokens，不是订阅剩余额度。初始值用一段时间后再定。
+usage:
+  soft_limit_tokens_5h: null
+  soft_limit_tokens_7d: null
+  warn_ratio: 0.8
+  probe_model: claude-haiku-5-5     # 右上角“刷新额度”发一次极小调用用的模型
+
+# claude_code 调用与批量任务的额度保护（SPEC 6.1）
+claude_code:
+  # 专用空目录。CLAUDE.md 会从工作目录逐级向上加载，所以必须在项目之外。
+  # null = %LOCALAPPDATA%/FirmScope/claude_workdir（用户 2026-12-03 确认移出项目）
+  workdir: null
+  timeout_seconds: 900
+  batch_interval_seconds: 5          # 批量任务两次调用之间的间隔
+  rate_limit_default_pause_minutes: 60   # 限流但解析不到恢复时间时，至少暂停多久再允许重试
+
+# 本地模型（Ollama）。上下文按输入长度自动设置（4k 起翻倍），超过 max_ctx 直接报错，不截断原文。
+ollama:
+  max_ctx: 32768
+  max_output_tokens: 4096
+  timeout_seconds: 1800
+
+# 本地 embedding（风险条目年度匹配的第二轮：文字相似度没配上的条目再按语义配对）
+embedding:
+  model: nomic-embed-text
+  prefix: "clustering: "
+  timeout_seconds: 300

@@ -1,0 +1,475 @@
+{
+ "task_type": "extract_company_profile",
+ "input_hash": "ff96226c0e5320861ac36127f5d75fb1026531fa2f834317df7661b55b8f7d1c",
+ "model": "claude-haiku-5-5",
+ "prompt_version": "profile-v2",
+ "output": {
+  "tagline": {
+   "text": "软件、云与AI平台公司，核心靠订阅、云消费与Windows授权获利",
+   "citations": [
+    {
+     "ref": "A3",
+     "quote": "We develop and support a broad portfolio of technology solutions for individuals and businesses"
+    },
+    {
+     "ref": "A61",
+     "quote": "Azure revenue is mainly affected by infrastructure-as-a-service and platform-as-a-service consumption-based services"
+    }
+   ]
+  },
+  "products": [
+   {
+    "text": "Windows",
+    "citations": [
+     {
+      "ref": "A80",
+      "quote": "The Windows operating system is designed to deliver a more personal computing experience"
+     }
+    ]
+   },
+   {
+    "text": "Office",
+    "citations": [
+     {
+      "ref": "A43",
+      "quote": "brings together Office, Windows, Microsoft 365 Copilot, and Enterprise Mobility + Security"
+     }
+    ]
+   },
+   {
+    "text": "Microsoft 365",
+    "citations": [
+     {
+      "ref": "A38",
+      "quote": "Microsoft 365 Commercial products and cloud services, including Microsoft 365 Commercial cloud"
+     }
+    ]
+   },
+   {
+    "text": "Dynamics 365",
+    "citations": [
+     {
+      "ref": "A41",
+      "quote": "Dynamics products and cloud services, including Dynamics 365, comprising a set of intelligent"
+     }
+    ]
+   },
+   {
+    "text": "SQL Server",
+    "citations": [
+     {
+      "ref": "A58",
+      "quote": "Server products, comprising SQL Server, Windows Server, Visual Studio, System Center"
+     }
+    ]
+   },
+   {
+    "text": "Windows Server",
+    "citations": [
+     {
+      "ref": "A58",
+      "quote": "Server products, comprising SQL Server, Windows Server, Visual Studio, System Center"
+     }
+    ]
+   },
+   {
+    "text": "Surface",
+    "citations": [
+     {
+      "ref": "A90",
+      "quote": "We design and sell devices, such as Surface (including Copilot+ PCs) and PC accessories"
+     }
+    ]
+   },
+   {
+    "text": "XBOX",
+    "citations": [
+     {
+      "ref": "A77",
+      "quote": "XBOX hardware and XBOX content and services"
+     }
+    ]
+   }
+  ],
+  "services": [
+   {
+    "text": "Azure",
+    "citations": [
+     {
+      "ref": "A61",
+      "quote": "Azure is a comprehensive set of cloud services that offer developers"
+     }
+    ]
+   },
+   {
+    "text": "Azure AI Foundry",
+    "citations": [
+     {
+      "ref": "A62",
+      "quote": "Azure AI Foundry is a unified platform for developers to design"
+     }
+    ]
+   },
+   {
+    "text": "GitHub",
+    "citations": [
+     {
+      "ref": "A64",
+      "quote": "GitHub provides a collaboration platform for developers to manage code"
+     }
+    ]
+   },
+   {
+    "text": "解决方案支持与咨询",
+    "citations": [
+     {
+      "ref": "A8",
+      "quote": "we provide solution support and consulting services"
+     }
+    ]
+   },
+   {
+    "text": "XBOX Game Pass",
+    "citations": [
+     {
+      "ref": "A92",
+      "quote": "These unique gaming experiences are the cornerstone of XBOX Game Pass, a subscription service"
+     }
+    ]
+   },
+   {
+    "text": "LinkedIn",
+    "citations": [
+     {
+      "ref": "A47",
+      "quote": "LinkedIn connects the world’s professionals to make them more productive"
+     }
+    ]
+   },
+   {
+    "text": "Bing",
+    "citations": [
+     {
+      "ref": "A96",
+      "quote": "Our Microsoft Edge browser and Bing search engine with Copilot are key tools"
+     }
+    ]
+   },
+   {
+    "text": "Enterprise and partner services",
+    "citations": [
+     {
+      "ref": "A66",
+      "quote": "Enterprise and partner services assist customers in developing, deploying, and managing Microsoft server solutions"
+     }
+    ]
+   }
+  ],
+  "revenue_model": [
+   {
+    "text": "企业批量许可与订阅",
+    "citations": [
+     {
+      "ref": "A123",
+      "quote": "We offer a range of volume purchasing programs that enable organizations"
+     }
+    ]
+   },
+   {
+    "text": "云服务按消费量计费",
+    "citations": [
+     {
+      "ref": "A61",
+      "quote": "Azure revenue is mainly affected by infrastructure-as-a-service and platform-as-a-service consumption-based services"
+     }
+    ]
+   },
+   {
+    "text": "OEM预装授权与设备销售",
+    "citations": [
+     {
+      "ref": "A80",
+      "quote": "Windows OEM revenue is impacted significantly by the number of Windows operating system licenses purchased by OEMs"
+     }
+    ]
+   },
+   {
+    "text": "搜索与展示广告",
+    "citations": [
+     {
+      "ref": "A96",
+      "quote": "deliver relevant search, native, and display advertising to a global audience"
+     }
+    ]
+   }
+  ],
+  "customers": [
+   {
+    "text": "大型企业、公共机构与中小企业",
+    "citations": [
+     {
+      "ref": "A119",
+      "quote": "serve customers ranging from large multinational enterprises and public sector organizations"
+     }
+    ]
+   },
+   {
+    "text": "消费者与个人用户",
+    "citations": [
+     {
+      "ref": "A45",
+      "quote": "Microsoft 365 Consumer is designed to increase personal productivity and creativity"
+     }
+    ]
+   },
+   {
+    "text": "游戏玩家",
+    "citations": [
+     {
+      "ref": "A93",
+      "quote": "The gamer remains at the heart of the XBOX ecosystem"
+     }
+    ]
+   },
+   {
+    "text": "开发者与IT专业人员",
+    "citations": [
+     {
+      "ref": "A61",
+      "quote": "offer developers, IT professionals, and enterprises freedom to build, deploy, and manage applications"
+     }
+    ]
+   }
+  ],
+  "channels": [
+   {
+    "text": "直接销售与合作伙伴间接销售",
+    "citations": [
+     {
+      "ref": "A119",
+      "quote": "Distribution occurs through a combination of direct and indirect channels"
+     }
+    ]
+   },
+   {
+    "text": "OEM预装",
+    "citations": [
+     {
+      "ref": "A121",
+      "quote": "OEMs license and preinstall certain Microsoft software on devices"
+     }
+    ]
+   },
+   {
+    "text": "在线购买渠道与数字市场",
+    "citations": [
+     {
+      "ref": "A121",
+      "quote": "available through online purchasing channels and digital marketplaces"
+     }
+    ]
+   }
+  ],
+  "moat": [
+   {
+    "text": "云规模经济带来的成本优势",
+    "citations": [
+     {
+      "ref": "A11",
+      "quote": "Our cloud business benefits from three economies of scale"
+     }
+    ]
+   },
+   {
+    "text": "混合云与本地数据中心统一部署",
+    "citations": [
+     {
+      "ref": "A68",
+      "quote": "allowing deployment of existing datacenters with our public cloud into a single, cohesive infrastructure"
+     }
+    ]
+   },
+   {
+    "text": "集成的安全、合规与身份产品",
+    "citations": [
+     {
+      "ref": "A12",
+      "quote": "integrated AI-driven products addressing security, compliance, identity, management, and privacy"
+     }
+    ]
+   },
+   {
+    "text": "与客户既有技术兼容",
+    "citations": [
+     {
+      "ref": "A51",
+      "quote": "work well with technologies our customers already have both on-premises or in the cloud"
+     }
+    ]
+   }
+  ],
+  "growth_focus": [
+   {
+    "text": "AI基础设施与大规模AI算力",
+    "citations": [
+     {
+      "ref": "A62",
+      "quote": "We offer supercomputing power for AI at scale to run large workloads"
+     }
+    ]
+   },
+   {
+    "text": "AI功能与智能体融入生产力产品",
+    "citations": [
+     {
+      "ref": "A43",
+      "quote": "add AI-enabled tools, features, and agentic scenarios to our core product"
+     }
+    ]
+   },
+   {
+    "text": "一体化网络安全与身份管理",
+    "citations": [
+     {
+      "ref": "A20",
+      "quote": "Tackling security from all angles with our integrated, end-to-end solutions spanning security"
+     }
+    ]
+   },
+   {
+    "text": "游戏内容、订阅与跨终端扩张",
+    "citations": [
+     {
+      "ref": "A93",
+      "quote": "We are focused on growing the platform and expanding to new ecosystems to engage as many gamers"
+     }
+    ]
+   }
+  ],
+  "key_dependencies": [
+   {
+    "text": "数据中心用地、能源与服务器供应",
+    "citations": [
+     {
+      "ref": "A107",
+      "quote": "Our datacenters depend on the availability of permitted and buildable land, predictable energy"
+     }
+    ]
+   },
+   {
+    "text": "第三方代工生产设备",
+    "citations": [
+     {
+      "ref": "A108",
+      "quote": "We engage third-party manufacturers to produce our devices"
+     }
+    ]
+   },
+   {
+    "text": "部分服务器与设备零部件供应商较少",
+    "citations": [
+     {
+      "ref": "A109",
+      "quote": "There are few qualified suppliers for certain components of our servers and devices"
+     }
+    ]
+   },
+   {
+    "text": "芯片厂商合作伙伴",
+    "citations": [
+     {
+      "ref": "A62",
+      "quote": "strong partnerships with chip manufacturers"
+     }
+    ]
+   }
+  ],
+  "competitors": [],
+  "segments": [
+   {
+    "id": "S1",
+    "description": "生产力与业务流程软件，面向企业与个人",
+    "main_offerings": [
+     "Microsoft 365 Commercial",
+     "Microsoft 365 Consumer",
+     "LinkedIn",
+     "Dynamics 365"
+    ],
+    "citations": [
+     {
+      "ref": "A37",
+      "quote": "consists of products and services in our portfolio of productivity, communication, and information services"
+     },
+     {
+      "ref": "A38",
+      "quote": "Microsoft 365 Commercial products and cloud services, including Microsoft 365 Commercial cloud"
+     },
+     {
+      "ref": "A40",
+      "quote": "LinkedIn, including Talent Solutions, Marketing Solutions, Premium Subscriptions, and Sales Solutions"
+     }
+    ]
+   },
+   {
+    "id": "S2",
+    "description": "云与AI服务、服务器产品及企业支持，面向企业与开发者",
+    "main_offerings": [
+     "Azure",
+     "Azure AI Foundry",
+     "GitHub",
+     "SQL Server",
+     "Windows Server",
+     "Enterprise and partner services"
+    ],
+    "citations": [
+     {
+      "ref": "A57",
+      "quote": "Our Intelligent Cloud segment consists of our public, private, and hybrid server products"
+     },
+     {
+      "ref": "A58",
+      "quote": "Server products and cloud services, including Azure and other cloud services"
+     },
+     {
+      "ref": "A59",
+      "quote": "Enterprise and partner services, including Enterprise Support Services, Industry Solutions"
+     }
+    ]
+   },
+   {
+    "id": "S3",
+    "description": "Windows与设备、XBOX游戏及搜索广告，面向消费者与OEM",
+    "main_offerings": [
+     "Windows OEM",
+     "Surface",
+     "XBOX",
+     "XBOX Game Pass",
+     "Bing",
+     "Microsoft Edge"
+    ],
+    "citations": [
+     {
+      "ref": "A75",
+      "quote": "Our More Personal Computing segment consists of products and services that put customers at the center"
+     },
+     {
+      "ref": "A76",
+      "quote": "Windows and Devices, including Windows OEM licensing"
+     },
+     {
+      "ref": "A78",
+      "quote": "comprising Bing, Copilot, Microsoft News, Microsoft Edge, and third-party affiliates"
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 16603,
+  "cache_read_input_tokens": 0,
+  "cache_creation_input_tokens": 26175,
+  "cost_usd": 0.0135367,
+  "answered_model": "claude-haiku-5-5"
+ }
+}

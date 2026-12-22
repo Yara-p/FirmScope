@@ -1,0 +1,536 @@
+{
+ "task_type": "extract_company_profile",
+ "input_hash": "17aba2377bc5aa514514dff4be24f797fc31cd2273f19e6548d668c481270415",
+ "model": "claude-haiku-5-5",
+ "prompt_version": "profile-v5",
+ "output": {
+  "tagline": {
+   "text": "设计、制造并销售智能手机、电脑、平板等硬件，靠硬件销售及服务收入变现",
+   "citations": [
+    {
+     "ref": "A2",
+     "quote": "designs, manufactures and markets smartphones, personal computers, tablets, wearables and accessories"
+    },
+    {
+     "ref": "A2",
+     "quote": "and sells a variety of related services"
+    }
+   ]
+  },
+  "products": [
+   {
+    "text": "iPhone",
+    "citations": [
+     {
+      "ref": "A5",
+      "quote": "iPhone® is the Company’s line of smartphones based on its iOS operating system"
+     }
+    ]
+   },
+   {
+    "text": "Mac",
+    "citations": [
+     {
+      "ref": "A7",
+      "quote": "Mac® is the Company’s line of personal computers based on its macOS® operating system"
+     }
+    ]
+   },
+   {
+    "text": "iPad",
+    "citations": [
+     {
+      "ref": "A9",
+      "quote": "iPad® is the Company’s line of multipurpose tablets based on its iPadOS® operating system"
+     }
+    ]
+   },
+   {
+    "text": "Apple Watch",
+    "citations": [
+     {
+      "ref": "A11",
+      "quote": "The Company’s line of smartwatches, based on its watchOS® operating system, includes"
+     }
+    ]
+   },
+   {
+    "text": "AirPods",
+    "citations": [
+     {
+      "ref": "A11",
+      "quote": "The Company’s line of wireless headphones includes AirPods®, AirPods Pro®, AirPods Max® and Beats® products"
+     }
+    ]
+   },
+   {
+    "text": "Apple Vision Pro",
+    "citations": [
+     {
+      "ref": "A11",
+      "quote": "Apple Vision Pro® is the Company’s spatial computer based on its visionOS® operating system"
+     }
+    ]
+   },
+   {
+    "text": "Apple TV",
+    "citations": [
+     {
+      "ref": "A12",
+      "quote": "the Company’s media streaming and gaming device based on its tvOS® operating system"
+     }
+    ]
+   },
+   {
+    "text": "HomePod",
+    "citations": [
+     {
+      "ref": "A12",
+      "quote": "HomePod® and HomePod mini®, high-fidelity wireless smart speakers"
+     }
+    ]
+   }
+  ],
+  "services": [
+   {
+    "text": "Advertising",
+    "citations": [
+     {
+      "ref": "A16",
+      "quote": "The Company’s advertising services include third-party licensing arrangements and the Company’s own advertising platforms"
+     }
+    ]
+   },
+   {
+    "text": "AppleCare",
+    "citations": [
+     {
+      "ref": "A18",
+      "quote": "The Company offers a portfolio of fee-based service and support products under the AppleCare® brand"
+     }
+    ]
+   },
+   {
+    "text": "Cloud Services",
+    "citations": [
+     {
+      "ref": "A20",
+      "quote": "The Company’s cloud services store and keep customers’ content up-to-date and available across multiple Apple devices"
+     }
+    ]
+   },
+   {
+    "text": "Digital Content",
+    "citations": [
+     {
+      "ref": "A22",
+      "quote": "The Company operates various platforms, including the App Store®, that allow customers to discover and download applications"
+     }
+    ]
+   },
+   {
+    "text": "Payment Services",
+    "citations": [
+     {
+      "ref": "A25",
+      "quote": "The Company offers payment services, including Apple Card®, a co-branded credit card, and Apple Pay®, a cashless payment service"
+     }
+    ]
+   }
+  ],
+  "revenue_model": [
+   {
+    "text": "硬件一次性销售",
+    "detail": "iPhone、Mac、iPad等硬件在控制权转移时确认收入，通常为发货时。付款方主要为消费者、中小企业、教育机构及政府等客户，付款通常在控制权转移后的短期内完成。硬件中捆绑的软件随硬件一并确认。对于公司取得控制权的第三方产品，按客户支付的总额确认收入。",
+    "citations": [
+     {
+      "ref": "C60",
+      "quote": "For most of the Company’s Products net sales, control transfers when products are shipped"
+     },
+     {
+      "ref": "C65",
+      "quote": "the Company recognizes revenue based on the gross amount billed to customers"
+     }
+    ]
+   },
+   {
+    "text": "数字内容与服务订阅",
+    "detail": "Apple Music、Apple Arcade、Apple Fitness+等数字内容订阅按期收费，付费方为使用相应服务的客户。收入随服务交付期间逐步确认。AppleCare为收费的服务与支持计划，同样在服务提供期间确认收入。订阅类收入属于Services分部。",
+    "citations": [
+     {
+      "ref": "A23",
+      "quote": "The Company also offers digital content through subscription-based services, including Apple Arcade®"
+     },
+     {
+      "ref": "C60",
+      "quote": "For the Company’s Services net sales, control transfers over time as services are delivered"
+     }
+    ]
+   },
+   {
+    "text": "硬件捆绑服务递延确认",
+    "detail": "硬件售价中分配给iCloud、Siri及Siri AI、Maps等产品相关捆绑服务的部分，先记为递延收入，并在估计的服务提供期间按直线法确认。这部分收入不随硬件发货一次性计入，其摊销计入Services net sales。",
+    "citations": [
+     {
+      "ref": "C63",
+      "quote": "Revenue allocated to product-related bundled services is deferred and recognized on a straight-line basis over the estimated period"
+     },
+     {
+      "ref": "C68",
+      "quote": "Services net sales include amortization of the deferred value of services bundled in the sales price of certain products"
+     }
+    ]
+   },
+   {
+    "text": "App Store佣金按净额确认",
+    "detail": "App Store上的第三方应用销售，公司在转让前不取得商品控制权，因此按净额记账，只将保留的佣金计入Services net sales，而非应用的全部售价。购买应用的客户为付款方，公司确认的收入为其中保留的佣金部分。",
+    "citations": [
+     {
+      "ref": "C65",
+      "quote": "For third-party applications sold through the App Store, the Company does not obtain control of the product before transferring it to the customer"
+     },
+     {
+      "ref": "C65",
+      "quote": "recognizing in Services net sales only the commission it retains"
+     }
+    ]
+   }
+  ],
+  "customers": [
+   {
+    "text": "消费者",
+    "detail": "消费者是主要客户市场之一，硬件与Services均在该市场销售，与企业、教育及政府市场并列为公司的主要客户类别。",
+    "citations": [
+     {
+      "ref": "A29",
+      "quote": "The Company’s customers are primarily in the consumer, small and mid-sized business, education, enterprise and government markets"
+     }
+    ]
+   },
+   {
+    "text": "中小型企业",
+    "detail": "中小型企业作为独立客户类别列出，与企业、教育及政府客户分开，也是硬件与服务销售的主要对象之一。",
+    "citations": [
+     {
+      "ref": "A29",
+      "quote": "The Company’s customers are primarily in the consumer, small and mid-sized business, education, enterprise and government markets"
+     }
+    ]
+   },
+   {
+    "text": "教育机构",
+    "detail": "教育市场与消费者、中小型企业、企业和政府市场并列为公司的主要客户领域，硬件与服务均可在该市场通过不同渠道触达。",
+    "citations": [
+     {
+      "ref": "A29",
+      "quote": "The Company’s customers are primarily in the consumer, small and mid-sized business, education, enterprise and government markets"
+     }
+    ]
+   },
+   {
+    "text": "企业与政府",
+    "detail": "企业与政府市场与消费者、中小型企业及教育市场并列，是公司客户结构中的一类，与教育市场一样由直销团队和服务平台触达。",
+    "citations": [
+     {
+      "ref": "A29",
+      "quote": "The Company’s customers are primarily in the consumer, small and mid-sized business, education, enterprise and government markets"
+     }
+    ]
+   }
+  ],
+  "channels": [
+   {
+    "text": "直营零售与在线商店",
+    "detail": "公司通过自有零售门店、在线商店及直销团队直接向客户销售产品，并转售部分第三方产品，形成直接触达终端客户的渠道。",
+    "citations": [
+     {
+      "ref": "A29",
+      "quote": "The Company sells its products and resells third-party products in most of its major markets directly to customers through its retail and online stores and its direct sales force"
+     }
+    ]
+   },
+   {
+    "text": "第三方运营商与经销商",
+    "detail": "第三方蜂窝网络运营商及其他经销商承担部分产品与服务的销售，属于间接渠道。公司单独披露了间接渠道占净销售的比重，显示其重要性。",
+    "citations": [
+     {
+      "ref": "A29",
+      "quote": "The Company also employs a variety of indirect distribution channels, such as third-party cellular network carriers and other resellers"
+     }
+    ]
+   },
+   {
+    "text": "服务平台",
+    "detail": "Services通过公司各类服务平台在与硬件相同的市场销售，App Store等平台也承担应用与数字内容的发现和下载。",
+    "citations": [
+     {
+      "ref": "A29",
+      "quote": "The Company sells its services in the same markets through its various service platforms"
+     },
+     {
+      "ref": "A22",
+      "quote": "The Company operates various platforms, including the App Store®, that allow customers to discover and download applications"
+     }
+    ]
+   }
+  ],
+  "moat": [
+   {
+    "text": "整体方案自研",
+    "detail": "公司自行设计和开发几乎全部产品方案，涵盖硬件、操作系统、大量软件应用及相关服务，使软硬件协同由公司统一把控。",
+    "citations": [
+     {
+      "ref": "A32",
+      "quote": "designs and develops nearly the entire solution for its products, including the hardware, operating system"
+     }
+    ]
+   },
+   {
+    "text": "第三方软件与配件生态",
+    "detail": "第三方软件与配件生态被列为主要竞争要素之一，配件包括Apple品牌配件与第三方配件两类，与公司硬件平台共同构成生态。",
+    "citations": [
+     {
+      "ref": "A32",
+      "quote": "a strong third-party software and accessories ecosystem"
+     }
+    ]
+   },
+   {
+    "text": "知识产权组合",
+    "detail": "公司在全球持有大量已签发及注册的知识产权，并持续申请专利、外观设计、版权和商标，覆盖硬件、软件与服务的创新成果。",
+    "citations": [
+     {
+      "ref": "A42",
+      "quote": "Over time, the Company has accumulated a large portfolio of issued and registered intellectual property rights around the world"
+     }
+    ]
+   },
+   {
+    "text": "品牌声誉",
+    "detail": "企业声誉与价格、产品功能、设计创新、服务支持及知识产权保护一并被列为公司的主要竞争要素。",
+    "citations": [
+     {
+      "ref": "A32",
+      "quote": "service and support, corporate reputation, and the ability to effectively protect and enforce"
+     }
+    ]
+   }
+  ],
+  "growth_focus": [
+   {
+    "text": "人工智能功能与基础设施投入",
+    "detail": "公司在产品与服务中投入资源开发人工智能功能并建设相关基础设施，云服务也计划扩展Apple Intelligence与Siri AI的访问能力。",
+    "citations": [
+     {
+      "ref": "A33",
+      "quote": "has made significant investments in building artificial intelligence features and related infrastructure across its products and services"
+     },
+     {
+      "ref": "A20",
+      "quote": "will provide expanded access to Apple IntelligenceTM and Siri® AI features"
+     }
+    ]
+   },
+   {
+    "text": "扩大硬件与服务市场机会",
+    "detail": "管理层将扩大智能手机、个人电脑、平板、可穿戴设备、配件及服务相关的市场机会列为重点，并投入于这些领域的产品与服务拓展。",
+    "citations": [
+     {
+      "ref": "A33",
+      "quote": "The Company is focused on expanding its market opportunities related to smartphones, personal computers, tablets, wearables and accessories, and services"
+     }
+    ]
+   },
+   {
+    "text": "新技术研发与产品迭代",
+    "detail": "公司通过研发、技术授权及收购第三方业务与技术，持续开发新技术以增强现有硬件、软件与服务，并扩展产品线覆盖的范围。",
+    "citations": [
+     {
+      "ref": "A39",
+      "quote": "The Company continues to develop new technologies to enhance existing hardware, software and services"
+     }
+    ]
+   }
+  ],
+  "key_dependencies": [
+   {
+    "text": "单一来源定制元器件",
+    "detail": "部分元器件只有单一或有限来源，新产品常用的定制元器件可能仅由一家供应商提供，新技术初期还可能受供应商产能爬坡限制。",
+    "citations": [
+     {
+      "ref": "A35",
+      "quote": "certain components are currently obtained from single or limited sources"
+     },
+     {
+      "ref": "A36",
+      "quote": "new products introduced by the Company often utilize custom components available from only one source"
+     }
+    ]
+   },
+   {
+    "text": "先进半导体与存储供应",
+    "detail": "先进半导体、内存与存储等关键元器件面临行业供需失衡，供应受限且成本上升，内存与存储的这一趋势预计将加剧。",
+    "citations": [
+     {
+      "ref": "A35",
+      "quote": "the Company is experiencing supply constraints and rising costs driven by industry-wide supply-demand imbalances for key components"
+     },
+     {
+      "ref": "A35",
+      "quote": "The Company expects these trends to intensify for memory and storage components"
+     }
+    ]
+   },
+   {
+    "text": "第三方云服务与算力",
+    "detail": "公司除自有数据中心外，依赖第三方云服务商满足计算与存储需求。能够可靠满足该需求的第三方提供商数量有限，获取足够产能的条件可能不利。",
+    "citations": [
+     {
+      "ref": "A37",
+      "quote": "the Company relies on third-party cloud service providers to meet these compute and storage needs"
+     },
+     {
+      "ref": "A37",
+      "quote": "There are limited third-party providers that can reliably meet such demand"
+     }
+    ]
+   },
+   {
+    "text": "第三方授权技术",
+    "detail": "许多硬件、软件与服务包含需从第三方授权的技术或知识产权。未来续约或新获取授权未必能以合理条件实现，相关产品也可能被指侵权。",
+    "citations": [
+     {
+      "ref": "A43",
+      "quote": "many of the Company’s hardware, software and services include technology or intellectual property that must be licensed from third parties"
+     }
+    ]
+   }
+  ],
+  "competitors": [],
+  "segments": [
+   {
+    "id": "S1",
+    "kind": "product",
+    "description": "iPhone是基于iOS操作系统的智能手机产品线，面向消费者、中小企业、教育、企业和政府等市场。通过硬件一次性销售实现收入，硬件中捆绑的软件随之确认。",
+    "main_offerings": [
+     "iPhone Duo",
+     "iPhone Air"
+    ],
+    "highlights": [
+     "大中华区iPhone占比相对较高"
+    ],
+    "citations": [
+     {
+      "ref": "A5",
+      "quote": "iPhone® is the Company’s line of smartphones based on its iOS operating system"
+     },
+     {
+      "ref": "C69",
+      "quote": "except in Greater China, where iPhone revenue represented a moderately higher proportion of net sales"
+     }
+    ]
+   },
+   {
+    "id": "S2",
+    "kind": "service",
+    "description": "Services涵盖广告、AppleCare、云服务、数字内容及支付服务，通过订阅、收费服务、广告及App Store佣金等方式获取收入，服务随时间交付确认。",
+    "main_offerings": [
+     "AppleCare",
+     "App Store",
+     "Apple Music",
+     "Apple Arcade",
+     "Apple Card",
+     "Apple Pay"
+    ],
+    "highlights": [
+     "云服务将扩展 Apple Intelligence 与 Siri AI 访问",
+     "大中华区服务收入占比相对较低"
+    ],
+    "citations": [
+     {
+      "ref": "A16",
+      "quote": "The Company’s advertising services include third-party licensing arrangements and the Company’s own advertising platforms"
+     },
+     {
+      "ref": "A20",
+      "quote": "will provide expanded access to Apple IntelligenceTM and Siri® AI features"
+     },
+     {
+      "ref": "C69",
+      "quote": "in 2026, Services revenue represented a moderately lower proportion of net sales in Greater China"
+     }
+    ]
+   },
+   {
+    "id": "S3",
+    "kind": "product",
+    "description": "Mac是基于macOS的个人电脑产品线，包括笔记本与台式机，面向消费者、中小企业、教育和企业市场，通过硬件一次性销售获得收入，并附带捆绑软件。",
+    "main_offerings": [
+     "MacBook Neo",
+     "MacBook Air",
+     "MacBook Pro",
+     "iMac",
+     "Mac mini",
+     "Mac Studio"
+    ],
+    "highlights": [],
+    "citations": [
+     {
+      "ref": "A7",
+      "quote": "Mac® is the Company’s line of personal computers based on its macOS® operating system"
+     }
+    ]
+   },
+   {
+    "id": "S4",
+    "kind": "product",
+    "description": "包括智能手表、无线耳机、空间计算设备、智能家居与配件，分别基于watchOS、visionOS、tvOS等系统，通过硬件销售及第三方配件销售获得收入。",
+    "main_offerings": [
+     "Apple Watch",
+     "AirPods",
+     "AirPods Max",
+     "Apple Vision Pro",
+     "HomePod",
+     "Apple HomeView"
+    ],
+    "highlights": [],
+    "citations": [
+     {
+      "ref": "A11",
+      "quote": "Wearables includes smartwatches, wireless headphones and spatial computers"
+     },
+     {
+      "ref": "A13",
+      "quote": "Accessories includes Apple-branded and third-party accessories"
+     }
+    ]
+   },
+   {
+    "id": "S5",
+    "kind": "product",
+    "description": "iPad是基于iPadOS的多用途平板电脑产品线，包括Pro、Air、标准型及mini等机型，面向消费者、教育及企业等客户，通过硬件一次性销售获得收入。",
+    "main_offerings": [
+     "iPad Pro",
+     "iPad Air",
+     "iPad",
+     "iPad mini"
+    ],
+    "highlights": [],
+    "citations": [
+     {
+      "ref": "A9",
+      "quote": "iPad® is the Company’s line of multipurpose tablets based on its iPadOS® operating system"
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 30152,
+  "cache_read_input_tokens": 0,
+  "cache_creation_input_tokens": 21231,
+  "cost_usd": 0.019322400000000003,
+  "answered_model": "claude-haiku-5-5"
+ }
+}

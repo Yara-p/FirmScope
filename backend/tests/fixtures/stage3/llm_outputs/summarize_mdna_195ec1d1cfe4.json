@@ -1,0 +1,150 @@
+{
+ "task_type": "summarize_mdna",
+ "input_hash": "195ec1d1cfe42dc029aba4a5e576e82a62c538d5887623967de5fbca502fac9d",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "mdna-v1",
+ "output": {
+  "priorities": [
+   {
+    "title": "AI 与云基础设施投入",
+    "detail": "管理层持续投入 cloud 和 AI 基础设施，扩展 datacenter 位置并增加 server 容量，以满足客户尤其是 AI 服务不断增长的需求。",
+    "citations": [
+     {
+      "ref": "A21",
+      "quote": "We continue to identify and evaluate opportunities to expand our datacenter locations and increase our server capacity to meet the evolving needs of our customers"
+     }
+    ]
+   },
+   {
+    "title": "OpenAI 战略合作",
+    "detail": "与 OpenAI 的长期合作在 2025 年 10 月和 2026 年 4 月再度延续，Microsoft 是主要投资者，持续获得 revenue-sharing 付款，并拥有 OpenAI 知识产权的使用权用于产品整合。",
+    "citations": [
+     {
+      "ref": "A18",
+      "quote": "Microsoft is a major investor in OpenAI and will continue to receive revenue-sharing payments."
+     }
+    ]
+   },
+   {
+    "title": "Copilot 与 AI 产品",
+    "detail": "Microsoft 365 Copilot 推动每用户收入增长，公司同时投入 AI 基础设施以支持 Copilot 的 seat 与使用量增长，并增加 Copilot 广告投入。",
+    "citations": [
+     {
+      "ref": "A67",
+      "quote": "driven by investments in AI infrastructure to support Microsoft 365 Copilot seat and usage growth"
+     },
+     {
+      "ref": "A100",
+      "quote": "driven by investments in commercial sales and higher Copilot advertising expenses"
+     }
+    ]
+   },
+   {
+    "title": "研发算力、人才与数据",
+    "detail": "Operating expenses 增长主要来自对研发 compute capacity、AI 人才和数据的持续投入，用于支持惠及整个产品组合的产品开发。",
+    "citations": [
+     {
+      "ref": "A52",
+      "quote": "continued investments in research and development compute capacity, AI talent, and data to support product development that benefits the entire portfolio"
+     }
+    ]
+   },
+   {
+    "title": "商业销售投入",
+    "detail": "管理层继续投资于 commercial sales，以及销售、营销、产品支持基础设施和先进技术领域，并包括与战略相符的收购。",
+    "citations": [
+     {
+      "ref": "A154",
+      "quote": "We will continue to invest in sales, marketing, product support infrastructure, and existing and advanced areas of technology"
+     }
+    ]
+   },
+   {
+    "title": "股东回报",
+    "detail": "公司通过股息和股票回购向股东返还资本，并表示打算继续以股息形式回报股东，需经董事会宣布。",
+    "citations": [
+     {
+      "ref": "A152",
+      "quote": "We intend to continue returning capital to shareholders in the form of dividends, subject to declaration by our Board of Directors."
+     }
+    ]
+   }
+  ],
+  "outlook": [
+   {
+    "statement": "管理层预计 cloud 和 AI 基础设施及设备投入将继续推高运营成本，并可能压低 Operating Margin。",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A21",
+      "quote": "The investments we are making in cloud and AI infrastructure and devices will continue to increase our operating costs and may decrease our operating margins."
+     }
+    ]
+   },
+   {
+    "statement": "管理层预计现有现金、经营现金流和资本市场渠道足以覆盖运营及投融资承诺，包括股息、回购、债务到期和重大资本支出。",
+    "horizon": "未来至少12个月及可预见的未来",
+    "citations": [
+     {
+      "ref": "A126",
+      "quote": "to continue to be sufficient to fund our operating activities and cash commitments for investing and financing activities"
+     }
+    ]
+   },
+   {
+    "statement": "管理层表示将继续增加物业和设备投入，包括新设施、datacenters 和计算机系统，以支持 cloud 业务增长及 AI 训练等基础设施。",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A154",
+      "quote": "We will continue to invest in capital expenditures to support growth in our cloud offerings and our investments in AI training and other infrastructure."
+     }
+    ]
+   },
+   {
+    "statement": "管理层表示 AI 服务需求持续增长，是扩展 datacenter 与 server 容量的原因。",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A21",
+      "quote": "particularly given the growing demand for AI services"
+     }
+    ]
+   }
+  ],
+  "targets": [
+   {
+    "statement": "管理层表示将继续增加物业和设备投入（additions to property and equipment），预计 Capex 持续增加。",
+    "metric_ref": "capex",
+    "direction": "increase",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A154",
+      "quote": "Additions to property and equipment will continue, including new facilities, datacenters, and computer systems"
+     }
+    ]
+   },
+   {
+    "statement": "cloud 与 AI 基础设施投入将增加运营成本，并可能使 Operating Margin 下降。",
+    "metric_ref": "operating_margin",
+    "direction": "decrease",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A21",
+      "quote": "will continue to increase our operating costs and may decrease our operating margins"
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 1717,
+  "cache_read_input_tokens": 0,
+  "cache_creation_input_tokens": 22482,
+  "cost_usd": 0.107102,
+  "answered_model": "claude-sonnet-5-5"
+ }
+}

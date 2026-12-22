@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>FirmScope · 连不上电脑</title>
+    <style>
+      :root { color-scheme: light dark; --bg: #f3f5f9; --card: #fff; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #05070c; --card: #0b0f17; --ink: #e2e8f0; --muted: #94a3b8; --line: #1e293b; } }
+      html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: -apple-system, "PingFang SC", system-ui, sans-serif; }
+      main { min-height: 100%; display: grid; place-items: center; padding: env(safe-area-inset-top) 1.25rem env(safe-area-inset-bottom); box-sizing: border-box; }
+      .card { width: 100%; max-width: 360px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 1.5rem; box-sizing: border-box; }
+      h1 { font-size: 1.15rem; margin: 0 0 0.75rem; }
+      ul { margin: 0 0 1.25rem; padding-left: 1.1rem; color: var(--muted); font-size: 0.9rem; line-height: 1.8; }
+      button { width: 100%; height: 44px; border: 0; border-radius: 10px; font-size: 1rem; font-weight: 600; color: #fff; background: linear-gradient(90deg, #4f46e5, #06b6d4); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="card">
+        <h1>连不上电脑</h1>
+        <ul>
+          <li>电脑已开机、没睡眠</li>
+          <li>FirmScope 在电脑上运行</li>
+          <li>手机 Tailscale 已连接</li>
+        </ul>
+        <button type="button" onclick="location.reload()">重试</button>
+      </div>
+    </main>
+  </body>
+</html>

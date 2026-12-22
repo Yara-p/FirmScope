@@ -1,0 +1,186 @@
+{
+ "task_type": "summarize_mdna",
+ "input_hash": "028788729c34f80e2c9e17ff824da9934713c3d3fe2c48cea6fe547e9a2e0608",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "mdna-v1",
+ "output": {
+  "priorities": [
+   {
+    "title": "推出新产品与软件",
+    "detail": "管理层在本财年持续发布新的硬件产品和操作系统更新,覆盖 Mac、iPad、iPhone、Apple Watch、AirPods 等产品线,并推出 Apple Intelligence 这一基于生成式模型的个人智能系统。",
+    "citations": [
+     {
+      "ref": "A15",
+      "quote": "Apple IntelligenceTM, a personal intelligence system that uses generative models."
+     },
+     {
+      "ref": "A3",
+      "quote": "The Company announces new product, service and software offerings at various times during the year."
+     }
+    ]
+   },
+   {
+    "title": "Services 业务增长",
+    "detail": "Services 是本年增长最明显的类别,增长来自 advertising、App Store 和 cloud services。Services 的 Gross Margin 也因 Services 自身的结构变化而提升。",
+    "citations": [
+     {
+      "ref": "A50",
+      "quote": "Services net sales increased during 2024 compared to 2023 due primarily to higher net sales from advertising, the App Store® and cloud services."
+     },
+     {
+      "ref": "A59",
+      "quote": "Services gross margin percentage increased during 2024 compared to 2023 due to a different Services mix."
+     }
+    ]
+   },
+   {
+    "title": "成本节约支撑毛利",
+    "detail": "Products 的 Gross Margin 提升主要归因于 cost savings,同时被产品组合变化和外币走弱部分抵消。",
+    "citations": [
+     {
+      "ref": "A56",
+      "quote": "Products gross margin and Products gross margin percentage increased during 2024 compared to 2023 due to cost savings, partially offset by a different Products mix"
+     }
+    ]
+   },
+   {
+    "title": "持续投入研发",
+    "detail": "R&D 费用本年继续增长,原文给出的主要驱动因素是 headcount-related expenses 增加,显示管理层仍在增加研发相关的人员投入。",
+    "citations": [
+     {
+      "ref": "A65",
+      "quote": "The growth in R&D expense during 2024 compared to 2023 was driven primarily by increases in headcount-related expenses."
+     }
+    ]
+   },
+   {
+    "title": "股东回报计划",
+    "detail": "管理层宣布新的股票回购授权,上调季度股息,并表示打算每年提高股息(需董事会批准)。本年同时进行了大规模回购和分红。",
+    "citations": [
+     {
+      "ref": "A91",
+      "quote": "In May 2024, the Company announced a new share repurchase program of up to $110 billion"
+     },
+     {
+      "ref": "A90",
+      "quote": "The Company intends to increase its dividend on an annual basis, subject to declaration by the Board."
+     }
+    ]
+   },
+   {
+    "title": "履行税务与债务义务",
+    "detail": "管理层列出了近期需要支付的现金需求,包括债务、deemed repatriation tax 以及 State Aid Decision 相关税款,后者的资金已放入 escrow。",
+    "citations": [
+     {
+      "ref": "A88",
+      "quote": "The funds necessary to settle the obligation were held in escrow as of September 28, 2024, and restricted from general use."
+     },
+     {
+      "ref": "A86",
+      "quote": "with $7.2 billion expected to be paid within 12 months"
+     }
+    ]
+   }
+  ],
+  "outlook": [
+   {
+    "statement": "管理层认为现有现金、现金等价物和有价证券,加上经营现金流及债务市场融资渠道,足以满足未来现金需求和资本回报计划。",
+    "horizon": "未来 12 个月及之后",
+    "citations": [
+     {
+      "ref": "A74",
+      "quote": "will be sufficient to satisfy its cash requirements and capital return program over the next 12 months and beyond."
+     }
+    ]
+   },
+   {
+    "statement": "管理层认为,总体而言 Gross Margin 将面临波动和下行压力,影响因素详见 Risk Factors。",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A60",
+      "quote": "the Company believes, in general, gross margins will be subject to volatility and downward pressure."
+     }
+    ]
+   },
+   {
+    "statement": "管理层表示,宏观环境(inflation、interest rates、汇率波动)过去已对经营业绩和财务状况产生影响,未来也可能产生重大影响。",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A23",
+      "quote": "could in the future materially impact, the Company’s results of operations and financial condition."
+     }
+    ]
+   },
+   {
+    "statement": "State Aid Decision 相关的应付税款预计在 12 个月内全部支付,相关资金已放入 escrow。",
+    "horizon": "下一财年",
+    "citations": [
+     {
+      "ref": "A88",
+      "quote": "all of which was expected to be paid within 12 months."
+     }
+    ]
+   }
+  ],
+  "targets": [
+   {
+    "statement": "管理层认为 Gross Margin 总体将面临波动和下行压力。",
+    "metric_ref": "gross_margin",
+    "direction": "decrease",
+    "horizon": "未说明",
+    "citations": [
+     {
+      "ref": "A60",
+      "quote": "gross margins will be subject to volatility and downward pressure."
+     }
+    ]
+   },
+   {
+    "statement": "管理层打算继续按年度提高股息,需经董事会宣布。",
+    "metric_ref": "none",
+    "direction": "increase",
+    "horizon": "每年",
+    "citations": [
+     {
+      "ref": "A90",
+      "quote": "The Company intends to increase its dividend on an annual basis, subject to declaration by the Board."
+     }
+    ]
+   },
+   {
+    "statement": "State Aid Decision 相关税款预计在下一财年内全部支付,这将影响现金流。",
+    "metric_ref": "none",
+    "direction": "other",
+    "horizon": "下一财年",
+    "citations": [
+     {
+      "ref": "A88",
+      "quote": "all of which was expected to be paid within 12 months."
+     }
+    ]
+   },
+   {
+    "statement": "部分 deemed repatriation tax 预计在 12 个月内支付。",
+    "metric_ref": "none",
+    "direction": "other",
+    "horizon": "下一财年",
+    "citations": [
+     {
+      "ref": "A86",
+      "quote": "with $7.2 billion expected to be paid within 12 months"
+     }
+    ]
+   }
+  ]
+ },
+ "usage": {
+  "input_tokens": 2,
+  "output_tokens": 1956,
+  "cache_read_input_tokens": 4053,
+  "cache_creation_input_tokens": 7105,
+  "cost_usd": 0.048389299999999996,
+  "answered_model": "claude-sonnet-5-5"
+ }
+}
