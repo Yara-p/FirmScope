@@ -1,5 +1,5 @@
-const VERSION = "44230678dbec3ee2";
-const FILES = ["apple-touch-icon.png", "assets/index-D_WtYLZp.css", "assets/index-DE0YYvdJ.js", "directory.json", "favicon.ico", "favicon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "index.html", "manifest.webmanifest", "reports/0000320193.bin", "reports/0000789019.bin", "reports/0001045810.bin", "reports/0001091667.bin"];
+const VERSION = "9536ab41ac5cf04a";
+const FILES = ["apple-touch-icon.png", "assets/index-CSgqA96L.js", "assets/index-V6Afo2xo.css", "directory.json", "favicon.ico", "favicon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "index.html", "manifest.webmanifest", "reports/0000320193.bin", "reports/0000789019.bin", "reports/0001045810.bin", "reports/0001091667.bin"];
 // VERSION and FILES are injected by build_pages.py.
 const prefix = "firmscope-pages-";
 const cacheName = prefix + VERSION;
