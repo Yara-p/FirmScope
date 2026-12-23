@@ -13,8 +13,12 @@ import { initTheme } from "./lib/theme";
 import { ClaudeExport, CompanySearch, FilingList, edgar } from "./pages-research";
 import type { Directory, Entry, Filings, Report } from "./pages-research";
 
+import { Bonds, Valuation } from "./pages-analysis";
+import { Industry, Notes, Overview, useSaved } from "./pages-profile";
+import { csv, useLabels } from "./pages-common";
+import "./pages.css";
+
 const companies = ["MSFT", "AAPL", "NVDA", "CHTR"];
-const sections = ["财务指标", "三年报表", "风险检查", "申报文件"];
 const repo = "https://github.com/Yara-p/FirmScope";
 const highlights = ["revenue_yoy", "gross_margin", "operating_margin", "net_margin", "roe", "roic", "fcf_margin", "current_ratio"];
 
@@ -35,21 +39,35 @@ function Metrics({ report }: { report: Report }) {
   </>;
 }
 
-function Dashboard({ entry, report }: { entry: Entry; report: Report }) {
-  const tr = useTranslation();
+function Dashboard({ entry, data, directory }: { entry: Entry; data?: Report|Filings; directory: Directory }) {
+  const tr = useTranslation(), t=useLabels();
+  const report = data && "cards" in data ? data : undefined;
   const [section, select] = useState(0);
-  return <NamesContext.Provider value={report.names}>
-    <nav className="mb-4 flex justify-between gap-1 border-b border-line sm:justify-start sm:gap-6" aria-label={tr("财报分析")}>
-      {sections.map((s, i) => <button key={s} onClick={() => select(i)} aria-pressed={section === i}
-        className="border-b-2 border-transparent pb-3 text-sm font-medium text-muted aria-pressed:border-good aria-pressed:text-good">{tr(s)}</button>)}
+  const sections=[t("Company","公司概况"),tr("三年报表"),tr("风险检查"),t("Industry","行业概况"),
+    t("Valuation & DCF","估值与 DCF"),t("Bonds & credit","债券与信用"),tr("申报文件"),t("Notes","研究笔记")];
+  const table=report?.financials;
+  return <NamesContext.Provider value={report?.names??{}}>
+    <nav className="mb-4 grid grid-cols-6 gap-1 rounded-xl border border-line bg-card p-1 sm:grid-cols-4 lg:flex"
+      aria-label={tr("财报分析")}>
+      {sections.map((s, i) => <button key={i} onClick={() => select(i)} aria-pressed={section === i}
+        className={"fs-tab flex-auto rounded-lg px-1 py-2.5 text-[13px] font-medium sm:text-sm "+(section===i?"fs-tab-on":"text-muted")+(i>=6?" max-sm:col-span-3 ":" max-sm:col-span-2")}>{s}</button>)}
     </nav>
-    {section === 0 && <Metrics key={entry[0]} report={report} />}
-    {section === 1 && report.financials && <>
-      <p className="mb-3 text-xs text-muted">{tr("点击科目查看公式与 SEC 出处，左右滑动查看各年数据。")}</p>
-      <FinancialTable key={entry[0]} data={report.financials} sources={report.sources} />
+    {!report && section<3 && <p className="mb-4 text-sm text-muted">{tr("此公司缺少可用的标准年度财务数据，请查看 SEC 原始申报。")}</p>}
+    {section===0 && <><Overview profile={directory.profiles?.[entry[2]]} report={report}/>{report && <Metrics report={report}/>}</>}
+    {section===1 && table && report && <>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+        <p>{tr("点击科目查看公式与 SEC 出处，左右滑动查看各年数据。")}</p>
+        <button className="text-sm text-good" onClick={()=>csv(entry[0]+"-statements",[
+          ["Item","Unit",...table.years], ...table.rows.map(r=>[r.name_en,r.unit,...r.cells.map(c=>c.value)])])}>{t("Export CSV","导出 CSV")} ↓</button>
+      </div>
+      <FinancialTable data={table} sources={report.sources} />
     </>}
-    {section === 2 && <RedFlags key={entry[0]} flags={report.red_flags} sources={report.sources} />}
-    {section === 3 && <FilingList data={report} cik={entry[2]} />}
+    {section===2 && report && <RedFlags flags={report.red_flags} sources={report.sources} />}
+    {section===3 && <Industry directory={directory} entry={entry}/>}
+    <div hidden={section!==4}><Valuation report={report} ticker={entry[0]}/></div>
+    <div hidden={section!==5}><Bonds report={report}/></div>
+    {(section===6 || (!report && section<3)) && <FilingList data={data} cik={entry[2]}/>}
+    {section===7 && <Notes entry={entry}/>}
   </NamesContext.Provider>;
 }
 
@@ -57,7 +75,8 @@ function currentTicker() {
   return location.hash.slice(1).toUpperCase().replaceAll(".", "-") || companies[0];
 }
 
-function Company({ entry }: { entry: Entry }) {
+function Company({ entry,directory,saved,toggle }: { entry: Entry;directory:Directory;saved:boolean;toggle:()=>void }) {
+  const t=useLabels();
   const tr = useTranslation();
   const [ticker, name, cik, coverage] = entry;
   const [data, setData] = useState<Report | Filings>();
@@ -92,7 +111,8 @@ function Company({ entry }: { entry: Entry }) {
           {data && <span className="block sm:inline"> <span className="hidden sm:inline">· </span>{tr("收录至")} {data.through}</span>}
         </p>
       </div>
-      <div className="flex items-center gap-5">
+      <div className="flex flex-wrap items-center gap-4">
+        <button onClick={toggle} aria-pressed={saved} className="text-sm font-semibold text-good">{saved?t("★ Saved","★ 已收藏"):t("☆ Save","☆ 收藏")}</button>
         <a href={edgar(cik)} className="text-sm text-good hover:underline" target="_blank" rel="noreferrer">{tr("SEC 申报 ↗")}</a>
         {report && <ClaudeExport entry={entry} report={report} />}
       </div>
@@ -100,15 +120,14 @@ function Company({ entry }: { entry: Entry }) {
     {error ? <p role="alert" className="text-sm">{tr("无法加载报告，请联网后重试。")}
       <button className="ml-2 text-good" onClick={() => retry(n => n + 1)}>{tr("重试")}</button></p>
       : !data && coverage ? <p role="status">{tr("加载中…")}</p>
-      : report ? <Dashboard entry={entry} report={report} />
-      : <>
-        <p className="mb-4 text-sm text-muted">{tr("此公司缺少可用的标准年度财务数据，请查看 SEC 原始申报。")}</p>
-        <FilingList data={data} cik={cik} />
-      </>}
+      : <Dashboard entry={entry} data={data} directory={directory} />}
   </>;
 }
 
 function Pages() {
+  const t=useLabels();
+  const saved=useSaved("firmscope.public.favorites");
+  const favorites=saved.text.split(",").filter(code=>/^[A-Z0-9-]+$/.test(code));
   const tr = useTranslation();
   const [ticker, setTicker] = useState(currentTicker);
   const [directory, setDirectory] = useState<Directory>();
@@ -149,9 +168,14 @@ function Pages() {
             </nav>
           </div>
           <p className="mt-3 text-xs leading-5 text-muted">
-            {directory.entries.length.toLocaleString("en-US")} {tr("个股票代码")} · {directory.reports.toLocaleString("en-US")} {tr("份财务报告")} · {tr("非实时数据")}
+            {directory.entries.length.toLocaleString("en-US")} {tr("个股票代码")} · {directory.reports.toLocaleString("en-US")} {tr("份财务报告")} · {tr("非实时数据")} {directory.through && "· "+directory.through}
           </p>
-          {entry ? <Company key={ticker} entry={entry} /> :
+          {favorites.length>0 && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-muted">{t("Watchlist","自选股")}</span>{favorites.map(code=><a key={code} href={"#"+code} className="rounded-lg bg-good-soft px-2 py-1.5 font-medium text-good">★ {code}</a>)}
+          </div>}
+          {saved.failed && <p role="alert">{t("Unable to save watchlist in this browser.","此浏览器无法保存自选股。")}</p>}
+          {entry ? <Company key={ticker} entry={entry} directory={directory} saved={favorites.includes(ticker)}
+            toggle={()=>saved.save((favorites.includes(ticker)?favorites.filter(v=>v!==ticker):[...favorites,ticker]).join(","))} /> :
             <p className="my-6" role="alert">{tr("没有匹配的公司。请尝试其他代码或名称。")}</p>}
         </>}
       <footer className="mt-8 border-t border-line py-5 text-xs leading-6 text-muted">

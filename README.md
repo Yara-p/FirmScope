@@ -13,11 +13,16 @@ For Android with your computer off, use the [GitHub Pages edition](https://yara-
 | | Public website | Full local app |
 | --- | --- | --- |
 | Coverage | SEC ticker directory, with reports where annual figures are available | Import companies from the SEC |
-| Research | Five-year trends, three-year statements, risk checks and links to SEC filings | Adds industry comparisons, valuation, credit analysis and optional AI |
-| Data | Published snapshot with the latest included filing date for each issuer | Local SQLite database, private notes, favorites and chat |
+| Research | Profiles, peer screening, trends, statements, risk checks, valuation, DCF, credit analysis and filing links | Adds provider integrations, document processing and optional AI chat |
+| Data | Published SEC snapshot, editable assumptions, watchlist and notes in browser storage | Local SQLite database, private notes, favorites and chat |
 | Android | Install from Chrome. Open reports online first for offline access | Connect to the running computer over private HTTPS |
 
-The public edition uses the SEC [ticker list](https://www.sec.gov/files/company_tickers.json) and [Company Facts bulk archive](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). Results marked **Report** have annual revenue usable by FirmScope’s US GAAP calculations. **Filings** lists up to 24 recent periodic filings in the snapshot. **EDGAR** provides a direct link to the SEC when no comparable data is available. Use the SEC link to check newer filings or download original documents. General ratios may not apply to specialized industries.
+The public edition uses the SEC [ticker list](https://www.sec.gov/files/company_tickers.json) and [Company Facts and Submissions archives](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). Results marked **Report** have annual revenue usable by FirmScope’s US GAAP calculations. **Filings** lists selected periodic reports, current reports, proxies and offering documents. Use **SEC filings** to check newer filings or download original documents. General ratios may not apply to specialized industries.
+
+- **Industry** groups companies by SEC SIC code. Compare the selected issuer with peers, match the fiscal year, sort by a metric or export the results. Medians use one report per issuer with available data.
+- **Valuation & DCF** uses annual data and a price you enter. Adjust shares, net debt and growth, estimate WACC, compare scenarios, solve for implied growth and export a ten-year forecast. Operating cash flow less capex is a simplified cash-flow proxy that can include interest. Check all assumptions.
+- **Bonds & credit** shows reported debt maturities and credit ratios where available. Supply the bond terms for price, yield, duration and rate stress tests. Example terms are illustrative.
+- **Notes** and the watchlist stay in the current browser. Sites sharing the same GitHub Pages origin can access that storage. Avoid sensitive data and export your notes before clearing site data.
 
 **Copy for Claude** prepares a question with public statements, ratios and source links. Review the text, copy it and paste it in your own Claude chat. Nothing is sent automatically. GitHub Pages runs no Claude CLI, and needs no AI credentials.
 
@@ -64,10 +69,11 @@ To refresh the public snapshot, use the backend virtual environment from the pro
 
 ```sh
 python backend/scripts/pages_catalog.py --download
+python backend/scripts/pages_profiles.py
 python backend/scripts/build_pages.py --catalog
 ```
 
-The first command downloads the SEC bulk archive (about 1.4 GB) and ticker file into ignored local storage and generates compressed issuer reports. Omit `--download` to reuse the archive. The second command bundles the directory, reports, manifest and offline cache. Without `--catalog` it builds a four-company fixture preview for development only.
+The first command downloads both bulk archives (about 3 GB combined) and ticker file into ignored local storage and generates compressed issuer reports. Omit `--download` to reuse the archives. The second command adds company profiles, peer metrics and filing links. The last command bundles the directory, reports, manifest and offline cache. Without `--catalog` it builds a four-company fixture preview for development only. Run the browser calculation tests with `node --test frontend/tests/pages-models.test.mjs` on Node 22.18+.
 
 Publish only the contents of `frontend/dist-pages/` to the root of the `gh-pages` branch. GitHub Pages serves that branch at `/FirmScope/`. The snapshot stays available with your computer off and changes only when rebuilt and published. The default `npm run build` produces `frontend/dist/` for FastAPI. For optional self-hosting see the [private Ubuntu guide](deploy/README.md).
 

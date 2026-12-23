@@ -217,7 +217,8 @@ def build_company_info(session: Session, company: Company, *, sec_only: bool = F
     return info
 
 
-def assemble_statements(fy: int, fy_rows: list[MetricValue], ttm_rows: list[MetricValue], checks=None):
+def assemble_statements(fy: int, fy_rows: list[MetricValue], ttm_rows: list[MetricValue], checks=None,
+                        *, card_ids=INFO_CARDS, row_ids=FINANCIAL_ROWS):
     """Build the same cards and financial table for the database and static SEC editions."""
     defs = load_metric_defs()
     by_key = {(r.metric_id, r.fiscal_year): r for r in fy_rows}
@@ -228,7 +229,7 @@ def assemble_statements(fy: int, fy_rows: list[MetricValue], ttm_rows: list[Metr
     fy_end = by_key.get(("revenue", fy))
 
     cards = []
-    for mid in INFO_CARDS:
+    for mid in card_ids:
         d = defs[mid]
         cur, prev = by_key.get((mid, fy)), by_key.get((mid, fy - 1))
         current = _cell(cur, fy, mid)
@@ -249,7 +250,7 @@ def assemble_statements(fy: int, fy_rows: list[MetricValue], ttm_rows: list[Metr
 
     years = list(range(fy - TABLE_YEARS + 1, fy + 1))
     rows = []
-    for mid in FINANCIAL_ROWS:
+    for mid in row_ids:
         d = defs[mid]
         cells = []
         for y in years:

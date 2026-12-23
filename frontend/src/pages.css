@@ -1,0 +1,17 @@
+.fs-data {
+  margin-top: .5rem;
+  width: 100%;
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.fs-data tr { border-bottom: 1px solid var(--color-line); }
+.fs-data tr:last-child { border-bottom: 0; }
+.fs-data td, .fs-data th { padding: .65rem .4rem; }
+.fs-data th:first-child { text-align: left; padding-left: 0; }
+.fs-data th { font-weight: 500; }
+.fs-data thead { color: var(--color-muted); font-size: .75rem; }
+@media (max-width: 640px) {
+  .fs-data { font-size: .75rem; }
+  .fs-data td, .fs-data th { padding: .65rem .22rem; }
+}

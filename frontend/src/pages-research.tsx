@@ -4,8 +4,9 @@ import type { CompanyInfo, SourceFiling } from "./lib/companyInfo";
 
 // The directory maps multiple share classes to the same SEC report by CIK.
 export type Entry = [ticker: string, name: string, cik: string, coverage: 0 | 1 | 2];
-export type Directory = { entries: Entry[]; reports: number; through?: string };
-export type Filings = { through: string; filings: SourceFiling[] };
+export type Profile = { sic?: string; industry?: string; end?: string; exchange?: string; location?: string; fy?: number; values?: (number|null)[] };
+export type Directory = { entries: Entry[]; reports: number; through?: string; profiles?: Record<string,Profile>; peerKeys?: string[] };
+export type Filings = { through: string; filings: (SourceFiling & {document?:string})[] };
 export type Report = Pick<CompanyInfo, "cards" | "names" | "financials" | "red_flags" | "sources" | "latest_fiscal_year"> & Filings;
 export const edgar = (cik: string) => "https://www.sec.gov/edgar/browse/?CIK=" + cik;
 
@@ -67,18 +68,26 @@ export function CompanySearch({ directory }: { directory: Directory }) {
 
 export function FilingList({ data, cik }: { data?: Filings; cik: string }) {
   const tr = useTranslation();
+  const [filter,setFilter]=useState("");
+  const forms=Array.from(new Set(data?.filings.map(f=>f.form).filter(Boolean)));
+  const en=useLanguage()==="en";
   return <div className="rounded-xl border border-line bg-card p-4 text-sm">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 className="font-semibold">{tr("近期 SEC 申报")}</h2>
       <a href={edgar(cik)} target="_blank" rel="noreferrer" className="text-good">{tr("查看全部申报 ↗")}</a>
     </div>
     <p className="my-3 text-xs leading-5 text-muted">{tr("在 SEC 打开申报目录，选择原始文件查看或下载。需要联网。")}</p>
-    {data?.filings.map(file => <a key={file.accession_number} href={file.url} target="_blank" rel="noreferrer"
-      className="flex items-center gap-4 border-t border-line py-3 hover:text-good">
+    {!!forms.length && <div className="my-3 flex flex-wrap gap-1">
+      {["",...forms].map(form=><button key={form} aria-pressed={filter===form} onClick={()=>setFilter(form??"")}
+        className="rounded-lg px-3 py-2 text-xs text-muted aria-pressed:bg-good-soft aria-pressed:text-good">{form||tr("全部")}</button>)}
+    </div>}
+    {data?.filings.filter(f=>!filter||f.form===filter).map(file => <div key={file.accession_number}
+      className="flex flex-wrap items-center gap-3 border-t border-line py-3 max-sm:text-xs">
       <strong className="min-w-16">{file.form}</strong><span className="num">{file.filing_date}</span>
       <span className="hidden text-xs text-muted sm:inline">{file.accession_number}</span>
-      <span className="ml-auto text-good">{tr("打开 ↗")}</span>
-    </a>)}
+      <a className="ml-auto text-good" href={file.url} target="_blank" rel="noreferrer">{en?"Index ↗":"目录 ↗"}</a>
+      {file.document && <a href={file.document} className="text-good" target="_blank" rel="noreferrer">{en?"Document ↗":"原文 ↗"}</a>}
+    </div>)}
   </div>;
 }
 

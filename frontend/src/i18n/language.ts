@@ -35,6 +35,17 @@ export const getLanguage = () => current;
 
 const chinese: Record<string, string> = {
   ...terms,
+  "Red Flag Inputs": "风险指标", "Credit Inputs": "信用指标",
+  "Revenue 3Y CAGR": "营收三年复合增速", "Revenue 5Y CAGR": "营收五年复合增速",
+  "Diluted EPS 3Y CAGR": "稀释每股收益三年复合增速", "Gross Profit Growth YoY": "毛利润同比增速",
+  "Operating Income Growth YoY": "营业利润同比增速", "Inventory Growth YoY": "存货同比增速",
+  "Equity Multiplier": "权益乘数", "Goodwill / Assets": "商誉占总资产比",
+  "FCF / Shareholder Returns": "自由现金流与股东回报之比", "EBITDA / Interest": "息税折旧摊销前利润与利息之比",
+  "FCF / Total Debt": "自由现金流与总债务之比", "Credit Facility Capacity": "授信额度",
+  "Credit Facility Available": "可用授信", "Long-Term Debt Fair Value": "长期债务公允价值",
+  "Debt Maturities: Next 12 Months": "未来12个月到期本金", "Debt Maturities: After Year 5": "五年后到期本金",
+  "Debt Maturities: Year 2": "第二年到期本金", "Debt Maturities: Year 3": "第三年到期本金",
+  "Debt Maturities: Year 4": "第四年到期本金", "Debt Maturities: Year 5": "第五年到期本金",
   Growth: "成长性", Profitability: "盈利能力", "Cash Flow": "现金流", Reinvestment: "再投资",
   Efficiency: "运营效率", Liquidity: "流动性", Leverage: "杠杆水平", Shareholder: "股东回报",
   "Income Statement": "利润表", "Balance Sheet": "资产负债表", Valuation: "估值", Risk: "风险",
@@ -48,6 +59,7 @@ const chinese: Record<string, string> = {
 };
 const english: Record<string, string> = {
   ...labels,
+  "未披露任何 Debt 科目": "No debt line items reported",
   "未导入 Damodaran 数据：在 backend/ 下运行 python -m app.pipeline.benchmarks import damodaran <年份>":
     "Industry benchmarks have not been imported. Run python -m app.pipeline.setup_data on the server.",
   "未导入 Damodaran 数据": "Damodaran data has not been imported",

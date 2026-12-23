@@ -12,7 +12,7 @@ from pathlib import Path
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 
-from app.analysis.company_info import _flag_dict, assemble_statements, display_names
+from app.analysis.company_info import FINANCIAL_ROWS, INFO_CARDS, _flag_dict, assemble_statements, display_names
 from app.analysis.metrics import compute_all
 from app.analysis.red_flags import FySeries, evaluate
 from app.data_sources.sec import filing_url, parse_company_facts
@@ -23,6 +23,16 @@ RAW = BACKEND / "data/raw/pages"
 CATALOG = BACKEND / "data/pages-catalog"
 ARCHIVE = "https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip"
 TICKERS = "https://www.sec.gov/files/company_tickers.json"
+SUBMISSIONS = "https://www.sec.gov/Archives/edgar/daily-index/bulkdata/submissions.zip"
+CARDS = INFO_CARDS + ["revenue_cagr_3y", "revenue_cagr_5y", "eps_cagr_3y", "gross_profit_yoy",
+                      "operating_income_yoy", "ebitda_to_interest", "fcf_to_debt",
+                      "shareholder_return_coverage", "equity_multiplier", "goodwill_to_assets",
+                      "accounts_receivable_yoy", "inventory_yoy"]
+ROWS = FINANCIAL_ROWS + ["share_repurchases", "equity", "cash_and_short_term_investments",
+                         "total_assets", "total_liabilities", "current_assets", "current_liabilities",
+                         "retained_earnings", "interest_expense", "long_term_debt_fair_value",
+                         "revolver_capacity", "revolver_available"] + [
+    "debt_principal_maturing_" + suffix for suffix in ("y1", "y2", "y3", "y4", "y5", "after5")]
 FORMS = STATEMENT_FORMS | {"20-F", "20-F/A", "40-F", "40-F/A", "6-K", "6-K/A"}
 
 
@@ -35,7 +45,7 @@ def download():
         raise SystemExit("Set SEC_USER_AGENT before downloading the SEC files.")
     RAW.mkdir(parents=True, exist_ok=True)
     with httpx.Client(headers={"User-Agent": identity}, timeout=180, follow_redirects=True) as client:
-        for url in (TICKERS, ARCHIVE):
+        for url in (TICKERS, ARCHIVE, SUBMISSIONS):
             path = RAW / url.split("/")[-1]
             temp = path.with_suffix(".part")
             with client.stream("GET", url) as response, temp.open("wb") as dest:
@@ -90,7 +100,7 @@ def report_for(raw: dict) -> dict:
     fy = series.latest_year()
     if fy is None:
         return report
-    cards, table = assemble_statements(fy, annual, trailing)
+    cards, table = assemble_statements(fy, annual, trailing, card_ids=CARDS, row_ids=ROWS)
     flags = [_flag_dict(flag) for flag in evaluate(series, fy, text_results=[])]
     report.update(latest_fiscal_year=fy, cards=cards, financials=table, red_flags=flags,
                   names=display_names(), sources=sources)
