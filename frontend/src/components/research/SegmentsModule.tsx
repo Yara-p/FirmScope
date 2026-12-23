@@ -31,7 +31,7 @@ function Change({ r }: { r: Ratio }) {
 
 function Donut({ group, size = 180, total }: { group: SegmentGroup; size?: number; total?: string }) {
   const tr = useTranslation();
-  const data = group.items.map((s, i) => ({ name: s.name, value: s.share.value ?? 0, color: PALETTE[i % PALETTE.length] }));
+  const data = group.items.map((s, i) => ({ name: tr(s.name), value: s.share.value ?? 0, color: PALETTE[i % PALETTE.length] }));
   return (
     <div className="relative" style={{ width: size, height: size }}>
       <ResponsiveContainer width="100%" height="100%">
@@ -63,7 +63,7 @@ function Donut({ group, size = 180, total }: { group: SegmentGroup; size?: numbe
       </ResponsiveContainer>
       {total && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-[11px] text-muted">Revenue</span>
+          <span className="text-[11px] text-muted">{tr("Revenue")}</span>
           <span className="num text-sm font-bold">{total}</span>
         </div>
       )}
@@ -119,8 +119,8 @@ function ItemRow({ item, color, scale }: { item: SegmentItem; color: string; sca
             <span className="h-3 w-3 rounded-sm" style={{ background: color }} />
             <span className="min-w-0">
               <span className="flex flex-wrap items-center gap-x-2">
-                <span className="text-sm font-medium">{item.name}</span>
-                {kind && <span className={`rounded px-1.5 py-px text-[10px] ${kind.cls}`}>{kind.label}</span>}
+                <span className="text-sm font-medium" title={item.name}>{tr(item.name)}</span>
+                {kind && <span className={`rounded px-1.5 py-px text-[10px] ${kind.cls}`}>{tr(kind.label)}</span>}
                 {item.needs_review && <span className="rounded bg-bad-soft px-1.5 text-[11px] text-bad">{tr("LLM 抽取，待核对")}</span>}
               </span>
               <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-neutral-soft">
@@ -134,7 +134,7 @@ function ItemRow({ item, color, scale }: { item: SegmentItem; color: string; sca
                 <Change r={item.yoy} />
               </span>
               {item.margin.value !== null && (
-                <span className="num block text-[11px] text-muted">Operating Margin {pct(item.margin)}</span>
+                <span className="num block text-[11px] text-muted">{tr("Operating Margin")} {pct(item.margin)}</span>
               )}
             </span>
           </span>
@@ -179,17 +179,18 @@ function GroupCard({ group, title, filing, size = 180 }: { group: SegmentGroup; 
 }
 
 function SmallGroup({ group, title }: { group: SegmentGroup; title: string }) {
+  const tr = useTranslation();
   if (!group.complete) return null;
   return (
     <div className="flex items-center gap-4 rounded-lg border border-line bg-card p-4">
       <Donut group={group} size={110} />
       <div className="min-w-0 flex-1">
-        <div className="mb-1 text-xs font-medium text-muted">{title} · Revenue</div>
+        <div className="mb-1 text-xs font-medium text-muted">{title} · {tr("Revenue")}</div>
         <ul className="space-y-0.5 text-xs">
           {group.items.map((s, i) => (
             <li key={s.member} className="flex items-center gap-1.5">
               <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: PALETTE[i % PALETTE.length] }} />
-              <span className="truncate">{s.name}</span>
+              <span className="truncate">{tr(s.name)}</span>
               <span className="num ml-auto pl-2 font-medium">{pct(s.share)}</span>
               <span className="w-14 text-right">
                 <Change r={s.yoy} />
@@ -213,7 +214,7 @@ function XbrlSources({ group, filing }: { group: SegmentGroup; filing: FilingRef
           <li>{tr("占比 = 该项 Revenue / 各项合计（= 合并 Revenue）；同比 = 本期 / 上年 − 1；Operating Margin = 分部 Operating Income / 分部 Revenue")}</li>
           {group.items.map((s) => (
             <li key={s.member}>
-              {s.name}：us-gaap:{s.revenue?.concept}{tr("，")}{s.revenue?.period_start}–{s.revenue?.period_end}{tr("，维度成员")} {s.member}
+              {tr(s.name)}{tr("：")}us-gaap:{s.revenue?.concept}{tr("，")}{s.revenue?.period_start}–{s.revenue?.period_end}{tr("，维度成员")} {s.member}
             </li>
           ))}
           <li>

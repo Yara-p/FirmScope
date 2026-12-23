@@ -1,3 +1,5 @@
+import { companyName,aliases } from "./i18n/public-data";
+import { useLanguage,useTranslation } from "./i18n/language";
 import Module from "./components/Module";
 import { useState } from "react";
 import type { Directory, Entry, Profile, Report } from "./pages-research";
@@ -6,18 +8,18 @@ import { amount, csv, download, field, hint, panel, pct, Stats, useLabels } from
 import { median } from "./pages-models";
 
 export function Overview({profile:p,report}:{profile?:Profile;report?:Report}) {
-  const t=useLabels();
+  const t=useLabels(),tr=useTranslation();
   const end=p?.end?.length===4 ? p.end.slice(0,2)+"–"+p.end.slice(2):"—";
   const eps=amount(report,"eps_diluted");
   const money=(key:string)=>Number.isFinite(amount(report,key))?formatValue(amount(report,key),"USD"):"—";
   return <section className={panel+" mb-4 space-y-3"}>
     <div className="flex flex-wrap justify-between gap-2">
-      <h3 className="font-semibold">{p?.industry||t("SEC registration","SEC 注册数据")}</h3>
+      <h3 className="font-semibold">{tr(p?.industry)||t("SEC registration","SEC 注册数据")}</h3>
       <span className="text-sm text-muted">{p?.exchange}</span>
     </div>
     <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-      {p?.sic && <span>{p.industry} <span className="text-muted">· SIC {p.sic}</span></span>}
-      {p?.location && <span>{p.location}</span>}
+      {p?.sic && <span>{tr(p.industry)} <span className="text-muted">· SIC {p.sic}</span></span>}
+      {p?.location && <span>{tr(p.location)}</span>}
       <span className="text-muted">{t("Year-end (MM–DD)","财年末 (月–日)")} {end}</span>
     </div>
     {report && <Stats items={[[t("Revenue","营收"),money("revenue")],[t("Net income","净利润"),money("net_income")],
@@ -27,7 +29,8 @@ export function Overview({profile:p,report}:{profile?:Profile;report?:Report}) {
 }
 
 export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
-  const t=useLabels();
+  const t=useLabels(),tr=useTranslation();
+  const language=useLanguage();
   const {profiles={},peerKeys=[]}=directory;
   const cik=entry[2],current=profiles[cik];
   const [group,setGroup]=useState(current?.sic||"all");
@@ -39,7 +42,7 @@ export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
   const titles: Record<string,string>={
     revenue:t("Revenue","营收"),revenue_yoy:t("Revenue growth","营收增速"),gross_margin:t("Gross margin","毛利率"),
     operating_margin:t("Operating margin","营业利润率"),net_margin:t("Net margin","净利率"),fcf_margin:t("FCF margin","自由现金流率"),
-    roe:"ROE",roic:"ROIC",net_debt_to_ebitda:t("Net debt / EBITDA","净债务 / EBITDA"),
+    roe:tr("ROE"),roic:tr("ROIC"),net_debt_to_ebitda:t("Net debt / EBITDA","净债务 / EBITDA"),
     current_ratio:t("Current ratio","流动比率"),interest_coverage:t("Interest coverage","利息保障倍数"),free_cash_flow:t("Free cash flow","自由现金流"),
   };
   const industries=new Map<string,string>();
@@ -54,7 +57,7 @@ export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
   const value=(id:string,i:number)=>profiles[id]?.values?.[i]??null;
   const render=(n:number|null,i:number)=>formatValue(n,["revenue","free_cash_flow"].includes(peerKeys[i])?"USD":
     ["current_ratio","interest_coverage","net_debt_to_ebitda"].includes(peerKeys[i])?"x":"ratio");
-  const rows=peers.filter(([ticker,name])=>(ticker+" "+name).toUpperCase().includes(query.trim().toUpperCase())).sort((a,b)=>{
+  const rows=peers.filter(([ticker,name])=>(ticker+" "+name+" "+(aliases[ticker]??"")).toUpperCase().includes(query.trim().toUpperCase())).sort((a,b)=>{
     const x=value(a[2],sort),y=value(b[2],sort);
     return x==null?y==null?0:1:y==null?-1:(desc?y-x:x-y);
   });
@@ -71,7 +74,7 @@ export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
   function snapshot(title:string,period:string|undefined,url:string,label:string,items:[string,string][]){
     return <div className="rounded-xl border border-line bg-card p-4">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted">
-        <span><a className="font-medium text-ink hover:text-good" target="_blank" rel="noreferrer" href={url}>{title} ↗</a> · {period}</span>{label}</div>
+        <span><a className="font-medium text-ink hover:text-good" target="_blank" rel="noreferrer" href={url}>{title} ↗</a> · {period}</span>{tr(label)}</div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2">{items.map(([key,v])=><div key={key}>
         <dt className="text-[11px] text-muted">{key}</dt><dd className="num text-sm font-semibold">{v}</dd></div>)}</dl>
     </div>;
@@ -82,7 +85,7 @@ export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
     return values.length?formatValue(values.reduce((a,b)=>a+b,0),"USD"):"—";
   };
   return <div className="space-y-8">
-    <p className="text-sm">{t("Industry","行业")} · <span className="font-medium text-good">{industry?name:group==="all"?t("All industries","全部行业"):industries.get(group)}</span> <span className={hint}> (SEC SIC {group})</span></p>
+    <p className="text-sm">{t("Industry","行业")} · <span className="font-medium text-good">{industry?tr(name):group==="all"?t("All industries","全部行业"):tr(industries.get(group))}</span> <span className={hint}> (SEC SIC {group})</span></p>
     <Module index={1} title={t("Industry overview","行业概况")} source="SEC · SIC · XBRL">
       <div className="grid gap-3 md:grid-cols-2">
         {industry?snapshot("Damodaran · NYU Stern",b?.year,"https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datacurrent.html",name!,[
@@ -91,7 +94,7 @@ export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
           [t("Net income","净利润"),millions(industry.net_income)],[t("Revenue 5Y CAGR","营收五年复合增速"),pct(industry.revenue_cagr_5y)],
           [t("Net income 5Y CAGR","净利润五年复合增速"),pct(industry.net_income_cagr_5y)],[t("Expected revenue growth (2Y)","预期两年营收增速"),pct(industry.expected_revenue_growth_2y)],
           [t("Average company age","平均公司年龄"),industry.avg_company_age?Math.round(industry.avg_company_age)+t(" years"," 年"):"—"],
-          ["WACC",pct(industry.wacc)]
+          [tr("WACC"),pct(industry.wacc)]
         ]):<div className={panel}><h3 className="mb-3 text-sm font-medium">{t("SEC peer group","SEC 同行业")} · {peers.length}</h3>
           <Stats items={[[t("Revenue","营收"),total("revenue")],[t("Free cash flow","自由现金流"),total("free_cash_flow")]]}/>
           <p className={hint+" mt-2"}>{t("Sum of available peer values across the latest fiscal years.","各同行最新财年可用数据之和。")}</p></div>}
@@ -105,7 +108,7 @@ export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
       <label className={hint}>{t("SEC industry (SIC)","SEC 行业分类 (SIC)")}
         <select className={field} value={group} onChange={e=>{setGroup(e.target.value);search("");more(20);}}>
           <option value="all">{t("All industries","全部行业")}</option>
-          {[...industries].sort(([a],[b])=>a.localeCompare(b)).map(([sic,label])=><option key={sic} value={sic}>{sic} · {label}</option>)}
+          {[...industries].sort(([a],[b])=>a.localeCompare(b)).map(([sic,label])=><option key={sic} value={sic}>{sic} · {tr(label)}</option>)}
         </select>
       </label>
       {current?.fy && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={year} onChange={e=>restrict(e.target.checked)}/> FY{current.fy} {t("only","同财年")}</label>}
@@ -127,7 +130,7 @@ export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
     <section className={panel+" space-y-3"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">{t("Peer screener","同行筛选")} · {rows.length}</h3>
-        <button className="text-sm text-good" onClick={()=>csv("FirmScope-"+group,[["Ticker","FY",...peerKeys],...rows.map(([sym,,id])=>[sym,profiles[id].fy!,...profiles[id].values!])])}>{t("Export CSV","导出 CSV")} ↓</button>
+        <button className="text-sm text-good" onClick={()=>csv("FirmScope-"+group,[[t("Ticker","股票代码"),t("FY","财年"),...peerKeys.map(k=>titles[k]||k)],...rows.map(([sym,,id])=>[sym,profiles[id].fy!,...profiles[id].values!])])}>{t("Export CSV","导出 CSV")} ↓</button>
       </div>
       <input className={field} aria-label={t("Filter peers","筛选同行")} placeholder={t("Filter by ticker or name","输入代码或名称")} value={query} onChange={e=>{search(e.target.value);more(20);}}/>
       <div className="flex gap-2">
@@ -138,7 +141,7 @@ export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
       </div>
       {rows.slice(0,limit).map(([ticker,name,id])=><a href={"#"+ticker} key={id} onClick={()=>window.scrollTo(0,0)}
         className="flex items-center gap-3 border-t border-line pt-3 text-sm">
-        <span className="min-w-0 flex-1"><b className="text-good">{ticker}</b><span className="block truncate text-xs text-muted">{name}</span></span>
+        <span className="min-w-0 flex-1"><b className="text-good">{ticker}</b><span className="block truncate text-xs text-muted" title={name}>{companyName(ticker,name,language)}</span></span>
         <span className="text-xs text-muted">FY{profiles[id].fy}</span><strong className="num">{render(value(id,sort),sort)}</strong>
       </a>)}
       {limit<rows.length && <button className="w-full py-2 text-sm text-good" onClick={()=>more(limit+30)}>{t("Show more","显示更多")}</button>}

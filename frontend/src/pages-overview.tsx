@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLanguage, useTranslation } from "./i18n/language";
 import { businesses } from "./pages-business";
 import { amount, csv, field, hint, panel, pct, Stats, useLabels } from "./pages-common";
@@ -11,6 +11,34 @@ import FinancialTable from "./components/FinancialTable";
 import RedFlags from "./components/RedFlags";
 import ProfileModule from "./components/research/ProfileModule";
 import SegmentsModule from "./components/research/SegmentsModule";
+
+// Match by verbatim heading, never by position. A new filing falls back to
+// the SEC text until its translation has been added to the snapshot.
+function RiskHeadings({headings}:{headings:string[]}) {
+  const language=useLanguage();
+  const [translations,setTranslations]=useState<Record<string,string>>();
+  const [failed,setFailed]=useState(false);
+  const translated=language!=="en";
+  useEffect(()=>{
+    if (!translated || translations) return;
+    let active=true;
+    import("./i18n/risks.zh.json")
+      .then(m=>{if(active) setTranslations(m.default);})
+      .catch(()=>{if(active) setFailed(true);});
+    return ()=>{active=false;};
+  },[translated,translations]);
+  return <>
+    {translated && <p className={hint+" mt-2"}>{translations
+      ?"中文为机器翻译，仅供参考。请以英文原文为准。"
+      :failed?"暂时无法载入译文，以下为英文原文。":"正在载入译文…"}</p>}
+    <ol className="list-decimal space-y-2 pt-3 pl-5 text-sm">{headings.map((text,i)=>{
+      const zh=translated && translations?.[text];
+      return <li key={i}>{zh ? <>{zh}
+        <details className="mt-1 text-xs text-muted"><summary className="cursor-pointer text-good">查看英文原文</summary>
+          <p lang="en" className="mt-1 leading-5">{text}</p></details></> : <span lang="en">{text}</span>}</li>;
+    })}</ol>
+  </>;
+}
 
 type Props={entry:Entry;report?:Report;data?:Filings;profile?:NonNullable<Directory["profiles"]>[string]};
 export function Research({entry,report:r,data,profile}:Props){
@@ -39,7 +67,7 @@ export function Research({entry,report:r,data,profile}:Props){
         customers:list(business[4]),channels:list(business[5]),moat:list(business[6]),growth_focus:list(business[7]),key_dependencies:list(business[8]),
         competitors:[],meta:{model:"Editorial",citations_total:0,citations_verified:0}
       }}/>:<Overview profile={profile} report={r}/>}
-      <div className={hint}>{source} · {profile?.location} · CIK {cik} {business && t(" · Editorial overview"," · 业务概述")}</div>
+      <div className={hint}>{source} · {tr(profile?.location)} · CIK {cik} {business && t(" · Editorial overview"," · 业务概述")}</div>
     </Module>
     {detail?.segments?.primary && <Module index={2} title={tr("业务板块")} source={tr("XBRL 维度数据")}>
       <SegmentsModule segments={detail.segments}/>
@@ -55,7 +83,7 @@ export function Research({entry,report:r,data,profile}:Props){
     {table && <section className="space-y-3">
       <div className="flex justify-between"><h2 className="text-sm font-bold">{tr("三年核心财务")}</h2>
         <button className="text-xs text-good" onClick={()=>csv(symbol+"-statements",[
-          ["Item","Unit",...table.years],...table.rows.map(row=>[row.name_en,row.unit,...row.cells.map(c=>c.value)])])}>{t("Export CSV","导出 CSV")} ↓</button></div>
+          [t("Item","科目"),t("Unit","单位"),...table.years],...table.rows.map(row=>[tr(row.name_en),tr(row.unit),...row.cells.map(c=>c.value)])])}>{t("Export CSV","导出 CSV")} ↓</button></div>
       <FinancialTable data={table} sources={r.sources}/>
       <details className="text-sm"><summary className="cursor-pointer font-medium">{tr("数据复核")}</summary>
         <p className={hint+" mt-2"}>{t("Assets less liabilities and equity","资产减负债及权益")} · {Number.isFinite(gap)?formatValue(gap,"USD"):"—"}</p>
@@ -66,12 +94,12 @@ export function Research({entry,report:r,data,profile}:Props){
       <div className={panel}><Stats items={[[t("Revenue","营收"),number("revenue")],[t("Net income","净利润"),number("net_income")],
         [t("Operating cash flow","经营现金流"),number("operating_cash_flow")],[t("Free cash flow","自由现金流"),number("free_cash_flow")],
         [t("Revenue growth","营收增长"),metric("revenue_yoy")],[t("Operating margin","营业利润率"),metric("operating_margin")],
-        ["ROIC",metric("roic")],[t("FCF margin","自由现金流率"),metric("fcf_margin")]]}/></div>
+        [tr("ROIC"),metric("roic")],[t("FCF margin","自由现金流率"),metric("fcf_margin")]]}/></div>
     </Module>
     <Module index={5} title={tr("风险因素")} source="10-K · Item 1A">
       <div className={panel+" space-y-3"}>{detail?.risks?.length?<details>
         <summary className="cursor-pointer text-sm font-medium">{t("Risk headings from the annual report","年报风险标题")} · {detail.risks.length}</summary>
-        <ol className="list-decimal space-y-2 pt-3 pl-5 text-sm">{detail.risks.map((v,i)=><li key={i}>{v}</li>)}</ol>
+        <RiskHeadings headings={detail.risks}/>
       </details>:<p className={hint}>{t("See Item 1A in the annual report for management’s risk disclosures.","请查阅年报第 1A 项披露的风险。")}</p>}
         {source}
       </div>
@@ -80,8 +108,8 @@ export function Research({entry,report:r,data,profile}:Props){
     <Module index={7} title={tr("未来战略")} source="10-K · Item 7">
       <div className={panel+" space-y-3"}>
         {business && <p className="text-sm">{business[7].split("|").join(" · ")}</p>}
-        <Stats items={[[t("Capital spending","资本开支"),number("capex")],["Capex / Revenue",metric("capex_to_revenue")],
-          [t("R&D","研发支出"),number("research_and_development")],["R&D / Revenue",metric("rd_to_revenue")]]}/>
+        <Stats items={[[t("Capital spending","资本开支"),number("capex")],[tr("Capex / Revenue"),metric("capex_to_revenue")],
+          [t("R&D","研发支出"),number("research_and_development")],[tr("R&D / Revenue"),metric("rd_to_revenue")]]}/>
         <p className={hint}>{t("Review investment priorities in management’s discussion, Item 7.","请查阅年报第 7 项管理层讨论中的投资计划。")} {source}</p>
       </div>
     </Module>
@@ -107,8 +135,8 @@ export function Questions({entry,report}:Props){
       <p className={hint}>{t("Look up financial metrics on this device or copy the report into your own Claude chat. This site does not run Claude or send your data automatically.",
         "可在本机查找财务指标，或复制报告到自己的 Claude 对话。本站不运行 Claude，也不会自动发送数据。")}</p>
       <input type="search" className={field} value={query} onChange={e=>ask(e.target.value)} placeholder={t("Find a metric or formula","搜索指标或公式")}/>
-      <div className="flex flex-wrap gap-3 text-sm text-good">{["Revenue","FCF","Debt","ROIC","EPS"].map(x=><button key={x} onClick={()=>ask(x)}>{x}</button>)}</div>
-      {q && rows.filter(r=>(r.label+" "+r.zh+" "+r.formula).toLowerCase().includes(q)).slice(0,10).map(r=>
+      <div className="flex flex-wrap gap-3 text-sm text-good">{["Revenue","FCF","Debt","ROIC","EPS"].map(x=><button key={x} onClick={()=>ask(x)}>{tr(x)}</button>)}</div>
+      {q && rows.filter(r=>(r.label+" "+r.zh+" "+r.formula+" "+tr(r.label)+" "+tr(r.formula)).toLowerCase().includes(q)).slice(0,10).map(r=>
         <div className="border-t border-line pt-2 text-sm" key={r.label}>{tr(r.label)} · FY{report.latest_fiscal_year} · <b>{tr(formatValue(r.value,r.unit))}</b><p className={hint}>{tr(r.formula)}</p></div>)}
       <ClaudeExport entry={entry} report={report}/>
     </>}

@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from "react";
+import sectors from "./industries-segments.zh.json";
 import labels from "./en.json";
 import terms from "./zh.json";
 import { explanations } from "./explain";
 
-type Language = "en" | "zh" | "mix";
+export type Language = "en" | "zh" | "mix";
 const key = "firmscope-language";
 function normalize(value: string | null): Language {
   return value === "zh" || value === "mix" ? value : "en";
@@ -35,6 +36,9 @@ export const getLanguage = () => current;
 
 const chinese: Record<string, string> = {
   ...terms,
+  "Invested Capital":"投入资本", "Share Repurchases":"股票回购", "Dividends Paid":"已付股息",
+  "EBITDA / Interest Expense":"息税折旧摊销前利润 / 利息费用",
+  "Equity":"股东权益", "Debt":"债务", "Base":"基准情景", "Sales":"销售额", "EPS":"每股收益",
   "Red Flag Inputs": "风险指标", "Credit Inputs": "信用指标",
   "Revenue 3Y CAGR": "营收三年复合增速", "Revenue 5Y CAGR": "营收五年复合增速",
   "Diluted EPS 3Y CAGR": "稀释每股收益三年复合增速", "Gross Profit Growth YoY": "毛利润同比增速",
@@ -57,8 +61,42 @@ const chinese: Record<string, string> = {
   "EBITDA": "息税折旧摊销前利润", "R&D": "研发", "SBC": "股权激励", "FCF": "自由现金流",
   "attributable to parent": "归属母公司", "B shares": "十亿股", " pp": " 个百分点",
 };
+// Match complete labels only. Short keys such as "US" and "Year" must never
+// change an identifier, formula or a company name that contains them.
+const displayLabels: Record<string,string> = {
+  ...sectors,
+  "按报告分部（Segment）":"按报告分部", "按地区（Geography）":"按地区",
+  "Revenue Growth":"营收增长率", "Terminal Growth":"永续增长率", "WACC":"加权平均资本成本",
+  "Year":"年份", "Terminal":"终值", "Margin":"利润率", "Discount":"折现率",
+  "Debt":"债务", "EPS":"每股收益", "ROE":"净资产收益率", "ROIC":"投入资本回报率",
+  "P/E":"市盈率", "P/B":"市净率", "P/S":"市销率", "P/FCF":"市现率（自由现金流）",
+  "EV/Sales":"企业价值 / 营收", "EV/EBITDA":"企业价值 / EBITDA", "EV/EBIT":"企业价值 / 息税前利润",
+  "FCF Yield":"自由现金流收益率", "Share Repurchases":"股票回购", "YTM":"到期收益率",
+  "Senior Unsecured Obligations":"优先无担保债务", "USD":"美元", "USD/shares":"美元/股",
+  "shares":"股", "ratio":"比率", "x":"倍", "days":"天", "N/A":"无数据",
+  "REDMOND, WA":"华盛顿州雷德蒙德", "CUPERTINO, CA":"加利福尼亚州库比蒂诺",
+  "SANTA CLARA, CA":"加利福尼亚州圣克拉拉", "STAMFORD, CT":"康涅狄格州斯坦福",
+  "AUSTIN, TX":"得克萨斯州奥斯汀", "SEATTLE, WA":"华盛顿州西雅图",
+  "MOUNTAIN VIEW, CA":"加利福尼亚州山景城", "MENLO PARK, CA":"加利福尼亚州门洛帕克",
+};
 const english: Record<string, string> = {
   ...labels,
+  "周转天数（DSO / DIO / DPO）无意义":"turnover days (DSO / DIO / DPO) are undefined",
+  "无法判断重要性：缺少期末":"Cannot assess materiality. Missing closing ",
+  "或 Revenue":" or revenue", "上年 Diluted Shares":"Prior-year diluted shares",
+  "为 0，无法计算":"is zero. Cannot calculate.",
+  "本期值 ≤ 0，无法计算复合增速":"Current value is nonpositive. Compound growth is undefined.",
+  "任一期 ≤ 0 时不计算":"excluded if either period is nonpositive",
+  "分母为 0 时不计算":"excluded for a zero denominator",
+  "为 0，比率无意义":"is zero. The ratio is undefined.",
+  "（期末，归属母公司）":" (period end, attributable to parent)",
+  "例如大量回购":"e.g. after large buybacks", "失真，请看 ROIC":"is distorted. See ROIC.",
+  "净现金远大于 Equity 与 Debt 之和":"net cash far exceeds equity plus debt",
+  "增速无意义":"growth is undefined", "比率无意义":"ratio is undefined", "无意义":"is undefined",
+  "未计算":"Not calculated", "更早年份":"Prior data for ", "缺数据":"unavailable",
+  "连续年数可能更长":"the streak may be longer", "个财年上升":"fiscal years of increases",
+  "，未达 ":", below the threshold of ", "产品 + 服务":"Products and services",
+  "按产品 / 服务（Product or Service）":"By product or service",
   "未披露任何 Debt 科目": "No debt line items reported",
   "按报告分部（Segment）": "By reportable segment",
   "按地区（Geography）": "By geography",
@@ -98,7 +136,8 @@ const english: Record<string, string> = {
 function phrases(table: Record<string, string>) {
   const pattern = Object.keys(table).filter(Boolean).sort((a,b) => b.length - a.length)
     .map(s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-  const re = new RegExp(pattern, "g");
+  // XBRL concept identifiers such as GrossProfit must stay intact.
+  const re = new RegExp(table === chinese ? "(?<![A-Za-z_])(?:" + pattern + ")(?![A-Za-z_])" : pattern, "g");
   return (s: string) => s.replace(re, match => table[match]);
 }
 const toChinese = phrases(chinese);
@@ -106,12 +145,12 @@ const toChinese = phrases(chinese);
 const toEnglish = phrases(english);
 export function translate(value: string, lang: Language = current): string {
   if (lang === "mix" || !value) return value;
-  if (lang === "zh") return toChinese(value);
+  if (lang === "zh") return Object.hasOwn(displayLabels,value) ? displayLabels[value] : toChinese(value);
   if (Object.hasOwn(english, value)) return english[value];
   if (!/[\u4e00-\u9fff，。；：（）、]/.test(value)) return value;
   const trimmed = value.trim();
   if (Object.hasOwn(english, trimmed)) return value.replace(trimmed, () => english[trimmed]);
-  return toEnglish(value);
+  return toEnglish(value.replace(/(\d+) 年前(?:同期|财年)/g, "$1 years earlier")).replace(/\b1 fiscal years\b/g, "1 fiscal year");
 }
 
 export function useTranslation() {

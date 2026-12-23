@@ -22,7 +22,7 @@ function useFields<T extends Record<string,string>>(defaults:T) {
 }
 
 function CapitalCost({apply}:{apply:(rate:string)=>void}) {
-  const t=useLabels();
+  const t=useLabels(),tr=useTranslation();
   const {values:v,input}=useFields({rf:"",beta:"",erp:"",cost:"",tax:"",weight:""});
   const equity=parse(v.rf)+parse(v.beta)*parse(v.erp);
   const tax=parse(v.tax)/100,weight=parse(v.weight)/100;
@@ -38,22 +38,22 @@ function CapitalCost({apply}:{apply:(rate:string)=>void}) {
       {input("erp",t("Equity premium (%)","股权溢价 (%)"))}{input("cost",t("Pre-tax debt cost (%)","税前债务成本 (%)"))}
       {input("tax",t("Tax rate (%)","税率 (%)"))}{input("weight",t("Debt weight (%)","债务占比 (%)"))}
     </div>
-    <Stats items={[[t("Cost of equity","权益成本"),pct(equity/100)],[t("After-tax cost","税后债务成本"),pct(debt/100)],["WACC",valid?pct(rate/100):"—"]]}/>
+    <Stats items={[[t("Cost of equity","权益成本"),pct(equity/100)],[t("After-tax cost","税后债务成本"),pct(debt/100)],[tr("WACC"),valid?pct(rate/100):"—"]]}/>
     <button disabled={!valid} className="mt-3 text-good disabled:text-muted" onClick={()=>apply(String(+rate.toFixed(3)))}>
       {t("Use WACC in DCF","将 WACC 用于现金流折现")}</button>
   </details>;
 }
 
 function Strategies({report,price,cap}:{report?:Report;price:number;cap:number}){
-  const t=useLabels();
+  const t=useLabels(),tr=useTranslation();
   const metric=(key:string)=>report?.cards.find(c=>c.metric_id===key)?.current.value??NaN;
   const eps=amount(report,"eps_diluted");
   const tests:[string,number,string,number,boolean][]=[
-    ["P/E",eps>0 && price>0?price/eps:NaN,"×",20,false],
+    [tr("P/E"),eps>0 && price>0?price/eps:NaN,"×",20,false],
     [t("FCF yield","自由现金流收益率"),amount(report,"free_cash_flow")/1e4/cap,"%",4,true],
-    ["ROIC",metric("roic")*100,"%",10,true],
+    [tr("ROIC"),metric("roic")*100,"%",10,true],
     [t("Revenue 3Y CAGR","营收三年复合增速"),metric("revenue_cagr_3y")*100,"%",8,true],
-    ["Debt / EBITDA",metric("debt_to_ebitda"),"×",3,false],
+    [tr("Debt / EBITDA"),metric("debt_to_ebitda"),"×",3,false],
     [t("Interest coverage","利息保障倍数"),metric("interest_coverage"),"×",4,true]
   ];
   const [limits,setLimits]=useState(tests.map(x=>String(x[3])));
@@ -77,7 +77,7 @@ function Strategies({report,price,cap}:{report?:Report;price:number;cap:number})
 }
 
 export function Valuation({report,ticker,benchmark,year}:{report?:Report;ticker:string;benchmark?:Record<string,number>;year?:string}) {
-  const t=useLabels();
+  const t=useLabels(),tr=useTranslation();
   const metric=(id:string)=>report?.cards.find(c=>c.metric_id===id);
   const mm=(id:string)=>amount(report,id)/1e6;
   const growth=metric("revenue_cagr_3y")?.current.value;
@@ -117,10 +117,10 @@ export function Valuation({report,ticker,benchmark,year}:{report?:Report;ticker:
       {report?.financials && <Multiples report={report} ticker={ticker} price={price} model={model} benchmark={benchmark} year={year}/>}
       {price>0 && <Stats items={[
         [t("Market cap","市值"),money(cap)],[t("Enterprise value","企业价值"),money(ev)],
-        ["P/E",multiple(price,amount(report,"eps_diluted"))],["P/S",multiple(cap,model.sales)],
-        ["P/B",multiple(cap,mm("equity"))],["P/FCF",multiple(cap,mm("free_cash_flow"))],
-        ["EV/EBITDA",multiple(ev,mm("ebitda"))],["EV/Sales",multiple(ev,model.sales)],
-        ["EV/EBIT",multiple(ev,mm("operating_income"))],[t("FCF yield","自由现金流收益率"),pct(mm("free_cash_flow")/cap)],
+        [tr("P/E"),multiple(price,amount(report,"eps_diluted"))],[tr("P/S"),multiple(cap,model.sales)],
+        [tr("P/B"),multiple(cap,mm("equity"))],[tr("P/FCF"),multiple(cap,mm("free_cash_flow"))],
+        [tr("EV/EBITDA"),multiple(ev,mm("ebitda"))],[tr("EV/Sales"),multiple(ev,model.sales)],
+        [tr("EV/EBIT"),multiple(ev,mm("operating_income"))],[t("FCF yield","自由现金流收益率"),pct(mm("free_cash_flow")/cap)],
         [t("Dividend yield","股息率"),pct(mm("dividends_paid")/cap)],[t("Earnings yield","盈利收益率"),pct(amount(report,"eps_diluted")/price)]
       ]}/>}
       </section>
@@ -170,12 +170,12 @@ export function Valuation({report,ticker,benchmark,year}:{report?:Report;ticker:
     <section className={panel+" min-w-0"}>
       <div className="flex flex-wrap justify-between gap-3"><h2 className="font-semibold">{t("Forecast · USD millions","预测 · 百万美元")}</h2>
       <button className="text-sm text-good" onClick={()=>csv(ticker+"-DCF",[
-        ["Sales ($M)","Shares (M)","Net debt ($M)","Growth","Margin","Discount","Terminal","Value per share"],
+        [t("Sales ($M)","营收（百万美元）"),t("Shares (M)","股数（百万股）"),t("Net debt ($M)","净债务（百万美元）"),t("Growth","增速"),t("Margin","现金流率"),t("Discount","折现率"),t("Terminal","永续增速"),t("Value per share","每股价值")],
         [model.sales,model.shares,model.debt,model.growth,model.margin,model.rate,model.terminal,result.value],
-        ["Year","Growth","Revenue ($M)","FCF ($M)","PV ($M)"],...result.years.map(y=>[y.year,y.g,y.revenue,y.cash,y.discounted])
+        [tr("Year"),t("Growth","增速"),t("Revenue ($M)","营收（百万美元）"),t("FCF ($M)","自由现金流（百万美元）"),t("PV ($M)","现值（百万美元）")],...result.years.map(y=>[y.year,y.g,y.revenue,y.cash,y.discounted])
       ])}>{t("Export CSV","导出 CSV")} ↓</button></div>
       <div className="overflow-x-auto"><table className="fs-data"><thead><tr>
-        <th>{t("Year","年份")}</th><th>{t("Growth","增速")}</th><th>{t("Revenue","营收")}</th><th>FCF</th><th>{t("PV of FCF","现金流现值")}</th></tr></thead>
+        <th>{t("Year","年份")}</th><th>{t("Growth","增速")}</th><th>{t("Revenue","营收")}</th><th>{tr("FCF")}</th><th>{t("PV of FCF","现金流现值")}</th></tr></thead>
         <tbody>{result.years.map(y=><tr key={y.year}><th>+{y.year}</th><td>{pct(y.g)}</td><td>{fmt(y.revenue)}</td><td>{fmt(y.cash)}</td><td>{fmt(y.discounted)}</td></tr>)}</tbody>
       </table></div>
     </section></>}

@@ -1,6 +1,7 @@
+import { instrumentName } from "./i18n/public-data";
 import { useState } from "react";
 import Module from "./components/Module";
-import { useTranslation } from "./i18n/language";
+import { useLanguage, useTranslation } from "./i18n/language";
 import { formatValue } from "./lib/format";
 import { Bonds } from "./pages-analysis";
 import { amount, csv, field, fmt, hint, panel, pct, Stats, useLabels } from "./pages-common";
@@ -11,7 +12,8 @@ import { useSaved } from "./pages-profile";
 const dollar=(n:number)=>Number.isFinite(n)?formatValue(n,"USD"):"—";
 const numeric=(s:string)=>s?.trim()?Number(s):NaN;
 function Quotes({instruments,asOf,symbol,benchmark}:{instruments:Instrument[];asOf:string;symbol:string;benchmark:number}){
-  const t=useLabels();
+  const t=useLabels(),tr=useTranslation(),language=useLanguage();
+  const display=(b:Instrument)=>instrumentName(b.name,language);
   const saved=useSaved("firmscope.public.bonds."+symbol+"."+asOf);
   const [settle,setDate]=useState(new Date().toISOString().slice(0,10));
   const prices=saved.text.split(",");
@@ -34,15 +36,15 @@ function Quotes({instruments,asOf,symbol,benchmark}:{instruments:Instrument[];as
       <p className={hint}>{asOf} · {instruments.length} {t("reported instruments or groups","项已披露债项或分组")}</p>
       <label className={hint}>{t("Valuation date","估值日期")} <input type="date" value={settle} className="rounded border border-line bg-card px-2 py-1" onChange={e=>setDate(e.target.value)}/></label>
       <button className="text-xs text-good" onClick={()=>csv(symbol+"-bonds",[
-        ["Instrument","Coupon","Maturity","Reported principal","Issue currency","Price","YTM","Spread bp","Modified duration","Rate +1%","Yield +2%"],
-        ...rows.map(r=>[r.b.name,r.coupon,r.maturity,r.b.principal,r.b.currency,r.price,r.y,r.spread,r.duration??null,r.rate,r.stress])])}>{t("Export CSV","导出 CSV")} ↓</button>
+        [t("Instrument","债项"),t("Coupon","票息"),t("Maturity","到期"),t("Reported principal","披露本金"),t("Issue currency","发行币种"),t("Price","价格"),tr("YTM"),t("Spread bp","利差（基点）"),t("Modified duration","修正久期"),t("Rate +1%","利率 +1%"),t("Yield +2%","收益率 +2%")],
+        ...rows.map(r=>[display(r.b),r.coupon,r.maturity,r.b.principal,r.b.currency,r.price,r.y,r.spread,r.duration??null,r.rate,r.stress])])}>{t("Export CSV","导出 CSV")} ↓</button>
     </div>
     <div className="max-h-[32rem] overflow-auto rounded-lg border border-line bg-card">
       <table className="fs-data min-w-[900px] [&_td]:px-3 [&_th]:px-3">
-        <thead className="sticky top-0 bg-card"><tr>{[t("Bonds","债项"),t("Coupon","票息"),t("Maturity","到期"),t("Principal","本金"),t("Quote / 100","每百元报价"),"YTM",t("Spread (bp)","利差 (基点)"),t("Duration","久期"),"+100 bp","+200 bp"].map(x=><th key={x}>{x}</th>)}</tr></thead>
+        <thead className="sticky top-0 bg-card"><tr>{[t("Bonds","债项"),t("Coupon","票息"),t("Maturity","到期"),t("Principal","本金"),t("Quote / 100","每百元报价"),tr("YTM"),t("Spread (bp)","利差 (基点)"),t("Duration","久期"),"+100 bp","+200 bp"].map(x=><th key={x}>{x}</th>)}</tr></thead>
         <tbody>{rows.map(({b,fixed,coupon,maturity,y,spread,duration,rate,stress},i)=><tr key={i}>
-          <th className="max-w-52"><div className="pl-2">{b.name} {b.currency}</div></th><td>{coupon}</td><td>{maturity}</td><td>{fmt(b.principal/1e6,2)}M</td>
-          <td>{fixed?<input type="number" step="any" aria-label={b.name+" · "+(i+1)} value={prices[i]??""} placeholder={t("Quote","报价")}
+          <th className="max-w-52"><div className="pl-2" title={b.name}>{display(b)} {b.currency}</div></th><td>{coupon}</td><td>{maturity}</td><td>{fmt(b.principal/1e6,2)}M</td>
+          <td>{fixed?<input type="number" step="any" aria-label={display(b)+" · "+(i+1)} value={prices[i]??""} placeholder={t("Quote","报价")}
             className="w-20 rounded border border-line bg-page px-2 py-1" onChange={e=>{prices[i]=e.target.value;saved.save(prices.join(","));}}/>:"—"}</td>
           <td>{pct(y)}</td><td>{fmt(spread,0)}</td><td>{fmt(duration)}</td><td className="text-down">{pct(rate)}</td><td className="text-down">{pct(stress)}</td>
         </tr>)}</tbody></table>
@@ -96,7 +98,7 @@ export function Credit({report:r,entry}: {report?:Report;entry:Entry}){
     </Module>
     <Module index={3} title={t("Ratings & spreads","评级与利差")} source="SEC · 10-K">
       <div className={panel+" space-y-2"}>
-        {d?.ratings.length?d.ratings.map((x,i)=><p key={i} className="text-sm"><b>{x.rating}</b> · {x.scope} · {x.as_of}</p>):<p className={hint}>{t("No standardized credit rating in this snapshot. Check the filing for the instrument and agency.","快照没有标准化评级，请核对原文中的具体债项和机构。")}</p>}
+        {d?.ratings.length?d.ratings.map((x,i)=><p key={i} className="text-sm"><b>{x.rating}</b> · {tr(x.scope)} · {x.as_of}</p>):<p className={hint}>{t("No standardized credit rating in this snapshot. Check the filing for the instrument and agency.","快照没有标准化评级，请核对原文中的具体债项和机构。")}</p>}
         {money(t("Benchmark yield for the bond list (%)","债券清单基准收益率 (%)"),benchmark,change)}
         {source}
       </div>
@@ -107,11 +109,11 @@ export function Credit({report:r,entry}: {report?:Report;entry:Entry}){
     <Module index={5} title={t("Stocks or bonds","买股还是买债")} source={t("Annual FCF per diluted share divided by price","年度每股自由现金流除以股价")}>
       <div className={panel+" space-y-3"}>
         <div className="grid gap-3 sm:grid-cols-2">{money(t("Stock price ($)","股票价格 ($)"),price,setPrice)}{money(t("Bond YTM (%)","债券到期收益率 (%)"),yieldRate,setYield)}</div>
-        <Stats items={[[t("FCF yield","自由现金流收益率"),pct(fcfYield)],["YTM",pct(rate)],[t("Difference","差值"),pct(fcfYield-rate)]]}/>
+        <Stats items={[[t("FCF yield","自由现金流收益率"),pct(fcfYield)],[tr("YTM"),pct(rate)],[t("Difference","差值"),pct(fcfYield-rate)]]}/>
         <p className={hint}>{t("Annual FCF yield and contractual bond yield carry different risks. Neither measures expected total return.","年度自由现金流收益率和债券到期收益率风险不同，均不代表预期总回报。")}</p>
       </div>
     </Module>
-    <Module index={6} title={t("Bond list","债券清单")} source={d?.debtSource||"SEC"}>
+    <Module index={6} title={t("Bond list","债券清单")} source={d?.debtSource==="table"?t("Debt table in the filing","申报文件债务表"):d?.debtSource==="xbrl"?"SEC XBRL":"SEC"}>
       {issues.length && d?<Quotes instruments={issues} symbol={entry[0]} asOf={d.end} benchmark={numeric(benchmark)}/>:<p className={hint}>{t("No issue-level list in this snapshot. See the debt footnote for terms and use the calculator below.","未收录逐笔债项，请参考年报债务附注并使用下方计算器。")}</p>}{source}
     </Module>
     <Module index={7} title={t("Maturities","到期墙")} source={"FY"+r.latest_fiscal_year}>

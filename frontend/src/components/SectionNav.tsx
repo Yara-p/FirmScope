@@ -1,4 +1,4 @@
-import { useTranslation } from "../i18n/language";
+import { useLanguage } from "../i18n/language";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 // 公司页每个 tab 左侧的小目录（用户 2026-12-06）：自动收集 tab 内容里的板块标题（h2），点击跳转，
@@ -46,7 +46,8 @@ const navLabel = (t: string) => {
 };
 
 export default function SectionNav({ root, resetKey }: { root: RefObject<HTMLElement | null>; resetKey: string }) {
-  const tr = useTranslation();
+  const lang = useLanguage();
+  const contents = lang === "zh" ? "目录" : "Contents";
   const [items, setItems] = useState<Item[]>([]);
   const [active, setActive] = useState(0);
   // 点击后短时间内锁定高亮：页面到底滚不动时，点中的板块仍然高亮
@@ -61,7 +62,7 @@ export default function SectionNav({ root, resetKey }: { root: RefObject<HTMLEle
     const collect = () => {
       const hs = [...host.querySelectorAll<HTMLElement>("h2")].filter((h) => h.offsetParent !== null);
       setItems((old) => {
-        const next = hs.map((el) => ({ el, label: navLabel(el.textContent ?? "") })).filter((x) => x.label);
+        const next = hs.map((el) => ({ el, label: (lang === "mix" ? navLabel : clean)(el.textContent ?? "") })).filter((x) => x.label);
         const same = old.length === next.length && old.every((o, i) => o.el === next[i].el && o.label === next[i].label);
         return same ? old : next;
       });
@@ -70,7 +71,7 @@ export default function SectionNav({ root, resetKey }: { root: RefObject<HTMLEle
     const mo = new MutationObserver(collect);
     mo.observe(host, { childList: true, subtree: true, characterData: true });
     return () => mo.disconnect();
-  }, [root, resetKey]);
+  }, [root, resetKey, lang]);
 
   // 当前板块 = 最后一个顶部已滚过视口上方 1/4 的标题
   useEffect(() => {
@@ -104,7 +105,7 @@ export default function SectionNav({ root, resetKey }: { root: RefObject<HTMLEle
       {open && <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden />}
       {open && (
         <ul
-          aria-label="Contents"
+          aria-label={contents}
           className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-[calc(1rem+env(safe-area-inset-left))] z-50 max-h-[60vh] w-52 overflow-y-auto rounded-xl border border-line bg-card p-1 text-sm shadow-2xl"
         >
           {items.map((it, i) => (
@@ -114,7 +115,7 @@ export default function SectionNav({ root, resetKey }: { root: RefObject<HTMLEle
                 onClick={() => go(i)}
                 className={`block w-full rounded-lg px-3 py-2 text-left ${i === active ? "bg-neutral-soft font-semibold text-ink" : "text-muted"}`}
               >
-                {tr(it.label)}
+                {it.label}
               </button>
             </li>
           ))}
@@ -127,11 +128,11 @@ export default function SectionNav({ root, resetKey }: { root: RefObject<HTMLEle
         className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-[calc(1rem+env(safe-area-inset-left))] z-30 flex h-12 max-w-[55vw] items-center gap-1.5 rounded-full border border-line bg-card px-4 text-sm shadow-lg"
       >
         <span aria-hidden>☰</span>
-        <span className="truncate">{items[active]?.label ?? "Contents"}</span>
+        <span className="truncate">{items[active]?.label ?? contents}</span>
       </button>
     </div>
-    <nav aria-label="Contents" className="sticky top-[calc(var(--topbar-h)+1rem)] hidden max-h-[calc(100vh-var(--topbar-h)-2rem)] w-32 shrink-0 self-start overflow-y-auto lg:block">
-      <div className="mb-1 px-2 text-[11px] text-muted">Contents</div>
+    <nav aria-label={contents} className="sticky top-[calc(var(--topbar-h)+1rem)] hidden max-h-[calc(100vh-var(--topbar-h)-2rem)] w-32 shrink-0 self-start overflow-y-auto lg:block">
+      <div className="mb-1 px-2 text-[11px] text-muted">{contents}</div>
       <ul className="space-y-0.5 text-xs">
         {items.map((it, i) => (
           <li key={i}>
@@ -144,7 +145,7 @@ export default function SectionNav({ root, resetKey }: { root: RefObject<HTMLEle
                   : "text-muted hover:bg-card/60 hover:text-ink"
               }`}
             >
-              {tr(it.label)}
+              {it.label}
             </button>
           </li>
         ))}

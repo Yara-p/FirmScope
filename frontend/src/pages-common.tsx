@@ -1,9 +1,18 @@
 import { useLanguage } from "./i18n/language";
 import type { Report } from "./pages-research";
 
+// Mix keeps conventional research and market terms in English in Chinese prose.
+const financialLabels = new Set([
+  "Revenue","Revenue growth","Net income","Operating income","Gross margin","Operating margin",
+  "Net margin","FCF margin","FCF yield","Operating cash flow","Free cash flow","Capital spending",
+  "R&D","Diluted EPS","Interest coverage","Interest expense","Current ratio","Net debt / EBITDA",
+  "Total debt","Net debt","Market cap","Cost of equity","After-tax cost","Terminal growth",
+  "Bear","Base","Bull","DCF Scenario Analysis","Implied growth","Revenue 3Y CAGR","Revenue 5Y CAGR",
+  "Coupon","Maturity","Principal","Spread (bp)","Duration","Price","Growth","Margin",
+]);
 export function useLabels() {
   const lang = useLanguage();
-  return (en:string,zh:string,mix?:string)=>lang==="en"?en:lang==="mix"?mix??zh:zh;
+  return (en:string,zh:string,mix?:string)=>lang==="en"?en:lang==="mix"?mix??(financialLabels.has(en)?en:zh):zh;
 }
 export const panel = "rounded-xl border border-line bg-card p-4 sm:p-5";
 export const hint = "text-xs leading-5 text-muted";

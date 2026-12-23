@@ -1,5 +1,6 @@
+import { aliases, companyName } from "./i18n/public-data";
 import { useRef, useState } from "react";
-import { useLanguage, useTranslation } from "./i18n/language";
+import { type Language, translate, useLanguage, useTranslation } from "./i18n/language";
 import type { CompanyInfo, SourceFiling } from "./lib/companyInfo";
 
 // The directory maps multiple share classes to the same SEC report by CIK.
@@ -21,13 +22,13 @@ export type Report = Pick<CompanyInfo, "cards" | "names" | "financials" | "red_f
 export const edgar = (cik: string) => "https://www.sec.gov/edgar/browse/?CIK=" + cik;
 
 export function CompanySearch({ directory }: { directory: Directory }) {
-  const tr = useTranslation();
+  const tr = useTranslation(), language=useLanguage();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const q = query.trim().toUpperCase().replaceAll(".", "-");
   const matches = q ? directory.entries.filter(([ticker, name, cik]) =>
-    ticker.startsWith(q) || name.toUpperCase().includes(query.trim().toUpperCase()) || cik === q.padStart(10, "0")
+    ticker.startsWith(q) || aliases[ticker]?.includes(q) || name.toUpperCase().includes(query.trim().toUpperCase()) || cik === q.padStart(10, "0")
   ).sort(([a], [b]) => score(b) - score(a)).slice(0, 8) : [];
   function score(ticker: string) { return ticker === q ? 2 : ticker.startsWith(q) ? 1 : 0; }
   const visible = open && !!q;
@@ -69,7 +70,7 @@ export function CompanySearch({ directory }: { directory: Directory }) {
       {matches.map(([ticker, name, , mode], i) => <button key={ticker} role="option" id={"match-" + i}
         aria-selected={i === active} tabIndex={-1} onMouseDown={e => e.preventDefault()} onClick={() => select(ticker)}
         className="flex w-full items-center gap-2 rounded-lg px-3 py-3 text-left text-sm hover:bg-page aria-selected:bg-good-soft">
-        <strong className="min-w-14">{ticker}</strong><span className="min-w-0 flex-1 truncate">{name}</span>
+        <strong className="min-w-14">{ticker}</strong><span className="min-w-0 flex-1 truncate" title={name}>{companyName(ticker,name,language)}</span>
         <span className="text-xs text-muted">{mode === 2 ? tr("财务报告") : mode ? tr("仅申报") : "EDGAR ↗"}</span>
       </button>)}
     </div>
@@ -101,18 +102,19 @@ export function FilingList({ data, cik }: { data?: Filings; cik: string }) {
   </div>;
 }
 
-function brief([ticker, name, cik]: Entry, report: Report, lang: string) {
+function brief([ticker, name, cik]: Entry, report: Report, lang: Language) {
+  const label = (text:string) => translate(text,lang);
   const question = lang === "en"
     ? "Analyze growth, profitability, cash flow and risks in English. Cite fiscal years and figures. Separate evidence from inferences and flag missing data."
     : "请用中文分析增长、盈利能力、现金流和风险，注明年份及数字，区分事实与推断，标出缺失信息。" +
       (lang === "mix" ? "保留英文财务术语。" : "");
   const rows = report.financials?.rows.map(row =>
-    [row.name_en, row.unit, ...row.cells.map(c => c.value ?? "N/A")].join(" | ")) ?? [];
+    [label(row.name_en), label(row.unit), ...row.cells.map(c => c.value ?? label("N/A"))].join(" | ")) ?? [];
   const ratios = report.cards.map(card =>
-    [card.name_en, card.unit, card.current.value ?? "N/A"].join(" | "));
+    [label(card.name_en), label(card.unit), card.current.value ?? label("N/A")].join(" | "));
   return [question, name + " (" + ticker + ") · SEC XBRL · " + report.through, edgar(cik),
-    "Item | Unit | " + report.financials?.years.map(y => "FY" + y).join(" | "), ...rows,
-    "Metric | Unit (ratios as decimals) | FY" + report.latest_fiscal_year, ...ratios,
+    (lang==="zh"?"科目 | 单位 | ":"Item | Unit | ") + report.financials?.years.map(y => "FY" + y).join(" | "), ...rows,
+    (lang==="zh"?"指标 | 单位（比率以小数表示） | 财年":"Metric | Unit (ratios as decimals) | FY") + report.latest_fiscal_year, ...ratios,
     ...report.filings.slice(0, 4).map(f => [f.form, f.filing_date, f.url].join(" "))].join("\n");
 }
 

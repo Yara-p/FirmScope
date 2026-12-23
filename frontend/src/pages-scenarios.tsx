@@ -1,3 +1,4 @@
+import { useTranslation } from "./i18n/language";
 import { useMemo, useState } from "react";
 import { Histogram,Tornado } from "./components/valuation/DcfPanel";
 import { simulate, type Inputs } from "./pages-models";
@@ -34,7 +35,7 @@ export function Simulations({model,price}:{model:Inputs;price:number}){
     <details className={panel}>
       <summary className="cursor-pointer text-sm font-medium">{t("Scenario ranges · ± percentage points","情景区间 · ± 百分点")}</summary>
       <div className="my-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[t("Growth","增速"),t("FCF margin","现金流率"),"WACC",t("Terminal growth","永续增长率")].map((label,i)=>
+        {[t("Growth","增速"),t("FCF margin","现金流率"),t("WACC","加权平均资本成本","WACC"),t("Terminal growth","永续增长率")].map((label,i)=>
           <label key={i} className={hint}>{label} ±<input className={field} min="0" type="number" step="any" value={widths[i]} onChange={e=>set(widths.map((w,j)=>i===j?e.target.value:w))}/></label>)}
       </div>
       <p className={hint}>{t("Independent triangular distributions centered on your assumptions. Bear combines lower growth, margin and terminal growth with a higher discount rate. Bull reverses these changes. A fixed seed makes repeated runs comparable.",
@@ -57,6 +58,7 @@ export function Multiples({report,ticker,price,model,benchmark,year}:{report:Rep
     return [divide(p,at("eps_diluted")),divide(cap,i===-1?model.sales*1e6:at("revenue")),divide(cap,at("equity")),
       divide(ev,at("ebitda")),divide(ev,at("operating_income")),divide(cap,at("free_cash_flow")),divide(at("free_cash_flow"),cap)];
   }
+  const tr=useTranslation();
   const current=values(price,-1);
   const past=prices.map((p,i)=>values(Number(p),i));
   return <div className="space-y-3">
@@ -72,7 +74,7 @@ export function Multiples({report,ticker,price,model,benchmark,year}:{report:Rep
           const xs=past.map(row=>row[i]).filter(Number.isFinite);
           const display=(n:number)=>!Number.isFinite(n)?"—":i===6?pct(n):fmt(n)+"×";
           const lo=Math.min(...xs,current[i]),hi=Math.max(...xs,current[i]);
-          return <tr key={i}><th>{name}</th><td className="font-bold text-good">{display(current[i])}</td>
+          return <tr key={i}><th>{tr(name)}</th><td className="font-bold text-good">{display(current[i])}</td>
             {benchmark && <td>{display(benchmark[["pe","ps","pb","ev_ebitda","ev_ebit","",""][i]])}</td>}
             {past.map((row,j)=><td key={j}>{display(row[i])}</td>)}
             <td className="hidden w-1/4 md:table-cell">{xs.length>=2 && Number.isFinite(current[i])?<div className="relative mx-2 h-1.5 rounded bg-neutral-soft">

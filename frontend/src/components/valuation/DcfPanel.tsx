@@ -103,7 +103,7 @@ export function Tornado({ rows, base, price }: { rows: TornadoRow[]; base: numbe
         return (
           <div key={r.param} className="grid grid-cols-[7.5rem_1fr] items-center gap-2 sm:grid-cols-[9rem_1fr_9rem]" title={r.note ?? undefined}>
             <div className="text-xs leading-tight">
-              <div>{TORNADO_LABEL[r.param]}</div>
+              <div>{tr(TORNADO_LABEL[r.param])}</div>
               <div className="num text-[10px] text-muted">{`${pct(r.low_input, 1)} → ${pct(r.high_input, 1)}`}</div>
             </div>
             <div className="relative h-5">
@@ -383,7 +383,7 @@ export default function DcfPanel({
         {showSrc && (
           <ul className="mt-3 space-y-1.5 border-t border-line pt-2 text-[11px] text-muted">
             <li>
-              <b className="text-ink">Growth</b>{tr("：")}{src.growth.rule}{tr("；")}
+              <b className="text-ink">{tr("Growth")}</b>{tr("：")}{src.growth.rule}{tr("；")}
               {cons.growth ? (
                 <>
                   {tr("一致预期")} {pct(cons.growth.base)}{tr("（")}{pct(cons.growth.bear)} – {pct(cons.growth.bull)}{tr("，")}{cons.used?.analysts ?? "—"} {tr("位分析师，")}{tr(cons.formula)}{tr("；")}
@@ -401,12 +401,12 @@ export default function DcfPanel({
               {tr(src.growth.unavailable_reason)}
             </li>
             <li>
-              <b className="text-ink">FCF Margin</b>{tr("：")}{src.fcf_margin.rule}{tr("；")}
+              <b className="text-ink">{tr("FCF Margin")}</b>{tr("：")}{src.fcf_margin.rule}{tr("；")}
               {src.fcf_margin.history.map((h) => `FY${h.fiscal_year} ${pct(h.value)}`).join("，")}
               {tr(src.fcf_margin.unavailable_reason)}
             </li>
             <li>
-              <b className="text-ink">WACC</b>{tr("：")}{src.wacc.formula ?? src.wacc.unavailable_reason}
+              <b className="text-ink">{tr("WACC")}</b>{tr("：")}{src.wacc.formula ?? src.wacc.unavailable_reason}
               {src.wacc.value !== null && (
                 <>
                   {" "}
@@ -418,7 +418,7 @@ export default function DcfPanel({
               )}
             </li>
             <li>
-              <b className="text-ink">Terminal Growth</b>{tr("：")}{src.terminal_growth.rule}
+              <b className="text-ink">{tr("Terminal Growth")}</b>{tr("：")}{src.terminal_growth.rule}
             </li>
             <li>
               <b className="text-ink">{tr("起点")}</b>：Revenue {d.base_inputs.revenue ? `${formatMoney(d.base_inputs.revenue.value)}（${d.base_inputs.revenue.label}）` : "—"}；
@@ -435,10 +435,10 @@ export default function DcfPanel({
             <table className="num w-full min-w-[480px] text-right text-[11px]">
               <thead className="text-muted">
                 <tr>
-                  <th className="text-left font-normal">Year</th>
-                  <th className="font-normal">Growth</th>
-                  <th className="font-normal">Revenue</th>
-                  <th className="font-normal">FCF</th>
+                  <th className="text-left font-normal">{tr("Year")}</th>
+                  <th className="font-normal">{tr("Growth")}</th>
+                  <th className="font-normal">{tr("Revenue")}</th>
+                  <th className="font-normal">{tr("FCF")}</th>
                   <th className="font-normal">PV</th>
                 </tr>
               </thead>
@@ -453,7 +453,7 @@ export default function DcfPanel({
                   </tr>
                 ))}
                 <tr className="border-t border-line">
-                  <td className="text-left">Terminal</td>
+                  <td className="text-left">{tr("Terminal")}</td>
                   <td colSpan={3} />
                   <td>{sc.pv_terminal !== undefined ? formatMoney(sc.pv_terminal) : "—"}</td>
                 </tr>
