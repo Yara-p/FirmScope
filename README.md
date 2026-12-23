@@ -6,18 +6,20 @@ FirmScope is a research app for US company filings. Explore annual figures, chec
 
 Choose **English** (default), **中文** or **Mix** from the top-right menu. Mix keeps Chinese navigation and English financial terms. Each browser remembers its preference. New chat requests follow the selected language. Saved conversations, notes, original filings and some server-generated analysis retain their original wording.
 
-To run the full app on a phone while your computer is off, see the [private Ubuntu server guide](deploy/README.md). The GitHub Pages edition remains independent of your private server.
+For Android with your computer off, use the [GitHub Pages edition](https://yara-p.github.io/FirmScope/#TSLA). Search by ticker, company name or SEC CIK. The site runs in your browser and needs no server account.
 
 ## Which edition should I use?
 
 | | Public website | Full local app |
 | --- | --- | --- |
-| Coverage | AAPL, MSFT, NVDA and CHTR | Import additional companies from the SEC |
-| Research | Five-year indicator trends, three-year statements and rule-based checks | Adds industry comparisons, valuation, credit analysis and optional AI |
-| Data | Historical SEC samples with the latest included filing date shown for each company | Local SQLite database, private notes, favorites and chat |
-| Android | Install from Chrome. The reports work offline after caching | Connect to the running computer over private HTTPS |
+| Coverage | SEC ticker directory, with reports where annual figures are available | Import companies from the SEC |
+| Research | Five-year trends, three-year statements, risk checks and links to SEC filings | Adds industry comparisons, valuation, credit analysis and optional AI |
+| Data | Published snapshot with the latest included filing date for each issuer | Local SQLite database, private notes, favorites and chat |
+| Android | Install from Chrome. Open reports online first for offline access | Connect to the running computer over private HTTPS |
 
-The public build has no server API. Its data comes from the four SEC Company Facts subsets in `backend/tests/fixtures`. The samples have different cutoff dates. Follow the filing links for current research.
+The public edition uses the SEC [ticker list](https://www.sec.gov/files/company_tickers.json) and [Company Facts bulk archive](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). Results marked **Report** have annual revenue usable by FirmScope’s US GAAP calculations. **Filings** lists up to 24 recent periodic filings in the snapshot. **EDGAR** provides a direct link to the SEC when no comparable data is available. Use the SEC link to check newer filings or download original documents. General ratios may not apply to specialized industries.
+
+**Copy for Claude** prepares a question with public statements, ratios and source links. Review the text, copy it and paste it in your own Claude chat. Nothing is sent automatically. GitHub Pages runs no Claude CLI, and needs no AI credentials.
 
 ## Local setup
 
@@ -44,7 +46,7 @@ Open [localhost](http://127.0.0.1:8000). On macOS use `python3`, `npm` and `.ven
 
 ## Android
 
-Open the [public app](https://yara-p.github.io/FirmScope/) in Android Chrome. In the ⋮ menu choose **Install app** or **Install and create shortcut → Install**. Wait for the initial download before going offline. External SEC links need a connection.
+Open the [public app](https://yara-p.github.io/FirmScope/) in Android Chrome. In the ⋮ menu choose **Install app** or **Install and create shortcut → Install**. The directory and four starter reports are cached during installation. Other reports are cached when opened. Browser storage cleanup or a new site version can clear them. SEC links and Claude require a connection.
 
 For the full app, keep the computer running and follow the private Tailscale Serve instructions in [the phone setup guide](docs/朋友安装说明.md). Install that HTTPS address separately. Keep credentials on the computer. The local server is intended for one trusted user.
 
@@ -58,6 +60,15 @@ For the full app, keep the computer running and follow the private Tailscale Ser
 
 ## Publishing
 
-After installing the dependencies, run `python backend/scripts/build_pages.py` with the backend virtual environment from the project root. The script uses a new in-memory database for each company and skips external price and cross-check providers. It generates a scoped manifest and a versioned offline cache. Deploy only the contents of `frontend/dist-pages/` to the root of the `gh-pages` branch. GitHub Pages serves that branch at `/FirmScope/`. The default `npm run build` produces `frontend/dist/` for FastAPI.
+To refresh the public snapshot, use the backend virtual environment from the project root after installing dependencies and setting `SEC_USER_AGENT`.
+
+```sh
+python backend/scripts/pages_catalog.py --download
+python backend/scripts/build_pages.py --catalog
+```
+
+The first command downloads the SEC bulk archive (about 1.4 GB) and ticker file into ignored local storage and generates compressed issuer reports. Omit `--download` to reuse the archive. The second command bundles the directory, reports, manifest and offline cache. Without `--catalog` it builds a four-company fixture preview for development only.
+
+Publish only the contents of `frontend/dist-pages/` to the root of the `gh-pages` branch. GitHub Pages serves that branch at `/FirmScope/`. The snapshot stays available with your computer off and changes only when rebuilt and published. The default `npm run build` produces `frontend/dist/` for FastAPI. For optional self-hosting see the [private Ubuntu guide](deploy/README.md).
 
 Keep `backend/.env`, `backend/data/`, private documents, builds and release archives out of the source branch.

@@ -182,10 +182,8 @@ def build_company_info(session: Session, company: Company, *, sec_only: bool = F
         info["unsupported"] = {"label": label, "reason": unsupported_reason(company.sic)}
         return info
 
-    defs = load_metric_defs()
     fy_rows = list(session.scalars(select(MetricValue).where(
         MetricValue.company_id == company.id, MetricValue.period_type == "FY")))
-    by_key = {(r.metric_id, r.fiscal_year): r for r in fy_rows}
     series = FySeries.from_rows(fy_rows)
     fy = series.latest_year("revenue")
     info["latest_fiscal_year"] = fy
@@ -197,6 +195,32 @@ def build_company_info(session: Session, company: Company, *, sec_only: bool = F
     ttm_rows = list(session.scalars(select(MetricValue).where(
         MetricValue.company_id == company.id, MetricValue.period_type == "TTM",
         MetricValue.metric_id.in_(INFO_CARDS))))
+    checks = None if sec_only else _check_index(session, company)
+    cards, financials = assemble_statements(fy, fy_rows, ttm_rows, checks)
+    for card in cards:
+        card["benchmark"] = assess(session, company, ctx, card["metric_id"])
+    info["cards"] = cards if sec_only else cards + _valuation_cards(session, company, ctx, info, load_metric_defs())
+    info["financials"] = financials
+    info["red_flags"] = [_flag_dict(f) for f in evaluate(series, fy, text_results=evaluate_text(session, company, fy))]
+
+    accs: set[str] = set()
+    _collect_accessions([cards, financials, info["red_flags"]], accs)
+    filings = {f.accession_number: f for f in session.scalars(
+        select(Filing).where(Filing.company_id == company.id, Filing.accession_number.in_(accs)))}
+    info["sources"] = {
+        a: {"accession_number": a,
+            "form": filings[a].form if a in filings else None,
+            "filing_date": filings[a].filing_date.isoformat() if a in filings else None,
+            "url": (filings[a].url if a in filings and filings[a].url else filing_url(company.cik, a))}
+        for a in sorted(accs)
+    }
+    return info
+
+
+def assemble_statements(fy: int, fy_rows: list[MetricValue], ttm_rows: list[MetricValue], checks=None):
+    """Build the same cards and financial table for the database and static SEC editions."""
+    defs = load_metric_defs()
+    by_key = {(r.metric_id, r.fiscal_year): r for r in fy_rows}
     latest_ttm: dict[str, MetricValue] = {}
     for r in ttm_rows:
         if r.metric_id not in latest_ttm or r.period_end > latest_ttm[r.metric_id].period_end:
@@ -219,11 +243,7 @@ def build_company_info(session: Session, company: Company, *, sec_only: bool = F
             "yoy": {**_change(current["value"], prev.value if prev else None, d["unit"]), "base_fiscal_year": fy - 1},
             "trend": [_cell(by_key.get((mid, y)), y, mid) for y in range(fy - TREND_YEARS + 1, fy + 1)],
             "ttm": ttm_out,
-            "benchmark": assess(session, company, ctx, mid),
         })
-    # The public snapshot must never query a price provider or run FMP cross-checks.
-    info["cards"] = cards if sec_only else cards + _valuation_cards(session, company, ctx, info, defs)
-    checks = None if sec_only else _check_index(session, company)
     for card in cards:
         card["check"] = checks(card["metric_id"], fy, card["current"]["inputs"]) if checks else None
 
@@ -239,20 +259,4 @@ def build_company_info(session: Session, company: Company, *, sec_only: bool = F
             c["check"] = checks(mid, y, c["inputs"]) if checks else None
             cells.append(c)
         rows.append({**_meta(mid, d), "cells": cells})
-    info["financials"] = {"period_type": "FY", "years": years, "rows": rows}
-
-    info["red_flags"] = [_flag_dict(f) for f in evaluate(series, fy, text_results=evaluate_text(session, company, fy))]
-
-    # 出处：所有 inputs 中出现的 accession → 申报信息和 SEC 链接
-    accs: set[str] = set()
-    _collect_accessions([cards, rows, info["red_flags"]], accs)
-    filings = {f.accession_number: f for f in session.scalars(
-        select(Filing).where(Filing.company_id == company.id, Filing.accession_number.in_(accs)))}
-    info["sources"] = {
-        a: {"accession_number": a,
-            "form": filings[a].form if a in filings else None,
-            "filing_date": filings[a].filing_date.isoformat() if a in filings else None,
-            "url": (filings[a].url if a in filings and filings[a].url else filing_url(company.cik, a))}
-        for a in sorted(accs)
-    }
-    return info
+    return cards, {"period_type": "FY", "years": years, "rows": rows}

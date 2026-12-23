@@ -13,7 +13,8 @@ export default defineConfig(({ mode }) => ({
     name: "firmscope-public-entry",
     transformIndexHtml: {
       order: "pre",
-      handler: (html: string) => html.replace("/src/main.tsx", "/src/pages-entry.tsx"),
+      handler: (html: string) => html.replace("/src/main.tsx", "/src/pages-entry.tsx")
+        .replace(/<link\s+[^>]*href="https:\/\/fonts\.[^>]*>/g, ""),
     },
   }],
   server: {
