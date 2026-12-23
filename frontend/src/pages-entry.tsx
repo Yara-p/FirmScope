@@ -1,84 +1,50 @@
 import { useTranslation } from "./i18n/language";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
+import "./pages.css";
+import AppFrame from "./components/AppFrame";
 import Logo from "./components/Logo";
-import ThemeToggle from "./components/ThemeToggle";
-import LanguageSwitch from "./components/LanguageSwitch";
-import MetricCard from "./components/MetricCard";
-import FinancialTable from "./components/FinancialTable";
-import RedFlags from "./components/RedFlags";
+import { TopbarPortal } from "./components/Topbar";
+import SectionNav from "./components/SectionNav";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { NamesContext } from "./lib/names";
 import { initTheme } from "./lib/theme";
-import { ClaudeExport, CompanySearch, FilingList, edgar } from "./pages-research";
+import { CompanySearch, FilingList, edgar } from "./pages-research";
 import type { Directory, Entry, Filings, Report } from "./pages-research";
+import { Valuation } from "./pages-analysis";
+import { Credit } from "./pages-credit";
+import { Industry, Notes, useSaved } from "./pages-profile";
+import { Research, Questions } from "./pages-overview";
+import { useLabels } from "./pages-common";
 
-import { Bonds, Valuation } from "./pages-analysis";
-import { Industry, Notes, Overview, useSaved } from "./pages-profile";
-import { csv, useLabels } from "./pages-common";
-import "./pages.css";
+const companies=["MSFT","AAPL","NVDA","CHTR","TSLA","AMZN","GOOGL","META"];
+const repo="https://github.com/Yara-p/FirmScope";
+const route=()=>location.hash.slice(1)||"MSFT";
 
-const companies = ["MSFT", "AAPL", "NVDA", "CHTR"];
-const repo = "https://github.com/Yara-p/FirmScope";
-const highlights = ["revenue_yoy", "gross_margin", "operating_margin", "net_margin", "roe", "roic", "fcf_margin", "current_ratio"];
-
-function Metrics({ report }: { report: Report }) {
-  const tr = useTranslation();
-  const [filter, choose] = useState("精选");
-  const groups = Array.from(new Set(report.cards.map(c => c.group).filter((g): g is string => !!g)));
-  const shown = report.cards.filter(c => filter === "精选" ? highlights.includes(c.metric_id) : filter === "全部" || c.group === filter);
-  return <>
-    <div className="mb-4 flex gap-1 overflow-x-auto pb-2" aria-label={tr("指标分类")}>
-      {["精选", "全部", ...groups].map(group =>
-        <button key={group} aria-pressed={filter === group} onClick={() => choose(group)}
-          className="shrink-0 rounded-full px-3 py-2 text-xs text-muted hover:text-ink aria-pressed:bg-good-soft aria-pressed:text-good">{tr(group)}</button>)}
-    </div>
-    <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {shown.map(card => <MetricCard key={card.metric_id} card={card} showBenchmark={false} />)}
-    </div>
-  </>;
-}
-
-function Dashboard({ entry, data, directory }: { entry: Entry; data?: Report|Filings; directory: Directory }) {
-  const tr = useTranslation(), t=useLabels();
-  const report = data && "cards" in data ? data : undefined;
-  const [section, select] = useState(0);
-  const sections=[t("Company","公司概况"),tr("三年报表"),tr("风险检查"),t("Industry","行业概况"),
-    t("Valuation & DCF","估值与 DCF"),t("Bonds & credit","债券与信用"),tr("申报文件"),t("Notes","研究笔记")];
-  const table=report?.financials;
-  return <NamesContext.Provider value={report?.names??{}}>
-    <nav className="mb-4 grid grid-cols-6 gap-1 rounded-xl border border-line bg-card p-1 sm:grid-cols-4 lg:flex"
-      aria-label={tr("财报分析")}>
-      {sections.map((s, i) => <button key={i} onClick={() => select(i)} aria-pressed={section === i}
-        className={"fs-tab flex-auto rounded-lg px-1 py-2.5 text-[13px] font-medium sm:text-sm "+(section===i?"fs-tab-on":"text-muted")+(i>=6?" max-sm:col-span-3 ":" max-sm:col-span-2")}>{s}</button>)}
-    </nav>
-    {!report && section<3 && <p className="mb-4 text-sm text-muted">{tr("此公司缺少可用的标准年度财务数据，请查看 SEC 原始申报。")}</p>}
-    {section===0 && <><Overview profile={directory.profiles?.[entry[2]]} report={report}/>{report && <Metrics report={report}/>}</>}
-    {section===1 && table && report && <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-        <p>{tr("点击科目查看公式与 SEC 出处，左右滑动查看各年数据。")}</p>
-        <button className="text-sm text-good" onClick={()=>csv(entry[0]+"-statements",[
-          ["Item","Unit",...table.years], ...table.rows.map(r=>[r.name_en,r.unit,...r.cells.map(c=>c.value)])])}>{t("Export CSV","导出 CSV")} ↓</button>
-      </div>
-      <FinancialTable data={table} sources={report.sources} />
-    </>}
-    {section===2 && report && <RedFlags flags={report.red_flags} sources={report.sources} />}
-    {section===3 && <Industry directory={directory} entry={entry}/>}
-    <div hidden={section!==4}><Valuation report={report} ticker={entry[0]}/></div>
-    <div hidden={section!==5}><Bonds report={report}/></div>
-    {(section===6 || (!report && section<3)) && <FilingList data={data} cik={entry[2]}/>}
-    {section===7 && <Notes entry={entry}/>}
-  </NamesContext.Provider>;
-}
-
-function currentTicker() {
-  return location.hash.slice(1).toUpperCase().replaceAll(".", "-") || companies[0];
-}
-
-function Company({ entry,directory,saved,toggle }: { entry: Entry;directory:Directory;saved:boolean;toggle:()=>void }) {
-  const t=useLabels();
-  const tr = useTranslation();
-  const [ticker, name, cik, coverage] = entry;
+function Company({entry,directory,saved,toggle,tab}:{
+  entry:Entry;directory:Directory;saved:boolean;toggle:()=>void;tab:string;
+}) {
+  const t=useLabels(),tr=useTranslation();
+  const [ticker,name,cik,coverage]=entry;
+  const body=useRef<HTMLDivElement>(null);
+  const p=directory.profiles?.[cik];
+  const group=directory.benchmarks?.mapping[ticker]?.[0];
+  const benchmark=group?directory.benchmarks?.groups[group]:undefined;
+  const tabs=[
+    ["info",tr("公司信息")],["industry",tr("行业")],["valuation",tr("估值&投资")],["credit",tr("债券与信用")],
+    ["chat",tr("AI 对话")],["notes",tr("我的笔记")],["filings",tr("申报文件")]
+  ];
+  const active=tabs.some(([key])=>key===tab)?tab:"info";
+  const [visited,visit]=useState<string[]>([]);
+  useEffect(()=>{
+    visit(prev=>prev.includes(active)?prev:[...prev,active]);
+    const id=requestAnimationFrame(()=>{
+      document.querySelector(".fs-tabs [aria-current=page]")?.scrollIntoView({inline:"nearest",block:"nearest"});
+      window.scrollTo(0,0);
+    });
+    return ()=>cancelAnimationFrame(id);
+  },[active,ticker]);
   const [data, setData] = useState<Report | Filings>();
   const [error, setError] = useState(false);
   const [attempt, retry] = useState(0);
@@ -101,71 +67,102 @@ function Company({ entry,directory,saved,toggle }: { entry: Entry;directory:Dire
     load().catch(() => { if (!signal.aborted) setError(true); });
     return () => controller.abort();
   }, [cik, coverage, attempt]);
-  const report = data && "cards" in data ? data : undefined;
-  return <>
-    <div className="fs-hero my-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-5">
-      <div className="min-w-0">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl"><span className="mr-2 text-good">{ticker}</span>{name}</h1>
-        <p className="mt-2 text-xs leading-5 text-muted">
-          {report && <>FY{report.latest_fiscal_year} · GAAP · </>}CIK {cik}
-          {data && <span className="block sm:inline"> <span className="hidden sm:inline">· </span>{tr("收录至")} {data.through}</span>}
-        </p>
+
+  const report=data && "cards" in data?data:undefined;
+  const latest=data?.filings[0];
+  const month=Number(p?.end?.slice(0,2));
+  const link=(key:string)=>"#"+ticker+"/"+key;
+  return <div className="space-y-4">
+    <TopbarPortal slot="chip">
+      <span aria-hidden className="hidden h-5 w-px shrink-0 bg-line sm:block" />
+      <a href={link("info")} title={name} className="hidden min-w-0 truncate whitespace-nowrap text-sm font-semibold hover:text-good sm:block md:max-w-48">{name}</a>
+    </TopbarPortal>
+    <TopbarPortal slot="tabs">
+      <nav aria-label={tr("公司页")} className="fs-tabs flex w-max max-w-full gap-0.5 overflow-x-auto rounded-[11px] p-[3px]">
+        {tabs.map(([key,label])=><a key={key} href={link(key)} aria-current={active===key?"page":undefined}
+          className={"fs-tab whitespace-nowrap rounded-lg px-3 py-1 text-[13px] "+(active===key?"fs-tab-on font-semibold":"text-muted")}>{label}</a>)}
+      </nav>
+    </TopbarPortal>
+    <div className="fs-hero rounded-2xl px-5 py-4">
+      <a href="#search" className="text-xs text-muted hover:text-ink">{tr("← 返回")}</a>
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h1 className="text-xl font-bold md:text-2xl">{name}</h1>
+        <span className="fs-brand-text font-[family-name:var(--font-brand)] text-xl font-bold tracking-wide">{ticker}</span>
+        <button onClick={toggle} aria-pressed={saved} className="rounded-md border border-line bg-card px-2 py-0.5 text-xs text-muted aria-pressed:text-good">{tr(saved?"★ 已收藏":"☆ 收藏")}</button>
       </div>
-      <div className="flex flex-wrap items-center gap-4">
-        <button onClick={toggle} aria-pressed={saved} className="text-sm font-semibold text-good">{saved?t("★ Saved","★ 已收藏"):t("☆ Save","☆ 收藏")}</button>
-        <a href={edgar(cik)} className="text-sm text-good hover:underline" target="_blank" rel="noreferrer">{tr("SEC 申报 ↗")}</a>
-        {report && <ClaudeExport entry={entry} report={report} />}
+      <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs text-muted [&>span]:rounded-full [&>span]:bg-neutral-soft [&>span]:px-2.5 [&>span]:py-0.5">
+        {p?.sic && <span>{tr("行业：")}<a className="text-good hover:underline" href={link("industry")}>{group||p.industry}</a> (SIC {p.sic})</span>}
+        {month>=1 && month<=12 && <span>{tr("财年截止：")}{tr(month+" 月")}</span>}
+        {p?.exchange && <span>{tr("交易所：")}{p.exchange}</span>}
+        {latest && <span>{tr("最新申报：")}<a href={latest.document||latest.url} target="_blank" rel="noreferrer" className="text-good underline">{latest.form} {latest.filing_date}</a></span>}
       </div>
     </div>
-    {error ? <p role="alert" className="text-sm">{tr("无法加载报告，请联网后重试。")}
-      <button className="ml-2 text-good" onClick={() => retry(n => n + 1)}>{tr("重试")}</button></p>
-      : !data && coverage ? <p role="status">{tr("加载中…")}</p>
-      : <Dashboard entry={entry} data={data} directory={directory} />}
-  </>;
+    <div className="flex gap-6 max-lg:gap-0">
+      <SectionNav root={body} resetKey={ticker+"/"+active+"/"+!!data}/>
+      <div ref={body} className="min-w-0 flex-1 [&_h2]:scroll-mt-[calc(var(--topbar-h)+1rem)]">
+        <ErrorBoundary resetKey={ticker+"/"+active}>
+          {error?<p role="alert">{tr("无法加载报告，请联网后重试。")} <button className="text-good" onClick={()=>retry(n=>n+1)}>{tr("重试")}</button></p>
+          : !data && coverage?<p role="status">{tr("加载中…")}</p>
+          : <NamesContext.Provider value={report?.names??{}}>
+            {active==="info" && <Research entry={entry} report={report} data={data} profile={p}/>}
+            {active==="industry" && <Industry directory={directory} entry={entry}/>}
+            {(visited.includes("valuation")||active==="valuation") && <div hidden={active!=="valuation"}><Valuation report={report} ticker={ticker} benchmark={benchmark} year={directory.benchmarks?.year}/></div>}
+            {(visited.includes("credit")||active==="credit") && <div hidden={active!=="credit"}><Credit report={report} entry={entry}/></div>}
+            {active==="filings" && <FilingList data={data} cik={cik}/>}
+            {active==="notes" && <Notes entry={entry}/>}
+            {active==="chat" && <Questions entry={entry} report={report}/>}
+          </NamesContext.Provider>}
+        </ErrorBoundary>
+      </div>
+    </div>
+    {active!=="chat" && <a href={link("chat")} aria-label={t("Open AI chat","打开 AI 对话")} style={{background:"var(--brand)"}}
+      className="fixed right-4 bottom-4 z-30 grid size-12 place-items-center rounded-full border border-white/30 text-white shadow-lg">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 16a8 8 0 1 1 4 4l-5 1Z"/></svg></a>}
+  </div>;
 }
 
-function Pages() {
-  const t=useLabels();
+function Pages(){
+  const tr=useTranslation(),t=useLabels();
+  const [path,navigate]=useState(route);
+  const [code,tab]=path.split("/");
+  const ticker=code.toUpperCase().replaceAll(".","-");
   const saved=useSaved("firmscope.public.favorites");
   const favorites=saved.text.split(",").filter(code=>/^[A-Z0-9-]+$/.test(code));
-  const tr = useTranslation();
-  const [ticker, setTicker] = useState(currentTicker);
+  const [update,offer]=useState(false);
   const [directory, setDirectory] = useState<Directory>();
   const [error, setError] = useState(false);
   useEffect(() => {
-    const onChange = () => setTicker(currentTicker());
+    const onChange=()=>{navigate(route());window.scrollTo(0,0);};
+    const controlled=!!navigator.serviceWorker?.controller;
+    const changed=()=>{if(controlled) offer(true);};
+    navigator.serviceWorker?.addEventListener("controllerchange",changed);
     window.addEventListener("hashchange", onChange);
     const controller = new AbortController();
     fetch(import.meta.env.BASE_URL + "directory.json", { signal: controller.signal })
       .then(res => res.json()).then(setDirectory)
       .catch(() => { if (!controller.signal.aborted) setError(true); });
     return () => {
+      navigator.serviceWorker?.removeEventListener("controllerchange",changed);
       controller.abort();
       window.removeEventListener("hashchange", onChange);
     };
   }, []);
   const entry = directory?.entries.find(item => item[0] === ticker);
-  return <>
-    <div className="fs-bg" aria-hidden />
-    <header className="fs-topbar border-b border-line">
-      <div className="mx-auto flex max-w-[1180px] items-center gap-1.5 px-3 py-3 sm:gap-3 sm:px-4">
-        <Logo />
-        <span className="hidden rounded border border-line px-2 py-1 text-xs text-muted sm:inline">{tr("公开版")}</span>
-        <a href={repo} className="ml-auto whitespace-nowrap text-xs text-muted hover:text-good max-[350px]:text-[0px]" aria-label="GitHub">GitHub <span className="text-xs">↗</span></a>
-        <ThemeToggle />
-        <LanguageSwitch />
-      </div>
-    </header>
-    <main className="mx-auto max-w-[1180px] px-4 py-6">
-      {error ? <p role="alert">{tr("部分数据加载失败，请联网后刷新。")} <button onClick={() => location.reload()}>{tr("重试")}</button></p>
-        : !directory ? <p role="status">{tr("加载中…")}</p>
-        : <>
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-5">
+
+  return <AppFrame home={<a className="shrink-0 max-[350px]:[&_svg+span]:hidden" aria-label={tr("FirmScope 首页")} href="#search"><Logo/></a>}
+    tools={<a href="#search" className="p-2 text-muted hover:text-good" aria-label={t("Search companies","搜索公司")} title={t("Search companies","搜索公司")}>
+      <svg viewBox="0 0 24 24" className="size-5" stroke="currentColor" fill="none" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></a>}>
+    {update && <button className="mb-4 w-full rounded-lg bg-good-soft p-2 text-sm text-good" onClick={()=>location.reload()}>{t("Update available · Reload FirmScope","已有新版本 · 重新加载")}</button>}
+    {saved.failed && <p role="alert">{t("Unable to save watchlist.","自选股保存失败")}</p>}
+    {error?<p role="alert">{tr("部分数据加载失败，请联网后刷新。")} <button onClick={()=>location.reload()}>{tr("重试")}</button></p>
+      :!directory?<p role="status">{tr("加载中…")}</p>
+      :entry?<Company key={ticker} entry={entry} directory={directory} tab={tab} saved={favorites.includes(ticker)}
+        toggle={()=>saved.save((favorites.includes(ticker)?favorites.filter(v=>v!==ticker):[...favorites,ticker]).join(","))}/>
+      :<div className="mx-auto max-w-3xl space-y-5 py-10">
+        <h1 className="text-3xl font-bold tracking-tight">Firm<span className="fs-brand-text">Scope</span></h1>
+        {code!=="search" && <p role="alert">{tr("没有匹配的公司。请尝试其他代码或名称。")}</p>}
+          <div className="flex flex-col gap-3 ">
             <CompanySearch directory={directory} />
-            <nav className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-card p-1 md:w-80" aria-label={tr("选择公司")}>
-              {companies.map(code => <a key={code} href={"#" + code} aria-current={ticker === code ? "page" : undefined}
-                className={"fs-tab rounded-lg py-2 text-center text-sm font-semibold " + (code === ticker ? "fs-tab-on" : "text-muted")}>{code}</a>)}
-            </nav>
           </div>
           <p className="mt-3 text-xs leading-5 text-muted">
             {directory.entries.length.toLocaleString("en-US")} {tr("个股票代码")} · {directory.reports.toLocaleString("en-US")} {tr("份财务报告")} · {tr("非实时数据")} {directory.through && "· "+directory.through}
@@ -173,17 +170,14 @@ function Pages() {
           {favorites.length>0 && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
             <span className="text-muted">{t("Watchlist","自选股")}</span>{favorites.map(code=><a key={code} href={"#"+code} className="rounded-lg bg-good-soft px-2 py-1.5 font-medium text-good">★ {code}</a>)}
           </div>}
-          {saved.failed && <p role="alert">{t("Unable to save watchlist in this browser.","此浏览器无法保存自选股。")}</p>}
-          {entry ? <Company key={ticker} entry={entry} directory={directory} saved={favorites.includes(ticker)}
-            toggle={()=>saved.save((favorites.includes(ticker)?favorites.filter(v=>v!==ticker):[...favorites,ticker]).join(","))} /> :
-            <p className="my-6" role="alert">{tr("没有匹配的公司。请尝试其他代码或名称。")}</p>}
-        </>}
-      <footer className="mt-8 border-t border-line py-5 text-xs leading-6 text-muted">
-        {tr("数据来自 SEC 公开申报。通用指标可能不适用于银行、保险等行业，请核对原始文件。")}
-        {" "}<a className="text-good underline" href={repo + "#local-setup"}>{tr("本机完整版")}</a>
-      </footer>
-    </main>
-  </>;
+
+        <div className="grid gap-2 sm:grid-cols-2">{companies.map(sym=><a key={sym} href={"#"+sym} className="fs-card rounded-xl border border-line bg-card p-4 text-sm"><strong className="mr-2 text-good">{sym}</strong>{directory.entries.find(row=>row[0]===sym)?.[1]}</a>)}</div>
+      </div>}
+    <footer className="mt-8 border-t border-line py-5 text-xs leading-6 text-muted">
+      {tr("公开版")} · {tr("非实时数据")} {directory?.through} · {entry && <a className="text-good" href={edgar(entry[2])} target="_blank" rel="noreferrer">{tr("SEC 申报 ↗")}</a>}
+      <p>{tr("数据来自 SEC 公开申报。通用指标可能不适用于银行、保险等行业，请核对原始文件。")} <a href={repo} className="text-good">GitHub ↗</a></p>
+    </footer>
+  </AppFrame>;
 }
 
 initTheme();

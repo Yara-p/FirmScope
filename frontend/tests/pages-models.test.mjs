@@ -1,7 +1,7 @@
 // Run with Node 22.18+ using node --test frontend/tests/pages-models.test.mjs
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {dcf,impliedGrowth,bond,ytm,median} from "../src/pages-models.ts";
+import {dcf,impliedGrowth,bond,ytm,median,simulate} from "../src/pages-models.ts";
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8, a+" differs from "+b);
 const inputs={sales:100,growth:.08,margin:.17,rate:.1,terminal:.025,debt:12,shares:20};
@@ -30,4 +30,16 @@ test("peer medians skip missing values and preserve zero",()=>{
   assert.equal(median([null,0,1]),.5);
   assert.equal(median([5,null,1,3]),3);
   assert.equal(median([]),null);
+});
+test("scenario simulation is repeatable and stays within the extreme cases",()=>{
+  const widths=[.03,.02,.01,.005];
+  const a=simulate(inputs,widths);
+  assert.equal(a.dist.histogram.counts.reduce((x,y)=>x+y),10000);
+  assert.ok(a.bear<=a.values[0] && a.values.at(-1)<=a.bull);
+  near(a.base,dcf(inputs).value);
+  near(a.dist.p50,simulate(inputs,widths).dist.p50);
+  assert.ok(a.dist.p10<a.dist.p50 && a.dist.p50<a.dist.p90);
+  assert.ok(a.rows.every((row,i)=>!i||a.rows[i-1].spread>=row.spread));
+  assert.equal(simulate(inputs,[.03,.02,.08,.01]),null);
+  assert.equal(simulate(inputs,[0,0,0,0]),null);
 });

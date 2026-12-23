@@ -60,6 +60,8 @@ const chinese: Record<string, string> = {
 const english: Record<string, string> = {
   ...labels,
   "未披露任何 Debt 科目": "No debt line items reported",
+  "按报告分部（Segment）": "By reportable segment",
+  "按地区（Geography）": "By geography",
   "未导入 Damodaran 数据：在 backend/ 下运行 python -m app.pipeline.benchmarks import damodaran <年份>":
     "Industry benchmarks have not been imported. Run python -m app.pipeline.setup_data on the server.",
   "未导入 Damodaran 数据": "Damodaran data has not been imported",

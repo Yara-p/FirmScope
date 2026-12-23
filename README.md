@@ -6,7 +6,7 @@ FirmScope is a research app for US company filings. Explore annual figures, chec
 
 Choose **English** (default), **中文** or **Mix** from the top-right menu. Mix keeps Chinese navigation and English financial terms. Each browser remembers its preference. New chat requests follow the selected language. Saved conversations, notes, original filings and some server-generated analysis retain their original wording.
 
-For Android with your computer off, use the [GitHub Pages edition](https://yara-p.github.io/FirmScope/#TSLA). Search by ticker, company name or SEC CIK. The site runs in your browser and needs no server account.
+For Android with your computer off, use the [GitHub Pages edition](https://yara-p.github.io/FirmScope/#TSLA). Use the magnifying glass or the FirmScope logo to search by ticker, company name or SEC CIK. The site runs in your browser and needs no server account.
 
 ## Which edition should I use?
 
@@ -19,12 +19,13 @@ For Android with your computer off, use the [GitHub Pages edition](https://yara-
 
 The public edition uses the SEC [ticker list](https://www.sec.gov/files/company_tickers.json) and [Company Facts and Submissions archives](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). Results marked **Report** have annual revenue usable by FirmScope’s US GAAP calculations. **Filings** lists selected periodic reports, current reports, proxies and offering documents. Use **SEC filings** to check newer filings or download original documents. General ratios may not apply to specialized industries.
 
-- **Industry** groups companies by SEC SIC code. Compare the selected issuer with peers, match the fiscal year, sort by a metric or export the results. Medians use one report per issuer with available data.
-- **Valuation & DCF** uses annual data and a price you enter. Adjust shares, net debt and growth, estimate WACC, compare scenarios, solve for implied growth and export a ten-year forecast. Operating cash flow less capex is a simplified cash-flow proxy that can include interest. Check all assumptions.
-- **Bonds & credit** shows reported debt maturities and credit ratios where available. Supply the bond terms for price, yield, duration and rate stress tests. Example terms are illustrative.
+- **Overview** uses the original company profile, segment charts, financial metrics, statement and risk check components. Editorial business profiles cover the eight featured companies. Additional segment data, risk headings, debt issues and issuer-reported ratings depend on the selected filings and their tagging. Other issuers show a factual profile based on the SEC directory and financial statements.
+- **Industry** includes selected aggregate benchmarks from [Aswath Damodaran, NYU Stern](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datacurrent.html) and the [Census Quarterly Financial Report](https://www.census.gov/econ/qfr/). Source classifications, periods and definitions differ. The peer screener groups companies by SEC SIC code. Compare the selected issuer with peers, match the fiscal year, sort by a metric or export the results. Medians use one report per issuer with available data.
+- **Valuation & DCF** uses annual data and a price you enter. Adjust shares, net debt and growth, estimate WACC, edit screening rules, compare scenarios, run 10,000 simulations, solve for implied growth and export a ten-year forecast. Operating cash flow less capex is a simplified cash-flow proxy that can include interest. Check all assumptions.
+- **Bonds & credit** shows reported debt maturities and credit ratios where available. Supply the bond terms for price, yield, duration and rate stress tests. Example terms are illustrative. Individual debt quotes and fiscal year-end price inputs stay in browser storage. Disclosures may aggregate several issues. Confirm terms and balances in the linked filing.
 - **Notes** and the watchlist stay in the current browser. Sites sharing the same GitHub Pages origin can access that storage. Avoid sensitive data and export your notes before clearing site data.
 
-**Copy for Claude** prepares a question with public statements, ratios and source links. Review the text, copy it and paste it in your own Claude chat. Nothing is sent automatically. GitHub Pages runs no Claude CLI, and needs no AI credentials.
+The public **AI chat** tab offers local metric lookup and a handoff to your own account. **Copy for Claude** prepares a question with public statements, ratios and source links. Review the text, copy it and paste it in your own Claude chat. Nothing is sent automatically. GitHub Pages runs no Claude CLI, and needs no AI credentials.
 
 ## Local setup
 
@@ -70,10 +71,12 @@ To refresh the public snapshot, use the backend virtual environment from the pro
 ```sh
 python backend/scripts/pages_catalog.py --download
 python backend/scripts/pages_profiles.py
+python backend/scripts/pages_details.py
+python backend/scripts/pages_benchmarks.py 2026 2026Q2
 python backend/scripts/build_pages.py --catalog
 ```
 
-The first command downloads both bulk archives (about 3 GB combined) and ticker file into ignored local storage and generates compressed issuer reports. Omit `--download` to reuse the archives. The second command adds company profiles, peer metrics and filing links. The last command bundles the directory, reports, manifest and offline cache. Without `--catalog` it builds a four-company fixture preview for development only. Run the browser calculation tests with `node --test frontend/tests/pages-models.test.mjs` on Node 22.18+.
+The first command downloads both bulk archives (about 3 GB combined) and ticker file into ignored local storage and generates compressed issuer reports. Omit `--download` to reuse the archives. The second command adds company profiles, peer metrics and filing links. The third step parses selected SEC 10-Ks into a temporary in-memory database without accessing the local app database. Pass specific tickers to update a subset. The optional fourth step uses the original project's public benchmark workbooks under `backend/data/raw/damodaran/<year>` and `backend/data/raw/qfr/<quarter>`. Download the corresponding periods with the benchmark pipeline described in `config/benchmarks.yaml`. Omit this step if the files are unavailable. The last command bundles the directory, reports, manifest and offline cache. Without `--catalog` it builds a four-company fixture preview for development only. Run the browser calculation tests with `node --test frontend/tests/pages-models.test.mjs` on Node 22.18+.
 
 Publish only the contents of `frontend/dist-pages/` to the root of the `gh-pages` branch. GitHub Pages serves that branch at `/FirmScope/`. The snapshot stays available with your computer off and changes only when rebuilt and published. The default `npm run build` produces `frontend/dist/` for FastAPI. For optional self-hosting see the [private Ubuntu guide](deploy/README.md).
 

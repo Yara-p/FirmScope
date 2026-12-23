@@ -60,3 +60,40 @@ export function bond(coupon:number, years:number, freq:number, yieldRate:number)
 export function ytm(coupon:number, years:number, freq:number, price:number) {
   return price>0 ? solve(y=>bond(coupon,years,freq,y)?.price ?? NaN,price,-.5,1.5) : null;
 }
+
+// Deterministic independent triangular draws. The bounded ranges keep terminal growth below WACC.
+export function simulate(model:Inputs, widths:number[], n=10000) {
+  const base=dcf(model);
+  if (!base || widths.length!==4 || widths.some(v=>v<0 || !Number.isFinite(v)) || n<1 || n>10000) return null;
+  const [g,m,r,t]=widths;
+  const low={...model,growth:model.growth-g,margin:model.margin-m,rate:model.rate-r,terminal:model.terminal-t};
+  const high={...model,growth:model.growth+g,margin:model.margin+m,rate:model.rate+r,terminal:model.terminal+t};
+  if(!dcf(low) || !dcf(high) || high.terminal>=low.rate) return null;
+  let seed=74621;
+  function draw(x:number,w:number) {
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+    const u=seed/4294967296;
+    return x+w*(u<.5?Math.sqrt(2*u)-1:1-Math.sqrt(2-2*u));
+  }
+  const values:number[]=[];
+  for(let i=0;i<n;i++){
+    const run=dcf({...model,growth:draw(model.growth,g),margin:draw(model.margin,m),
+      rate:draw(model.rate,r),terminal:draw(model.terminal,t)});
+    if(!run)return null;
+    values.push(run.value);
+  }
+  values.sort((a,b)=>a-b);
+  const first=values[0],span=values[n-1]-first;
+  const counts=new Array<number>(40).fill(0);
+  if(!Number.isFinite(span)||!span)return null;
+  const edges=Array.from({length:41},(_,i)=>first+span*(i/40));
+  for(const v of values)counts[Math.min(39,Math.floor((v-first)/span*40))]++;
+  const q=(x:number)=>values[Math.round((n-1)*x)];
+  const labels={growth:"growth",margin:"fcf_margin",rate:"wacc",terminal:"terminal_growth"} as const;
+  const rows=(Object.keys(labels) as (keyof typeof labels)[]).map(k=>{
+    const a=dcf({...model,[k]:low[k]})!.value,b=dcf({...model,[k]:high[k]})!.value;
+    return {param:labels[k],low_input:low[k],high_input:high[k],value_at_low:a,value_at_high:b,spread:Math.abs(a-b),note:null};
+  }).sort((a,b)=>b.spread-a.spread);
+  return {values,rows,dist:{unavailable_reason:null,n,n_valid:n,histogram:{edges,counts},p10:q(.1),p50:q(.5),p90:q(.9)},
+    bear:dcf({...low,rate:high.rate})!.value,base:base.value,bull:dcf({...high,rate:low.rate})!.value};
+}

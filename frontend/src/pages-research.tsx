@@ -5,8 +5,18 @@ import type { CompanyInfo, SourceFiling } from "./lib/companyInfo";
 // The directory maps multiple share classes to the same SEC report by CIK.
 export type Entry = [ticker: string, name: string, cik: string, coverage: 0 | 1 | 2];
 export type Profile = { sic?: string; industry?: string; end?: string; exchange?: string; location?: string; fy?: number; values?: (number|null)[] };
-export type Directory = { entries: Entry[]; reports: number; through?: string; profiles?: Record<string,Profile>; peerKeys?: string[] };
-export type Filings = { through: string; filings: (SourceFiling & {document?:string})[] };
+type IndustryStats = Record<string,Record<string,number>>;
+export type Benchmarks = {year:string;quarter:string;groups:IndustryStats;census:IndustryStats;mapping:Record<string,[string|null,string|null]>};
+export type Directory = { entries: Entry[]; reports: number; through?: string; profiles?: Record<string,Profile>; peerKeys?: string[]; benchmarks?:Benchmarks };
+export type Instrument = {
+  name:string; principal:number; coupon:number|null; coupon_max:number|null; maturity_year:number|null;
+  maturity_year_max:number|null; maturity_date:string|null; rate_type:string|null; currency:string|null; is_loan:boolean;
+};
+export type FilingDetail = {
+  url:string; end:string; accession:string; risks?:string[]; instruments?:Instrument[]; debtSource?:string;
+  ratings:{rating:string;scope:string;as_of:string|null}[]; segments?:import("./lib/research").Segments;
+};
+export type Filings = { through: string; filings: (SourceFiling & {document?:string})[]; detail?:FilingDetail };
 export type Report = Pick<CompanyInfo, "cards" | "names" | "financials" | "red_flags" | "sources" | "latest_fiscal_year"> & Filings;
 export const edgar = (cik: string) => "https://www.sec.gov/edgar/browse/?CIK=" + cik;
 

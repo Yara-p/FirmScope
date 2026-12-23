@@ -28,6 +28,6 @@ export function download(name:string,text:string) {
   setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
 export function csv(name:string,rows:(string|number|null)[][]) {
-  const encode=(v:number|string|null)=>typeof v==="string" ? '"'+v.replaceAll('"','""')+'"' : v??"";
+  const encode=(v:number|string|null)=>typeof v==="string" ? '"'+(/^[\s]*[=+@-]/.test(v)?"'":"")+v.replaceAll('"','""')+'"' : Number.isFinite(v)?v:"";
   download(name+".csv","\uFEFF"+rows.map(r=>r.map(encode).join(",")).join("\r\n"));
 }

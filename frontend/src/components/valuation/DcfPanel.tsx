@@ -21,7 +21,7 @@ const TORNADO_LABEL: Record<TornadoRow["param"], string> = {
 };
 
 /** 模拟分布直方图：P10–P90 区间着色，竖线 = 中位数 / 股价 */
-function Histogram({ dist, price }: { dist: DcfDistribution; price: number | null }) {
+export function Histogram({ dist, price }: { dist: DcfDistribution; price: number | null }) {
   const tr = useTranslation();
   const h = dist.histogram;
   if (!h || dist.p10 === undefined || dist.p50 === undefined || dist.p90 === undefined) return null;
@@ -86,7 +86,7 @@ function Histogram({ dist, price }: { dist: DcfDistribution; price: number | nul
 }
 
 /** 龙卷风图：一次只把一个假设从最低换到最高，每股价值的变动范围；条越长越关键 */
-function Tornado({ rows, base, price }: { rows: TornadoRow[]; base: number | null; price: number | null }) {
+export function Tornado({ rows, base, price }: { rows: TornadoRow[]; base: number | null; price: number | null }) {
   const tr = useTranslation();
   if (rows.length === 0) return null;
   const vals = rows.flatMap((r) => [r.value_at_low, r.value_at_high]);

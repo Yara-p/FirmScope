@@ -32,10 +32,26 @@ def copy_reports(full):
     target.mkdir()
     if full:
         catalog = json.loads((CATALOG / "directory.json").read_bytes())
+        benchmarks = CATALOG / "benchmarks.json"
+        if benchmarks.exists():
+            catalog["benchmarks"] = json.loads(benchmarks.read_bytes())
+        details_path = CATALOG / "details.json"
+        details = json.loads(details_path.read_bytes()) if details_path.exists() else {}
         for cik in {cik for _, _, cik, mode in catalog["entries"] if mode}:
             if len(cik) != 10 or not cik.isdigit():
                 raise ValueError("Invalid CIK")
-            shutil.copyfile(CATALOG / "reports" / f"{cik}.bin", target / f"{cik}.bin")
+            src = CATALOG / "reports" / f"{cik}.bin"
+            dest = target / src.name
+            if cik not in details:
+                shutil.copyfile(src, dest)
+                continue
+            report = json.loads(gzip.decompress(src.read_bytes()))
+            extra = details[cik]
+            annual = next((f for f in report["filings"] if f["form"] == "10-K"), None)
+            if annual and annual.get("document") == extra["url"] and annual["accession_number"] == extra["accession"]:
+                report["detail"] = extra
+            payload = json.dumps(report, allow_nan=False, separators=(",", ":"), ensure_ascii=False).encode()
+            dest.write_bytes(gzip.compress(payload, compresslevel=6, mtime=0))
     else:
         entries = []
         for ticker in TICKERS:
