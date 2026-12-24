@@ -8,7 +8,17 @@ export type Entry = [ticker: string, name: string, cik: string, coverage: 0 | 1 
 export type Profile = { sic?: string; industry?: string; end?: string; exchange?: string; location?: string; fy?: number; values?: (number|null)[] };
 type IndustryStats = Record<string,Record<string,number>>;
 export type Benchmarks = {year:string;quarter:string;groups:IndustryStats;census:IndustryStats;mapping:Record<string,[string|null,string|null]>};
-export type Directory = { entries: Entry[]; reports: number; through?: string; profiles?: Record<string,Profile>; peerKeys?: string[]; benchmarks?:Benchmarks };
+type Observation = {value:number; asOf:string; url:string};
+export type Market = {treasury?:Observation; erp?:Observation; fund?:{prices:Record<string,[string,number]>;asOf:string;url:string}};
+export type MarketDefaults = {treasury?:Observation; erp?:Observation; stock?:Observation};
+export function marketDefaults(market:Market|undefined,[ticker,,cik]:Entry):MarketDefaults {
+  const fund=market?.fund, item=fund?.prices[ticker];
+  const age=fund?(Date.now()-Date.parse(fund.asOf))/86400000:Infinity;
+  const stock=fund && item?.[0]===cik && item[1]>0 && age>=0 && age<=160
+    ? {value:item[1],asOf:fund.asOf,url:fund.url} : undefined;
+  return {treasury:market?.treasury,erp:market?.erp,stock};
+}
+export type Directory = { market?:Market; entries: Entry[]; reports: number; through?: string; profiles?: Record<string,Profile>; peerKeys?: string[]; benchmarks?:Benchmarks };
 export type Instrument = {
   name:string; principal:number; coupon:number|null; coupon_max:number|null; maturity_year:number|null;
   maturity_year_max:number|null; maturity_date:string|null; rate_type:string|null; currency:string|null; is_loan:boolean;

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "./i18n/language";
 import { bond, dcf, impliedGrowth, median, ytm } from "./pages-models";
 import { amount, csv, field, fmt, hint, panel, pct, Stats, usd, useLabels } from "./pages-common";
-import type { Report } from "./pages-research";
+import type { MarketDefaults, Report } from "./pages-research";
 import { formatValue } from "./lib/format";
 
 const parse = (v:string) => v.trim() ? Number(v) : NaN;
@@ -21,9 +21,16 @@ function useFields<T extends Record<string,string>>(defaults:T) {
   return {values,input,reset:()=>set(defaults),set};
 }
 
-function CapitalCost({apply}:{apply:(rate:string)=>void}) {
+export const percentInput=(value?:number)=>value==null?"":initial(value*100);
+type Assumptions={market?:MarketDefaults; benchmark?:Record<string,number>; year?:string};
+
+function CapitalCost({apply,market,benchmark,year}:Assumptions & {apply:(rate:string)=>void}) {
   const t=useLabels(),tr=useTranslation();
-  const {values:v,input}=useFields({rf:"",beta:"",erp:"",cost:"",tax:"",weight:""});
+  const {values:v,input}=useFields({
+    rf:percentInput(market?.treasury?.value),beta:initial(benchmark?.beta??NaN),erp:percentInput(market?.erp?.value),
+    cost:percentInput(benchmark?.cost_of_debt),tax:percentInput(benchmark?.effective_tax_rate),
+    weight:percentInput(benchmark?.debt_to_capital)
+  });
   const equity=parse(v.rf)+parse(v.beta)*parse(v.erp);
   const tax=parse(v.tax)/100,weight=parse(v.weight)/100;
   const debt=parse(v.cost)*(1-tax);
@@ -31,8 +38,11 @@ function CapitalCost({apply}:{apply:(rate:string)=>void}) {
   const valid=Number.isFinite(rate) && rate>0 && tax>=0 && tax<=1 && weight>=0 && weight<=1;
   return <details className="rounded-lg border border-line px-3 py-2 text-sm">
     <summary className="cursor-pointer font-medium text-good">{t("Estimate discount rate with WACC","计算加权平均资本成本 (WACC)")}</summary>
-    <p className={hint+" my-2"}>{t("Supply your assumptions. Cost of equity equals the risk-free rate plus beta times the equity premium. Weight equity and after-tax debt by market value.",
-      "请自行输入假设。权益成本为无风险利率加上贝塔系数乘以股权风险溢价。按市值对权益成本与税后债务成本加权。")}</p>
+    <p className={hint+" my-2"}>{t("Review the editable defaults. Cost of equity equals the risk-free rate plus beta times the equity premium. Weight equity and after-tax debt by market value.",
+      "请核对默认假设，可自行修改。权益成本为无风险利率加上贝塔系数乘以股权风险溢价。按市值对权益成本与税后债务成本加权。")}
+      {benchmark && " · "+t("Industry inputs","行业参数")+" · Damodaran "+year}
+      {market?.treasury && <a className="text-good" href={market.treasury.url} target="_blank" rel="noreferrer"> · {t("US 10Y","美国十年期国债")} {market.treasury.asOf}</a>}
+      {market?.erp && <a className="text-good" href={market.erp.url} target="_blank" rel="noreferrer"> · {t("NYU premium","纽约大学股权溢价")} {market.erp.asOf}</a>}</p>
     <div className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
       {input("rf",t("Risk-free rate (%)","无风险利率 (%)"))}{input("beta",t("Equity beta","权益贝塔"))}
       {input("erp",t("Equity premium (%)","股权溢价 (%)"))}{input("cost",t("Pre-tax debt cost (%)","税前债务成本 (%)"))}
@@ -76,7 +86,7 @@ function Strategies({report,price,cap}:{report?:Report;price:number;cap:number})
   </div>;
 }
 
-export function Valuation({report,ticker,benchmark,year}:{report?:Report;ticker:string;benchmark?:Record<string,number>;year?:string}) {
+export function Valuation({report,ticker,benchmark,year,market}:Assumptions & {report?:Report;ticker:string}) {
   const t=useLabels(),tr=useTranslation();
   const metric=(id:string)=>report?.cards.find(c=>c.metric_id===id);
   const mm=(id:string)=>amount(report,id)/1e6;
@@ -87,9 +97,9 @@ export function Valuation({report,ticker,benchmark,year}:{report?:Report;ticker:
     return c.value!=null && cost!=null?c.value-cost:null;
   })??[]);
   const {values:v,input,reset,set}=useFields({
-    price:"", sales:initial(mm("revenue")), shares:initial(mm("diluted_shares")), debt:initial(mm("net_debt")),
+    price:initial(market?.stock?.value??NaN), sales:initial(mm("revenue")), shares:initial(mm("diluted_shares")), debt:initial(mm("net_debt")),
     growth:growth==null?"":String(+Math.min(25,Math.max(-10,growth*100)).toFixed(3)),
-    margin:margin!=null && margin>0?String(+(margin*100).toFixed(3)):"", rate:"10", terminal:"2.5",
+    margin:margin!=null && margin>0?String(+(margin*100).toFixed(3)):"", rate:benchmark?.wacc && benchmark.wacc>0.025?percentInput(benchmark.wacc):"10", terminal:"2.5",
   });
   const price=parse(v.price);
   const model={sales:parse(v.sales),shares:parse(v.shares),debt:parse(v.debt),growth:parse(v.growth)/100,
@@ -102,18 +112,19 @@ export function Valuation({report,ticker,benchmark,year}:{report?:Report;ticker:
   const rates=[-1,0,1].map(d=>model.rate+d/100);
   const terminals=[-1,0,1].map(d=>model.terminal+d/100);
   return <div className="space-y-8">
-    <Module index={1} title={t("Valuation metrics","估值指标")} source="SEC XBRL">
+    <Module index={1} title={t("Valuation metrics","估值指标")} source={market?.stock?"SEC XBRL · SEC N-PORT "+market.stock.asOf:"SEC XBRL"}>
       <section className="space-y-2">
       <div className="flex items-baseline justify-between gap-3"><span className="font-semibold">{ticker} · USD</span>
         <button className="text-sm text-good" onClick={reset}>{t("Reset inputs","重置参数")}</button></div>
-      <details className={hint}><summary className="cursor-pointer text-good">{t("Adjust financial inputs","调整财务参数")}</summary><p>{report && "FY"+report.latest_fiscal_year+" · "}{t("Enter a price in USD. Annual diluted shares are a proxy. Adjust for splits, share classes and recent changes. All fields are editable.",
-        "请输入美元股价。默认采用年度稀释股数，请按拆股、股类及最新数据调整。所有参数均可修改。")}</p>
+      <details className={hint}><summary className="cursor-pointer text-good">{t("Adjust financial inputs","调整财务参数")}</summary><p>{report && "FY"+report.latest_fiscal_year+" · "}{t("Prices are in USD. Replace historical prices with a current quote. Annual diluted shares are a proxy. Adjust for splits, share classes and recent changes. All fields are editable.",
+        "股价以美元计，请用最新报价替换历史股价。默认采用年度稀释股数，请按拆股、股类及最新数据调整。所有参数均可修改。")}
+        {market?.stock && <a className="text-good" href={market.stock.url} target="_blank" rel="noreferrer"> · {t("Historical price from fund holdings","基金持仓推算历史股价")} · SEC N-PORT {market.stock.asOf} ↗</a>}</p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {input("sales",t("Revenue ($M)","营收 (百万美元)"))}
         {input("shares",t("Shares (M)","股数 (百万股)"))}
         {input("debt",t("Net debt ($M)","净债务 (百万美元)"))}
       </div></details>
-      <div className="max-w-48">{input("price",t("Share price ($)","每股价格 ($)"),t("Your quote","手动输入"))}</div>
+      <div className="max-w-48">{input("price",t("Share price ($)","每股价格 ($)")+(market?.stock && price===market.stock.value?" · "+t("Historical","历史")+" "+market.stock.asOf:""),t("Your quote","手动输入"))}</div>
       {report?.financials && <Multiples report={report} ticker={ticker} price={price} model={model} benchmark={benchmark} year={year}/>}
       {price>0 && <Stats items={[
         [t("Market cap","市值"),money(cap)],[t("Enterprise value","企业价值"),money(ev)],
@@ -138,11 +149,11 @@ export function Valuation({report,ticker,benchmark,year}:{report?:Report;ticker:
         {input("rate",t("Discount rate (%)","折现率 (%)"))}
         {input("terminal",t("Terminal growth (%)","永续增长率 (%)"))}
       </div>
-      <p className={hint}>{t("Where available, growth starts at 3-year revenue CAGR capped at −10% to 25%. It fades to terminal growth over years 6–10. Margin starts at the positive median of available FCF margins over five years. Operating cash flow less capex approximates firm cash flow and can include interest. Rates are illustrative. Review all assumptions.",
-      "默认增长率采用三年营收复合增速，限制在 −10% 至 25%，第六至十年线性过渡至永续增速。利润率默认取近五年可用自由现金流率的中位数（须为正）。经营现金流减资本开支近似企业现金流，可能包含利息。折现率与永续增速仅为示例，请核对假设。")}</p>
+      <p className={hint}>{t("Where available, growth starts at 3-year revenue CAGR capped at −10% to 25%. It fades to terminal growth over years 6–10. Margin starts at the positive median of available FCF margins over five years. Operating cash flow less capex approximates firm cash flow and can include interest. The initial discount rate uses industry WACC when above terminal growth, otherwise an illustrative 10%. Review all assumptions.",
+      "默认增长率采用三年营收复合增速，限制在 −10% 至 25%，第六至十年线性过渡至永续增速。利润率默认取近五年可用自由现金流率的中位数（须为正）。经营现金流减资本开支近似企业现金流，可能包含利息。行业 WACC 高于默认永续增速时用作初始折现率，否则采用示例值 10%，请核对假设。")}</p>
       {afterSbc!=null && afterSbc>0 && <button className="mr-4 text-xs text-good" onClick={()=>set({...v,margin:String(+(afterSbc*100).toFixed(3))})}>{t("Use median FCF margin after stock compensation","采用扣除股权激励后的现金流率中位数")} · {pct(afterSbc)}</button>}
       {benchmark?.wacc && <button className="text-xs text-good" onClick={()=>set({...v,rate:String(+(benchmark.wacc*100).toFixed(3))})}>{t("Use industry WACC","使用行业 WACC")} · {pct(benchmark.wacc)} · Damodaran {year}</button>}
-      <CapitalCost apply={rate=>set({...v,rate})}/>
+      <CapitalCost market={market} benchmark={benchmark} year={year} apply={rate=>set({...v,rate})}/>
       {result ? <div className="rounded-lg border border-good/30 p-2"><Stats items={[
         [t("Model value / share","模型每股价值"),usd(result.value)],
         [t("Gap to price","相对股价差异"),price>0?pct(result.value/price-1):"—"],
@@ -198,10 +209,10 @@ export function MaturityWall({report}:{report:Report}){
         </div>;
 }
 
-export function Bonds({report}:{report?:Report}) {
+export function Bonds({report,treasury}:{report?:Report;treasury?:MarketDefaults["treasury"]}) {
   const t=useLabels(),tr=useTranslation();
   const [solvePrice,toggle]=useState(false);
-  const {input,values:v}=useFields({coupon:"5",years:"10",freq:"2",price:"100",yield:"5",shock:"100",benchmark:""});
+  const {input,values:v}=useFields({coupon:"5",years:"10",freq:"2",price:"100",yield:"5",shock:"100",benchmark:percentInput(treasury?.value)});
   const coupon=parse(v.coupon)/100,years=parse(v.years),freq=parse(v.freq);
   const y=solvePrice?parse(v.yield)/100:ytm(coupon,years,freq,parse(v.price));
   const base=y==null?null:bond(coupon,years,freq,y);
@@ -229,7 +240,7 @@ export function Bonds({report}:{report?:Report}) {
         {input("coupon",t("Annual coupon (%)","年票息 (%)"))}{input("years",t("Years left","剩余年限"))}
         {input("freq",t("Payments / year (1, 2, 4)","年付息次数 (1, 2, 4)"))}
         {solvePrice?input("yield",t("Yield (%)","到期收益率 (%)")):input("price",t("Price per 100","每百元价格"))}
-        {input("shock",t("Yield shock (bp)","收益率变动 (基点)"))}{input("benchmark",t("Benchmark yield (%)","基准收益率 (%)"),t("Optional","可选"))}
+        {input("shock",t("Yield shock (bp)","收益率变动 (基点)"))}{input("benchmark",t("Benchmark yield (%)","基准收益率 (%)")+(treasury?" · "+t("US 10Y","美国十年期国债")+" "+treasury.asOf:""),t("Optional","可选"))}
       </div>
       {base && y!=null ? <>
         <Stats items={[[t("Price","价格"),fmt(base.price)],[t("Yield to maturity","到期收益率"),pct(y)],

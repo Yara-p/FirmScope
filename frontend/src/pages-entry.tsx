@@ -11,7 +11,7 @@ import SectionNav from "./components/SectionNav";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { NamesContext } from "./lib/names";
 import { initTheme } from "./lib/theme";
-import { CompanySearch, FilingList, edgar } from "./pages-research";
+import { CompanySearch, FilingList, edgar, marketDefaults } from "./pages-research";
 import type { Directory, Entry, Filings, Report } from "./pages-research";
 import { Valuation } from "./pages-analysis";
 import { Credit } from "./pages-credit";
@@ -30,6 +30,7 @@ function Company({entry,directory,saved,toggle,tab}:{
   const [ticker,name,cik,coverage]=entry;
   const body=useRef<HTMLDivElement>(null);
   const p=directory.profiles?.[cik];
+  const market=marketDefaults(directory.market,entry);
   const group=directory.benchmarks?.mapping[ticker]?.[0];
   const benchmark=group?directory.benchmarks?.groups[group]:undefined;
   const tabs=[
@@ -107,8 +108,8 @@ function Company({entry,directory,saved,toggle,tab}:{
           : <NamesContext.Provider value={report?.names??{}}>
             {active==="info" && <Research entry={entry} report={report} data={data} profile={p}/>}
             {active==="industry" && <Industry directory={directory} entry={entry}/>}
-            {(visited.includes("valuation")||active==="valuation") && <div hidden={active!=="valuation"}><Valuation report={report} ticker={ticker} benchmark={benchmark} year={directory.benchmarks?.year}/></div>}
-            {(visited.includes("credit")||active==="credit") && <div hidden={active!=="credit"}><Credit report={report} entry={entry}/></div>}
+            {(visited.includes("valuation")||active==="valuation") && <div hidden={active!=="valuation"}><Valuation market={market} report={report} ticker={ticker} benchmark={benchmark} year={directory.benchmarks?.year}/></div>}
+            {(visited.includes("credit")||active==="credit") && <div hidden={active!=="credit"}><Credit market={market} report={report} entry={entry}/></div>}
             {active==="filings" && <FilingList data={data} cik={cik}/>}
             {active==="notes" && <Notes entry={entry}/>}
             {active==="chat" && <Questions entry={entry} report={report}/>}

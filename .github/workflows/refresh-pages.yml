@@ -1,0 +1,102 @@
+name: Refresh public research
+on:
+  schedule:
+    - cron: '37 10 * * 1-6'
+    - cron: '37 10 * * 0'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Data to refresh
+        type: choice
+        options: [quick, daily, weekly]
+        default: quick
+      publish:
+        description: Publish verified data
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-research
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    outputs:
+      base: ${{ steps.base.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: published
+          persist-credentials: false
+      - id: base
+        run: echo "sha=$(git -C published rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: python -m pip install -q -r backend/requirements.txt
+      - run: python -m pytest -q backend/tests/test_pages_refresh.py
+      - name: Import public data
+        env:
+          MODE: ${{ inputs.mode || (github.event.schedule == '37 10 * * 0' && 'weekly' || 'daily') }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+          SEC_MAX_REQUESTS_PER_SECOND: '3'
+        run: python -u backend/scripts/refresh_pages.py --site published --mode "$MODE"
+      - name: Package only public data and cache manifest
+        if: github.event_name == 'schedule' || inputs.publish
+        run: tar -cf "$RUNNER_TEMP/research.tar" -C frontend/dist-pages directory.json reports sw.js
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'schedule' || inputs.publish
+        with:
+          name: research
+          path: ${{ runner.temp }}/research.tar
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    needs: extract
+    if: github.event_name == 'schedule' || inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        with:
+          name: research
+          path: ${{ runner.temp }}
+      - name: Publish to GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ needs.extract.outputs.base }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BASE"
+          git rm -qr -- reports
+          tar -xf "$RUNNER_TEMP/research.tar" -- directory.json reports sw.js
+          git add -- directory.json reports sw.js
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -qm "Refresh public financial data $(date -u +%F)"
+            git push origin HEAD:gh-pages
+          fi
+          # A GITHUB_TOKEN push alone does not start a branch-based Pages build.
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq .commit)" != "$(git rev-parse HEAD)" ]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          fi

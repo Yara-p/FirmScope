@@ -32,6 +32,9 @@ def copy_reports(full):
     target.mkdir()
     if full:
         catalog = json.loads((CATALOG / "directory.json").read_bytes())
+        market = CATALOG / "market.json"
+        if market.exists():
+            catalog["market"] = json.loads(market.read_bytes())
         benchmarks = CATALOG / "benchmarks.json"
         if benchmarks.exists():
             catalog["benchmarks"] = json.loads(benchmarks.read_bytes())
@@ -77,6 +80,10 @@ def build(full=False):
         icon["src"] = "./" + icon["src"].lstrip("/")
     manifest.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
     (OUT / "offline.html").unlink(missing_ok=True)
+    write_worker(starters)
+
+
+def write_worker(starters):
     files = sorted(p for p in OUT.rglob("*") if p.is_file() and p.name != "sw.js")
     digest = hashlib.sha256()
     for path in files:

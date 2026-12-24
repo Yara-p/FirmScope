@@ -4,10 +4,10 @@ import { useState } from "react";
 import Module from "./components/Module";
 import { useLanguage, useTranslation } from "./i18n/language";
 import { formatValue } from "./lib/format";
-import { Bonds, MaturityWall } from "./pages-analysis";
+import { Bonds, MaturityWall, percentInput } from "./pages-analysis";
 import { amount, csv, field, fmt, hint, panel, pct, Stats, useLabels } from "./pages-common";
 import { bond, ytm } from "./pages-models";
-import type { Entry, Report, Instrument } from "./pages-research";
+import type { Entry, Report, Instrument, MarketDefaults } from "./pages-research";
 import { useSaved } from "./pages-profile";
 
 const dollar=(n:number)=>Number.isFinite(n)?formatValue(n,"USD"):"—";
@@ -58,14 +58,14 @@ function Quotes({instruments,asOf,symbol,benchmark,source}:{source:string;instru
   </div>;
 }
 
-export function Credit({report:r,entry}: {report?:Report;entry:Entry}){
+export function Credit({report:r,entry,market}: {report?:Report;entry:Entry;market?:MarketDefaults}){
   const t=useLabels(),tr=useTranslation();
   const d=r?.detail,issues=d?.instruments??[];
-  const [benchmark,change]=useState("");
+  const [benchmark,change]=useState(percentInput(market?.treasury?.value));
   const [pool,setPool]=useState("");
   const [prior,setPrior]=useState("");
   const [claims,setClaims]=useState("");
-  const [price,setPrice]=useState("");
+  const [price,setPrice]=useState(market?.stock?.value.toString()??"");
   const [yieldRate,setYield]=useState("");
   const total=amount(r,"total_debt");
   const cash=amount(r,"cash_and_short_term_investments");
@@ -121,7 +121,7 @@ export function Credit({report:r,entry}: {report?:Report;entry:Entry}){
     <Module index={3} title={t("Ratings & spreads","评级与利差")} source="SEC · 10-K">
       <div className={panel+" space-y-2"}>
         {d?.ratings.length?d.ratings.map((x,i)=><p key={i} className="text-sm"><b>{x.rating}</b> · {tr(x.scope)} · {x.as_of}</p>):<p className={hint}>{t("No standardized credit rating in this snapshot. Check the filing for the instrument and agency.","快照没有标准化评级，请核对原文中的具体债项和机构。")}</p>}
-        {money(t("Benchmark yield for the bond list (%)","债券清单基准收益率 (%)"),benchmark,change)}
+        {money(t("Benchmark yield for the bond list (%)","债券清单基准收益率 (%)")+(market?.treasury?" · "+t("US 10Y","美国十年期国债")+" "+market.treasury.asOf:""),benchmark,change)}
         {source}
       </div>
     </Module>
@@ -130,7 +130,7 @@ export function Credit({report:r,entry}: {report?:Report;entry:Entry}){
     </Module>
     <Module index={5} title={t("Stocks or bonds","买股还是买债")} source={t("Annual FCF per diluted share divided by price","年度每股自由现金流除以股价")}>
       <div className={panel+" space-y-3"}>
-        <div className="grid gap-3 sm:grid-cols-2">{money(t("Stock price ($)","股票价格 ($)"),price,setPrice)}{money(t("Bond YTM (%)","债券到期收益率 (%)"),yieldRate,setYield)}</div>
+        <div className="grid gap-3 sm:grid-cols-2">{money(t("Stock price ($)","股票价格 ($)")+(market?.stock && equityPrice===market.stock.value?" · SEC N-PORT "+market.stock.asOf:""),price,setPrice)}{money(t("Bond YTM (%)","债券到期收益率 (%)"),yieldRate,setYield)}</div>
         <Stats items={[[t("FCF yield","自由现金流收益率"),pct(fcfYield)],[tr("YTM"),pct(rate)],[t("Difference","差值"),pct(fcfYield-rate)]]}/>
         <p className={hint}>{t("Annual FCF yield and contractual bond yield carry different risks. Neither measures expected total return.","年度自由现金流收益率和债券到期收益率风险不同，均不代表预期总回报。")}</p>
       </div>
@@ -144,9 +144,9 @@ export function Credit({report:r,entry}: {report?:Report;entry:Entry}){
       <MaturityWall report={r}/>
     </Module>
     <Module index={8} title={t("Investment summary","投资总结")} source="SEC XBRL">
-      <Bonds report={r}/>
+      <Bonds treasury={market?.treasury} report={r}/>
     </Module>
     </>}
-    {!r && <Bonds/>}
+    {!r && <Bonds treasury={market?.treasury}/>}
   </div>;
 }
