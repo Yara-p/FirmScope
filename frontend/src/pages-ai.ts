@@ -3,7 +3,7 @@ import type { Filings } from "./pages-research";
 import { fingerprint, selectEvidence, validatedRows, type Summary } from "./pages-evidence";
 
 // Only a public Worker origin may go in the Pages bundle. Empty disables AI.
-const endpoint:string = import.meta.env.VITE_FIRMSCOPE_AI_ORIGIN ?? "";
+const endpoint:string = import.meta.env.VITE_FIRMSCOPE_AI_ORIGIN ?? "https://firmscope-overview.yara-p-apps.workers.dev";
 type State = { data:Filings; lang:string; summary?:Summary };
 
 export function useProfileSummary(cik:string, data:Filings|undefined, language:string) {

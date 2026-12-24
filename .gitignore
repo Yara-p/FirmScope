@@ -30,6 +30,8 @@ backend/data/
 
 # node
 node_modules/
+.wrangler/
+.dev.vars*
 frontend/dist/
 frontend/dist-pages/
 

@@ -4,7 +4,7 @@ import { selectEvidence, fingerprint } from "../../frontend/src/pages-evidence.t
 const site = "https://yara-p.github.io";
 const model = "@cf/google/gemma-4-26b-a4b-it";
 const route = /^\/v1\/(\d{10})\/(en|zh)\/([a-f0-9]{64})$/;
-const version = 1;
+const versions = {en:4,zh:3};
 
 function reply(status, data = {}) {
   return Response.json(data, {status, headers:{
@@ -50,9 +50,10 @@ export class ProfileCache {
   }
 
   async resolve(cik, lang, hash, key) {
+    const version = versions[lang];
     const saved = await this.storage.get(lang);
     if(saved?.version===version && saved.hash===hash)return {status:200,data:saved};
-    if((await this.storage.get("retry:"+lang))>Date.now())return {status:429};
+    if((await this.storage.get("retry:"+version+lang))>Date.now())return {status:429};
 
     const url = site+"/FirmScope/reports/"+cik+".bin";
     const raw = await fetch(url,{redirect:"manual",signal:AbortSignal.timeout(10000)});
@@ -63,13 +64,13 @@ export class ProfileCache {
     if(!(await this.env.GENERATIONS.limit({key})).success)return {status:429};
 
     // Throttle failed/empty model responses as well as successful generations.
-    await this.storage.put("retry:"+lang, Date.now()+120000);
+    await this.storage.put("retry:"+version+lang, Date.now()+120000);
     const result = await this.env.AI.run(model,prompt(evidence,lang));
     const rows = parse(result,evidence,lang);
     if(!rows.length)return {status:503};
     const data = {version,cik,hash,lang,rows};
     await this.storage.put(lang,data);
-    await this.storage.delete("retry:"+lang);
+    await this.storage.delete("retry:"+version+lang);
     return {status:200,data};
   }
 }

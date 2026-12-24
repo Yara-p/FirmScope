@@ -10,7 +10,7 @@ const doc=(form,accession_number)=>({form,accession_number,filing_date:"2026-08-
 const report={
   filings:[doc("10-K","annual"),doc("10-Q","quarter"),doc("8-K","other")],
   narratives:{
-    "10-K":{accession:"annual",topics:{intro:["We produce fasteners."],customers:["We supply factories."],risks:["Input costs may rise."]},groups:[{name:"reported"}]},
+    "10-K":{accession:"annual",topics:{intro:["We produce steel fasteners."],customers:["We supply industrial factories."],risks:["Input costs may rise."]},groups:[{name:"reported"}]},
     "10-Q":{accession:"quarter",topics:{sales:["Sales rose 12%."]}},
     "8-K":{accession:"other",topics:{products:["Do not include this."]}}
   }
@@ -35,10 +35,12 @@ test("AI only sees matching SEC reports and refreshes with revised evidence",asy
 
 test("validate model output against evidence IDs, language and numbers",()=>{
   const bad=[{id:7,text:"Missing source"},{text:"Growth of 2%",id:4},{text:"https://example.com"},{text:"中文摘要"},{topic:"private"}];
-  const output=JSON.stringify({rows:[...rows,...bad.map(x=>({...rows[0],topic:"products",...x}))]});
+  const cited=rows.map(r=>({...r,quote:evidence[r.id-1].line}));
+  const output=JSON.stringify({rows:[...cited,...bad.map(x=>({...cited[0],topic:"products",...x,quote:x.id===7?"no such quote here":cited[0].quote}))]});
   assert.deepEqual(parse({choices:[{message:{content:output}}]},evidence,"en"),rows);
+  assert.deepEqual(parse({response:{rows:[{...cited[0],id:2,text:rows[0].text+" [12]"}]}},evidence,"en"),[rows[0]]);
   assert.deepEqual(parse({response:output},evidence,"zh").map(r=>r.text),["中文摘要"]);
-  assert.deepEqual(parse({response:{rows}},evidence,"en"),rows);
+  assert.deepEqual(parse({response:{rows:cited}},evidence,"en"),rows);
 });
 
 test("the original profile and profit breakdown survive partial AI coverage",()=>{
@@ -46,7 +48,7 @@ test("the original profile and profit breakdown survive partial AI coverage",()=
   const after=businessProfile(report,"en",undefined,{evidence,rows});
   assert.deepEqual(before.groups,after.groups);
   assert.deepEqual(before.cards,after.cards);
-  assert.equal(after.profile.customers[0].detail,"10-K · 2026-08-05 · We supply factories.");
+  assert.equal(after.profile.customers[0].detail,"10-K · 2026-08-05 · We supply industrial factories.");
   assert.ok(after.profile.tagline.detail.endsWith(evidence[0].line));
   assert.ok(!before.profile.tagline.text.includes("AI ·"));
 });
@@ -70,7 +72,7 @@ test("concurrent visitors share generation, stale sources are rejected and quota
       calls++;
       assert.ok(!input.messages[1].content.includes("Do not include"));
       if(calls>1)throw Error("quota");
-      return {response:{rows}};
+      return {response:{rows:rows.map(r=>({...r,quote:evidence[r.id-1].line}))}};
     }}
   });
   const env={REQUESTS:ok,PROFILES:{idFromName:id=>id,get:()=>object}};
