@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Histogram,Tornado } from "./components/valuation/DcfPanel";
 import { median, simulate, type Inputs } from "./pages-models";
 import { field,fmt,hint,panel,pct,usd,useLabels } from "./pages-common";
-import type { MarketDefaults, Report } from "./pages-research";
+import type { Report } from "./pages-research";
 import { useSaved } from "./pages-profile";
 
 export function Simulations({model,price}:{model:Inputs;price:number}){
@@ -56,20 +56,12 @@ export function Simulations({model,price}:{model:Inputs;price:number}){
   </div>;
 }
 
-export function Multiples({report,ticker,price,model,benchmark,year,market}:{market?:MarketDefaults;report:Report;ticker:string;price:number;model:Inputs;benchmark?:Record<string,number>;year?:string}){
+export function Multiples({report,ticker,price,model,benchmark,year}:{report:Report;ticker:string;price:number;model:Inputs;benchmark?:Record<string,number>;year?:string}){
   const t=useLabels();
   const history=useSaved("firmscope.public.price-history."+ticker);
   const table=report.financials!;
   const saved=history.text.split(",");
-  const shares=table.rows.find(row=>row.metric_id==="diluted_shares")?.cells;
-  const defaults=table.years.map((_,i)=>{
-    const date=shares?.[i]?.period_end, count=shares?.[i]?.value;
-    if(!count || !date || !market?.history) return;
-    // Avoid applying unadjusted prices across large changes in the reported share count.
-    if(shares.slice(i).some(c=>!c.value || Math.abs(c.value/count-1)>.25)) return;
-    return market.history[date];
-  });
-  const prices=table.years.map((y,i)=>saved.find(s=>s.startsWith(y+"="))?.split("=")[1]??defaults[i]?.value.toString()??"");
+  const prices=table.years.map(y=>saved.find(s=>s.startsWith(y+"="))?.split("=")[1]??"");
   function values(p:number,i:number){
     const at=(key:string)=>table.rows.find(r=>r.metric_id===key)?.cells.at(i)?.value??NaN;
     const cap=p*(i===-1?model.shares*1e6:at("diluted_shares"));
@@ -85,9 +77,8 @@ export function Multiples({report,ticker,price,model,benchmark,year,market}:{mar
   const display=(n:number,i:number)=>!Number.isFinite(n)?"—":i===6||i===8?pct(n):fmt(n)+"×";
   return <div className="space-y-3">
     <details><summary className="cursor-pointer text-xs text-good">{t("Compare with historical prices","与历史价格比较")}</summary>
-      <p className={hint}>{t("Dated defaults use SEC fund holdings on the fiscal year-end date. Check for stock splits against reported EPS. Edits stay in this browser.","带日期的默认股价来自财年末当天的 SEC 基金持仓。请核对与每股收益的拆股口径。修改保存在本机。")}</p>
+      <p className={hint}>{t("Optional fiscal year-end prices for comparison. Check for stock splits. Edits stay in this browser.","可选填历年财年末收盘价进行比较。请核对拆股情况。修改保存在本机。")}</p>
       <div className="grid grid-cols-3 gap-2">{table.years.map((y,i)=><label key={y} className={hint}>FY{y} ($)
-        {defaults[i] && Number(prices[i])===defaults[i].value && <a href={defaults[i].url} target="_blank" rel="noreferrer" className="text-good"> · {defaults[i].asOf} ↗</a>}
         <input type="number" step="any" className={field} value={prices[i]} onChange={e=>history.save([...saved.filter(s=>s && !s.startsWith(y+"=")),y+"="+e.target.value].join(","))}/></label>)}</div>
       <div className="overflow-x-auto"><table className="fs-data">
         <thead><tr><th>{t("Metric","指标")}</th>{table.years.map(y=><th key={y}>FY{y}</th>)}</tr></thead>

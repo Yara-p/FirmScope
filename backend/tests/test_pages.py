@@ -36,7 +36,7 @@ def test_profile_fields_and_document_links():
 
     issuer = {"sic": "1234", "addresses": {"business": {"city": "Test City", "street1": "excluded"}},
               "filings": {"recent": {
-                  "form": ["8-K", "10-K", "4"], "filingDate": ["2026-03-09", "2026-01-01", "2026-03-15"],
+                  "form": ["10-Q", "10-K", "8-K"], "filingDate": ["2026-03-09", "2026-01-01", "2026-03-15"],
                   "primaryDocument": ["release.htm", "../unknown.htm", "ignored.xml"],
                   "accessionNumber": [f"0000000001-26-00000{i}" for i in range(3)],
               }}}
@@ -50,8 +50,21 @@ def test_profile_fields_and_document_links():
     assert report["filings"][1]["url"].endswith("-index.htm")
 
 
-def test_non_us_gaap_filer_keeps_edgar_links_without_placeholder_metrics():
-    rows = [{"form": "20-F", "filed": "2025-03-01", "accn": "0000000001-25-000001"}]
+@pytest.mark.parametrize("form", ["20-F", "10-K/A", "10-Q/A", "8-K", "6-K", "DEF 14A"])
+def test_skip_other_forms(form):
+    rows = [{"form": form, "filed": "2025-03-01", "accn": "0000000001-25-000001"}]
     report = report_for({"cik": 1, "facts": {"ifrs-full": {"Revenue": {"units": {"EUR": rows}}}}})
-    assert report["filings"][0]["form"] == "20-F"
-    assert "cards" not in report
+    assert report == {}
+
+
+def test_extract_only_correct_section_and_current_accession():
+    from scripts.pages_narratives import extract, current
+
+    text = b"""<div>Item 1. Business</div><p>We manufacture industrial equipment and sell it to customers worldwide.</p>
+        <div>Item 1A. Risk Factors</div><p>We rely on one supplier for all components produced at this facility.</p>
+        <p>Item 2. Management's Discussion and Analysis</p><p>Net sales increased by $25 million following the launch.</p>
+        <p>Item 3. Market risk</p><p>Net income decreased by $60 million following an unrelated event.</p>"""
+    assert extract(text, "10-K") == {"intro": ["We manufacture industrial equipment and sell it to customers worldwide."]}
+    assert set(extract(text, "10-Q")) == {"sales"}
+    assert not extract(text, "8-K")
+    assert not current({"filings": [{"form":"10-K", "accession_number":"new"}]}, {"10-K":{"accession":"old"}})

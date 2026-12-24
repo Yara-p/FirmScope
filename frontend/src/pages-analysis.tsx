@@ -126,7 +126,7 @@ export function Valuation({report,ticker,benchmark,year,market,quote}:Assumption
         {input("debt",t("Net debt ($M)","净债务 (百万美元)"))}
       </div></details>
       <QuoteField state={quote}/>
-      {report?.financials && <Multiples market={market} report={report} ticker={ticker} price={price} model={model} benchmark={benchmark} year={year}/>}
+      {report?.financials && <Multiples report={report} ticker={ticker} price={price} model={model} benchmark={benchmark} year={year}/>}
       {price>0 && <Stats items={[
         [t("Market cap","市值"),money(cap)],[t("Enterprise value","企业价值"),money(ev)],
         [tr("P/E"),multiple(price,amount(report,"eps_diluted"))],[tr("P/S"),multiple(cap,model.sales)],

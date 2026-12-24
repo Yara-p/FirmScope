@@ -11,7 +11,7 @@ import SectionNav from "./components/SectionNav";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { NamesContext } from "./lib/names";
 import { initTheme } from "./lib/theme";
-import { CompanySearch, FilingList, edgar, marketDefaults } from "./pages-research";
+import { CompanySearch, FilingList, edgar } from "./pages-research";
 import type { Directory, Entry, Filings, Report } from "./pages-research";
 import { CompanyIcon, QuoteBadge, useQuote } from "./pages-quote";
 import { Valuation } from "./pages-analysis";
@@ -24,14 +24,14 @@ const companies=["MSFT","AAPL","NVDA","CHTR","TSLA","AMZN","GOOGL","META"];
 const repo="https://github.com/Yara-p/FirmScope";
 const route=()=>location.hash.slice(1)||"MSFT";
 
-function Company({entry,directory,saved,toggle,tab,token,connect}:{
-  entry:Entry;directory:Directory;saved:boolean;toggle:()=>void;tab:string;token:string;connect:(key:string)=>void;
+function Company({entry,directory,saved,toggle,tab}:{
+  entry:Entry;directory:Directory;saved:boolean;toggle:()=>void;tab:string;
 }) {
   const t=useLabels(),tr=useTranslation();
   const [ticker,name,cik,coverage]=entry;
   const body=useRef<HTMLDivElement>(null);
   const p=directory.profiles?.[cik];
-  const market=marketDefaults(directory.market,entry);
+  const market=directory.market;
   const group=directory.benchmarks?.mapping[ticker]?.[0];
   const benchmark=group?directory.benchmarks?.groups[group]:undefined;
   const tabs=[
@@ -39,7 +39,7 @@ function Company({entry,directory,saved,toggle,tab,token,connect}:{
     ["chat",tr("AI 对话")],["notes",tr("我的笔记")],["filings",tr("申报文件")]
   ];
   const active=tabs.some(([key])=>key===tab)?tab:"info";
-  const quote=useQuote(ticker,p?.exchange,token,connect);
+  const quote=useQuote(ticker,p?.exchange);
   const [visited,visit]=useState<string[]>([]);
   useEffect(()=>{
     visit(prev=>prev.includes(active)?prev:[...prev,active]);
@@ -68,6 +68,7 @@ function Company({entry,directory,saved,toggle,tab,token,connect}:{
       }
       const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
       const result = await new Response(stream).json();
+      result.filings=result.filings.filter((f:{form:string})=>f.form==="10-K"||f.form==="10-Q");
       if (!signal.aborted) setData(result);
     }
     load().catch(() => { if (!signal.aborted) setError(true); });
@@ -133,7 +134,6 @@ function Company({entry,directory,saved,toggle,tab,token,connect}:{
 
 function Pages(){
   const tr=useTranslation(),t=useLabels(),language=useLanguage();
-  const [token,connect]=useState("");
   const [path,navigate]=useState(route);
   const [code,tab]=path.split("/");
   const ticker=code.toUpperCase().replaceAll(".","-");
@@ -168,7 +168,7 @@ function Pages(){
     {saved.failed && <p role="alert">{t("Unable to save watchlist.","自选股保存失败")}</p>}
     {error?<p role="alert">{tr("部分数据加载失败，请联网后刷新。")} <button onClick={()=>location.reload()}>{tr("重试")}</button></p>
       :!directory?<p role="status">{tr("加载中…")}</p>
-      :entry?<Company token={token} connect={connect} key={ticker} entry={entry} directory={directory} tab={tab} saved={favorites.includes(ticker)}
+      :entry?<Company key={ticker} entry={entry} directory={directory} tab={tab} saved={favorites.includes(ticker)}
         toggle={()=>saved.save((favorites.includes(ticker)?favorites.filter(v=>v!==ticker):[...favorites,ticker]).join(","))}/>
       :<div className="mx-auto max-w-3xl space-y-5 py-10">
         <h1 className="text-3xl font-bold tracking-tight">Firm<span className="fs-brand-text">Scope</span></h1>
@@ -188,8 +188,8 @@ function Pages(){
     <footer className="mt-8 border-t border-line py-5 text-xs leading-6 text-muted">
       {tr("公开版")} · {t("SEC filing snapshot","SEC 申报快照")} {directory?.through} · {entry && <a className="text-good" href={edgar(entry[2])} target="_blank" rel="noreferrer">{tr("SEC 申报 ↗")}</a>}
       <p>{tr("数据来自 SEC 公开申报。通用指标可能不适用于银行、保险等行业，请核对原始文件。")} <a href={repo} className="text-good">GitHub ↗</a></p>
-      {entry && <p>{t("Personal market data via","个人行情来源")} <a className="underline" href="https://api.stocklake.dev/docs/tools" target="_blank" rel="noreferrer">Stocklake</a>
-        {t(" · Prices can lag about 15 minutes. Times are Eastern. Tap the price to refresh."," · 股价可能滞后约 15 分钟。时间为美国东部时间，点击股价可刷新。")}</p>}
+      {entry && <p>{t("Daily closes via","每日收盘价来源")} <a className="underline" href="https://getmarkethistory.com/data/stocks/us/" target="_blank" rel="noreferrer">Market History</a> / <a className="underline" href="https://api.stocklake.dev/docs/tools" target="_blank" rel="noreferrer">Stocklake</a>
+        {t(" · The date is the US trading day. A prior close remains visible until the next daily bar is available."," · 日期为美国交易日。新的日线数据发布前显示上次收盘价。")}</p>}
     </footer>
   </AppFrame>;
 }

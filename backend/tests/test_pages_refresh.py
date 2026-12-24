@@ -1,35 +1,10 @@
 import gzip
 import json
-from datetime import date
 
 import pytest
-from scripts import pages_market, refresh_pages
+from scripts import refresh_pages
 
 ISSUER = ["EX", "Example Corporation /DE/", "0000000123", 2]
-HOLDING = """<invstOrSec><name>EXAMPLE CORP.</name><assetCat>EC</assetCat><balance>50</balance>
-<valUSD>625</valUSD><units>NS</units><curCd>USD</curCd><invCountry>US</invCountry>
-<payoffProfile>Long</payoffProfile><isRestrictedSec>N</isRestrictedSec><fairValLevel>1</fairValLevel>
-</invstOrSec>"""
-DOC = f"""<root xmlns="urn:fund"><genInfo><regCik>0000036405</regCik><seriesId>S000002848</seriesId>
-<repPdDate>2026-09-30</repPdDate></genInfo>{HOLDING}</root>"""
-TODAY = date(2026, 12, 20)
-
-
-def test_matched_equity_and_ambiguous_share_classes():
-    match = pages_market.match_holdings
-    assert match(DOC, [ISSUER], TODAY)["prices"] == {"EX": ["0000000123", 12.5]}
-    assert not match(DOC, [ISSUER, ["EX-B", "Other", ISSUER[2], 2]], TODAY)["prices"]
-    assert not match(DOC, [ISSUER, ["Y", ISSUER[1], "0000000124", 2]], TODAY)["prices"]
-    assert not match(DOC.replace(HOLDING, HOLDING * 2), [ISSUER], TODAY)["prices"]
-    assert match(DOC.replace("S000002848", "S000002849"), [ISSUER], TODAY) is None
-    assert match(DOC, [ISSUER], date(2027, 5, 1)) is None
-    assert match(DOC, [ISSUER], date(2026, 1, 1)) is None
-
-
-@pytest.mark.parametrize("old,new", [("USD<", "EUR<"), ("NS<", "PR<"), ("50<", "0<"), ("Long", "Short"),
-                                     ("EC<", "DB<"), ("Level>1", "Level>3"), ("625", "-625")])
-def test_ignore_ineligible_holdings(old, new):
-    assert not pages_market.match_holdings(DOC.replace(old, new), [ISSUER], TODAY)["prices"]
 
 
 def test_coverage_guard():
@@ -49,13 +24,6 @@ def test_restore_separates_details_for_accession_validation(tmp_path, monkeypatc
     refresh_pages.restore(tmp_path, dict(entries=[ISSUER]))
     assert json.loads((target / "details.json").read_bytes())[ISSUER[2]] == {"accession": "old"}
     assert json.loads(gzip.decompress((target / "reports" / filename).read_bytes())) == {"cards": []}
-
-def test_history_uses_only_the_designated_trust():
-    doc = DOC.replace("0000036405", "0000884394").replace("<seriesId>S000002848</seriesId>", "")
-    match = pages_market.match_holdings
-    assert match(doc, [ISSUER], TODAY) is None
-    assert match(doc, [ISSUER], TODAY, historical=True)["prices"]["EX"][1] == 12.5
-    assert match(DOC, [ISSUER], TODAY, historical=True) is None
 
 
 def test_only_consolidated_usd_extensions_for_matching_issuer_and_date():
@@ -86,12 +54,12 @@ def test_current_filings_skip_seen_and_upgrade_to_statements(tmp_path, monkeypat
         def get_bytes(self, url, **kwargs):
             return b"""<feed xmlns="http://www.w3.org/2005/Atom">
                 <entry><title>8-K - Test (0000000001) (Filer)</title><id>0000000001-26-000001</id></entry>
-                <entry><title>8-K - Test (0000000002) (Filer)</title><id>0000000002-26-000001</id></entry>
+                <entry><title>10-Q - Test (0000000002) (Filer)</title><id>0000000002-26-000001</id></entry>
                 <entry><title>10-Q/A - Test (0000000002) (Filer)</title><id>0000000002-26-000002</id></entry>
                 <entry><title>8-K - Test (0000000003) (Filer)</title><id>0000000003-26-000001</id></entry>
                 </feed>"""
     monkeypatch.setattr(refresh_pages, "get_sec_client", Feed)
-    assert refresh_pages.recent_issuers(directory, intraday=True) == {identifiers[0]: False, identifiers[1]: True}
+    assert refresh_pages.recent_issuers(directory, intraday=True) == {identifiers[1]: True}
 
 
 def test_daily_processes_every_detected_issuer(tmp_path, monkeypatch):

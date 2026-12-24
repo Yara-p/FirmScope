@@ -17,7 +17,7 @@ from app.analysis.metrics import compute_all
 from app.analysis.red_flags import FySeries, evaluate
 from app.data_sources.sec import filing_url, parse_company_facts
 from app.models import MetricValue
-from app.pipeline.standardize import STATEMENT_FORMS, standardize
+from app.pipeline.standardize import standardize
 
 RAW = BACKEND / "data/raw/pages"
 CATALOG = BACKEND / "data/pages-catalog"
@@ -33,7 +33,7 @@ ROWS = FINANCIAL_ROWS + ["share_repurchases", "equity", "cash_and_short_term_inv
                          "retained_earnings", "interest_expense", "long_term_debt_fair_value",
                          "revolver_capacity", "revolver_available"] + [
     "debt_principal_maturing_" + suffix for suffix in ("y1", "y2", "y3", "y4", "y5", "after5")]
-FORMS = STATEMENT_FORMS | {"20-F", "20-F/A", "40-F", "40-F/A", "6-K", "6-K/A"}
+FORMS = frozenset({"10-K", "10-Q"})
 
 
 def download():
@@ -74,7 +74,7 @@ def report_for(raw: dict, *, extensions=False) -> dict:
         return {}
     recent = sorted(sources.values(), key=lambda item: item["filing_date"], reverse=True)
     report = dict(through=recent[0]["filing_date"], filings=recent[:24])
-    if not any(f["form"] in {"10-K", "10-K/A"} for f in recent):
+    if not any(f["form"] == "10-K" for f in recent):
         return report
 
     # Keep enough history for five FY points, changes, average balances and trailing quarters.
@@ -83,7 +83,7 @@ def report_for(raw: dict, *, extensions=False) -> dict:
         for concept in taxonomy.values():
             for unit, rows in concept["units"].items():
                 concept["units"][unit] = [r for r in rows if r.get("end", "") >= cutoff
-                                           and r.get("form") in STATEMENT_FORMS]
+                                           and r.get("form") in FORMS]
     concepts = None
     if extensions:
         from scripts.pages_extensions import add_extensions

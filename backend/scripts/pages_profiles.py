@@ -7,12 +7,10 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.pages_catalog import CATALOG, RAW, filing_url
+from scripts.pages_catalog import CATALOG, RAW, filing_url, FORMS
 
 PEERS = ["revenue", "revenue_yoy", "gross_margin", "operating_margin", "net_margin", "fcf_margin",
          "roe", "roic", "net_debt_to_ebitda", "current_ratio", "interest_coverage", "free_cash_flow"]
-FORMS = {"10-K", "10-Q", "20-F", "40-F", "6-K", "8-K", "DEF 14A", "S-1", "F-1", "S-3",
-         "424B2", "424B3", "424B4", "424B5", "NT 10-K", "NT 10-Q"}
 
 
 def enrich(cik, issuer, data):
@@ -28,11 +26,11 @@ def enrich(cik, issuer, data):
         profile.update(fy=data["latest_fiscal_year"],
                        values=[float(f"{values[m]:.7g}") if values.get(m) is not None else None for m in PEERS])
     recent = issuer.get("filings", {}).get("recent", {})
-    files = {f["accession_number"]: f for f in data.get("filings", [])}
+    files = {f["accession_number"]: f for f in data.get("filings", []) if f["form"] in FORMS}
     counts = {}
     for i, form in enumerate(recent.get("form", [])):
-        kind = form.removesuffix("/A")
-        if kind not in FORMS or counts.get(kind, 0) >= (12 if kind in ("10-Q", "8-K", "6-K") else 5):
+        kind = form
+        if kind not in FORMS or counts.get(kind, 0) >= (12 if kind == "10-Q" else 5):
             continue
         acc = recent["accessionNumber"][i]
         if not re.fullmatch(r"\d{10}-\d{2}-\d{6}", acc):
@@ -46,6 +44,8 @@ def enrich(cik, issuer, data):
     if files:
         ordered = sorted(files.values(), key=lambda f: f["filing_date"], reverse=True)
         data.update(filings=ordered, through=ordered[0]["filing_date"])
+    else:
+        data.clear()
     return profile
 
 

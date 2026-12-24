@@ -12,7 +12,7 @@ from xml.etree import ElementTree
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts import build_pages, pages_benchmarks, pages_catalog, pages_details, pages_profiles
+from scripts import build_pages, pages_benchmarks, pages_catalog, pages_details, pages_profiles, pages_narratives
 from scripts.pages_catalog import CATALOG, report_for
 from scripts.pages_market import market_inputs
 from app.config import get_settings
@@ -31,7 +31,7 @@ def ciks(directory):
 def restore(site, directory):
     # Use previously published public values only. Do not open a desktop SQLite database.
     (CATALOG / "reports").mkdir(parents=True)
-    details = {}
+    details, narratives = {}, {}
     for cik in sorted(ciks(directory)):
         if not re.fullmatch("[0-9]{10}", cik):
             raise ValueError("Invalid issuer identifier")
@@ -39,14 +39,17 @@ def restore(site, directory):
         source = site / "reports" / filename
         target = CATALOG / "reports" / filename
         payload = gzip.decompress(source.read_bytes())
-        if b'"detail":' in payload:
+        if b'"detail":' in payload or b'"narratives":' in payload:
             report = json.loads(payload)
             if "detail" in report:
                 details[cik] = report.pop("detail")
-                store_report(target, report)
-                continue
+            if "narratives" in report:
+                narratives[cik] = report.pop("narratives")
+            store_report(target, report)
+            continue
         shutil.copyfile(source, target)
     write(CATALOG / "details.json", details)
+    write(CATALOG / "narratives.json", narratives)
     write(CATALOG / "directory.json", directory)
 
 
@@ -64,13 +67,13 @@ def check_coverage(old, new):
 def recent_issuers(directory, *, intraday=False):
     """Read today's Atom feed, then reconcile prior sessions against final EDGAR indexes."""
     client = get_sec_client()
-    known = ciks(directory)
+    known = {entry[2] for entry in directory["entries"]}
     candidates = {}
     today = datetime.now(timezone.utc).date()
     def consider(cik, form, acc):
-        if cik in known and form.removesuffix("/A") in pages_profiles.FORMS:
-            candidates.setdefault(cik, {})[acc] = form.removesuffix("/A")
-    for form in ("10-K", "10-Q", "20-F", "40-F", "8-K", "6-K", "DEF 14A"):
+        if cik in known and form in pages_profiles.FORMS:
+            candidates.setdefault(cik, {})[acc] = form
+    for form in sorted(pages_catalog.FORMS):
         for start in range(0, 1000, 100):
             url = ("https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=" + form.replace(" ", "%20")
                    + f"&count=100&start={start}&owner=exclude&output=atom")
@@ -107,14 +110,15 @@ def recent_issuers(directory, *, intraday=False):
                     consider(parts[0].zfill(10), parts[2], parts[4].split("/")[-1][:-4])
     changes = {}
     for cik, forms in candidates.items():
-        old = json.loads(gzip.decompress((CATALOG / "reports" / (cik + ".bin")).read_bytes()))
+        path = CATALOG / "reports" / (cik + ".bin")
+        old = json.loads(gzip.decompress(path.read_bytes())) if path.exists() else {"filings": []}
         unseen = forms.keys() - {row["accession_number"] for row in old["filings"]}
         # An accession may reach Submissions before its facts are available in Company Facts.
         if not intraday and old.get("cards"):
             unseen.update(acc for acc, form in forms.items()
                           if form in ("10-K", "10-Q") and acc not in old.get("sources", {}))
         if unseen:
-            changes[cik] = any(forms[a] in ("10-K", "10-Q", "20-F", "40-F") for a in unseen)
+            changes[cik] = True
     return changes
 
 
@@ -124,7 +128,7 @@ def update_issuer(directory, cik, statements=True):
     if int(info["cik"]) != int(cik):
         raise ValueError("Mismatched issuer")
     path = CATALOG / "reports" / (cik + ".bin")
-    old = json.loads(gzip.decompress(path.read_bytes()))
+    old = json.loads(gzip.decompress(path.read_bytes())) if path.exists() else {"through": "", "filings": []}
     if statements:
         raw = provider.client.get_json(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",
                                        cache_key=f"companyfacts/CIK{cik}.json", max_age_seconds=300)
@@ -213,10 +217,12 @@ def refresh(site, mode):
             pages_benchmarks.build("current", "current", previous=old_benchmarks)
         except Exception as exc:
             print("::warning::Kept prior benchmarks", type(exc).__name__)
-    market = market_inputs(updated["entries"], old_market, sec=sec)
+    market = market_inputs(old_market)
     write(CATALOG / "market.json", market)
     if sec and mode != "intraday":
         expand(updated, 3 if mode == "quick" else 45)
+    if sec:
+        pages_narratives.generate(CATALOG, updated, pages_details.FEATURED, 4 if mode == "quick" else 160)
     output = build_pages.OUT
     shutil.copytree(site, output, ignore=shutil.ignore_patterns(".git", "reports", "directory.json"))
     build_pages.write_worker(build_pages.copy_reports(True))

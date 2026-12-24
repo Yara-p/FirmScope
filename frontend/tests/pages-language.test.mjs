@@ -52,22 +52,18 @@ test("Translated risks pair Chinese text with original SEC headings",()=>{
   }
 });
 
-test("Desktop profiles have the same expandable rows in all languages",()=>{
-  for(const ticker of ["AAPL","MSFT","NVDA","CHTR","AMZN","TSLA","GOOGL","GOOG","META"]){
-    const profiles=["en","zh","mix"].map(lang=>businessProfile(ticker,lang));
-    for(const group of ["customers","channels","moat","growth_focus","key_dependencies","revenue_model"]){
-      const [en,zh,mix]=profiles.map(p=>p[group]);
-      assert.ok(en.length>0);
-      assert.equal(en.length,zh.length);
-      assert.deepEqual(zh,mix);
-      for(const [i,row] of en.entries()){
-        assert.ok(row.detail);
-        assert.doesNotMatch(row.text+row.detail,/\p{Script=Han}/u);
-        assert.match(zh[i].detail,/\p{Script=Han}/u);
-      }
-    }
+test("Expandable rows use only matching filings in each language",()=>{
+  const data={filings:[{form:"10-K",accession_number:"annual"},{form:"10-Q",accession_number:"quarter"}],
+    narratives:{"10-K":{accession:"annual",topics:{intro:["Business."],customers:["We serve retail customers."]}},
+                "10-Q":{accession:"quarter",topics:{sales:["Sales grew 5%."]}}}};
+  for(const lang of ["en","zh","mix"]){
+    const {profile,extra}=businessProfile(data,lang);
+    assert.match(profile.customers[0].detail,/We serve retail customers/);
+    assert.match(extra[2].items[0].detail,/Sales grew 5%/);
+    assert.equal(profile.channels.length,0);
+    if(lang!=="en")assert.match(profile.customers[0].text,/客户/);
   }
-  assert.equal(businessProfile("MSFT","en").revenue_model.length,4);
-  assert.equal(businessProfile("MSFT","en").products.length,6);
-  assert.equal(businessProfile("OTHER","zh"),undefined);
+  data.filings[0].accession_number="replaced";
+  assert.equal(businessProfile(data,"en").profile.customers.length,0);
+  assert.equal(businessProfile(undefined,"en"),undefined);
 });

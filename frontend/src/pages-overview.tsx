@@ -20,14 +20,16 @@ export function Research({entry,report:r,data,profile}:Props){
   const tr=useTranslation(),t=useLabels(),language=useLanguage();
   const [symbol,,cik]=entry;
   const detail=data?.detail;
-  const business=businessProfile(symbol,language);
+  const business=businessProfile(data,language);
   const annual=data?.filings.filter(f=>f.form==="10-K")??[];
   const filing=annual[0];
   const url=filing?.document||filing?.url||edgar(cik);
   const source=<a className="text-xs text-good hover:underline" href={url} target="_blank" rel="noreferrer">
     {filing?"SEC 10-K · "+filing.filing_date:"SEC EDGAR"} ↗</a>;
-  const ref=filing?{accession:filing.accession_number,form:"10-K",filing_date:filing.filing_date!,url,
-    report_date:detail?.end??null,fiscal_year:r?.latest_fiscal_year??null,fiscal_period:"FY"}:undefined;
+  const quarter=data?.filings.find(f=>f.form==="10-Q");
+  const base=filing??quarter;
+  const ref=base?{accession:base.accession_number,form:base.form!,filing_date:base.filing_date!,url:base.document||base.url,
+    report_date:detail?.end??null,fiscal_year:r?.latest_fiscal_year??null,fiscal_period:filing?"FY":null}:undefined;
   const table=r?.financials;
   const groups=Array.from(new Set(r?.cards.map(c=>c.group)));
   const number=(key:string)=>{const v=amount(r,key);return Number.isFinite(v)?formatValue(v,"USD"):"—";};
@@ -35,8 +37,12 @@ export function Research({entry,report:r,data,profile}:Props){
   const assets=amount(r,"total_assets"),liabilities=amount(r,"total_liabilities"),equity=amount(r,"equity");
   const gap=assets-liabilities-equity;
   return <div className="space-y-8">
-    <Module index={1} title={tr("公司画像")} source={["SEC · 10-K · Item 1",tr(profile?.location),"CIK "+cik].filter(Boolean).join(" · ")}>
-      {business && ref?<ProfileModule profile={{...business,filing:ref}}/>:<Overview profile={profile} report={r}/>}
+    <Module index={1} title={tr("公司画像")} source={["SEC",filing&&"10-K · Item 1",quarter&&"10-Q · Part I Item 2",tr(profile?.location),"CIK "+cik].filter(Boolean).join(" · ")}>
+      {business && ref?<ProfileModule profile={{...business.profile,filing:ref}} extra={business.extra}/>:<Overview profile={profile} report={r}/>}
+      <div className="mt-2 flex flex-wrap gap-x-4 text-xs text-good">
+        {filing && source}
+        {quarter && <a className="hover:underline" href={quarter.document||quarter.url} target="_blank" rel="noreferrer">SEC 10-Q · {quarter.filing_date} ↗</a>}
+      </div>
     </Module>
     {r && <Module index={2} title={tr("业务板块")} source={tr("XBRL 维度数据")}>
       {detail?.segments?.primary?<SegmentsModule segments={detail.segments}/>:
@@ -70,10 +76,10 @@ export function Research({entry,report:r,data,profile}:Props){
       {source}
     </Module>
     <Module index={6} title={tr("红旗检测")} source="SEC XBRL"><RedFlags flags={r.red_flags} sources={r.sources}/></Module>
-    <Module index={7} title={tr("未来战略")} source="10-K · Item 7">
-      {business && ref && <StrategyModule strategy={{filing:ref,
-        priorities:business.growth_focus.map((x,seq)=>({...x,seq,title:x.text})),
-        outlook:business.key_dependencies.map((x,seq)=>({...x,seq,statement:x.text}))}}
+    <Module index={7} title={tr("未来战略")} source="10-K · Item 1 / Item 7">
+      {business && ref && (business.profile.growth_focus.length+business.profile.key_dependencies.length)>0 && <StrategyModule strategy={{filing:ref,
+        priorities:business.profile.growth_focus.map((x,seq)=>({...x,seq,title:x.text})),
+        outlook:business.profile.key_dependencies.map((x,seq)=>({...x,seq,statement:x.text}))}}
         outlookTitle={t("Dependencies to monitor","需跟踪的关键依赖")}/>}
       <div className={panel+" space-y-3"}>
         <Stats items={[[t("Capital spending","资本开支"),number("capex")],[tr("Capex / Revenue"),metric("capex_to_revenue")],

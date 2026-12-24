@@ -12,7 +12,8 @@ FRONTEND = BACKEND.parent / "frontend"
 OUT = FRONTEND / "dist-pages"
 sys.path.insert(0, str(BACKEND))
 
-from scripts.pages_catalog import CATALOG, report_for
+from scripts.pages_catalog import CATALOG, FORMS, report_for
+from scripts.pages_narratives import current
 
 TICKERS = ("MSFT", "AAPL", "NVDA", "CHTR")
 
@@ -40,18 +41,25 @@ def copy_reports(full):
             catalog["benchmarks"] = json.loads(benchmarks.read_bytes())
         details_path = CATALOG / "details.json"
         details = json.loads(details_path.read_bytes()) if details_path.exists() else {}
+        narrative_path = CATALOG / "narratives.json"
+        narratives = json.loads(narrative_path.read_bytes()) if narrative_path.exists() else {}
         for cik in {cik for _, _, cik, mode in catalog["entries"] if mode}:
             if len(cik) != 10 or not cik.isdigit():
                 raise ValueError("Invalid CIK")
             src = CATALOG / "reports" / f"{cik}.bin"
             dest = target / src.name
-            if cik not in details:
+            report = json.loads(gzip.decompress(src.read_bytes()))
+            if any(f["form"] not in FORMS for f in [*report["filings"], *report.get("sources", {}).values()]):
+                raise ValueError("Rebuild the catalog with only 10-K and 10-Q filings")
+            excerpts = current(report, narratives.get(cik, {}))
+            if not excerpts and cik not in details:
                 shutil.copyfile(src, dest)
                 continue
-            report = json.loads(gzip.decompress(src.read_bytes()))
-            extra = details[cik]
+            if excerpts:
+                report["narratives"] = excerpts
+            extra = details.get(cik)
             annual = next((f for f in report["filings"] if f["form"] == "10-K"), None)
-            if annual and annual.get("document") == extra["url"] and annual["accession_number"] == extra["accession"]:
+            if extra and annual and annual.get("document") == extra["url"] and annual["accession_number"] == extra["accession"]:
                 report["detail"] = extra
             payload = json.dumps(report, allow_nan=False, separators=(",", ":"), ensure_ascii=False).encode()
             dest.write_bytes(gzip.compress(payload, compresslevel=6, mtime=0))

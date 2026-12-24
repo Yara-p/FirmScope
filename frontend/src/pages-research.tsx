@@ -9,18 +9,8 @@ export type Profile = { sic?: string; industry?: string; end?: string; exchange?
 type IndustryStats = Record<string,Record<string,number>>;
 export type Benchmarks = {year:string;quarter:string;groups:IndustryStats;census:IndustryStats;mapping:Record<string,[string|null,string|null]>};
 type Observation = {value:number; asOf:string; url:string};
-type Portfolio = {prices:Record<string,[string,number]>;asOf:string;url:string};
-export type Market = {treasury?:Observation; erp?:Observation; fund?:Portfolio;history?:Record<string,Portfolio>};
-export type MarketDefaults = {treasury?:Observation; erp?:Observation; history?:Record<string,Observation>};
-export function marketDefaults(market:Market|undefined,[ticker,,cik]:Entry):MarketDefaults {
-  const history:Record<string,Observation>={};
-  for(const row of [market?.fund,...Object.values(market?.history??{})]){
-    if(!row)continue;
-    const price=row.prices[ticker];
-    if(price?.[0]===cik && price[1]>0) history[row.asOf]={value:price[1],asOf:row.asOf,url:row.url};
-  }
-  return {treasury:market?.treasury,erp:market?.erp,history};
-}
+export type Market = {treasury?:Observation; erp?:Observation};
+export type MarketDefaults = Market;
 export type Directory = { market?:Market; entries: Entry[]; reports: number; through?: string; profiles?: Record<string,Profile>; peerKeys?: string[]; benchmarks?:Benchmarks };
 export type Instrument = {
   name:string; principal:number; coupon:number|null; coupon_max:number|null; maturity_year:number|null;
@@ -30,7 +20,7 @@ export type FilingDetail = {
   url:string; end:string; accession:string; risks?:string[]; instruments?:Instrument[]; debtSource?:string;
   ratings:{rating:string;scope:string;as_of:string|null}[]; segments?:import("./lib/research").Segments;
 };
-export type Filings = { through: string; filings: (SourceFiling & {document?:string})[]; detail?:FilingDetail };
+export type Filings = { narratives?:import("./pages-business").Narratives; through: string; filings: (SourceFiling & {document?:string})[]; detail?:FilingDetail };
 export type Report = Pick<CompanyInfo, "cards" | "names" | "financials" | "red_flags" | "sources" | "latest_fiscal_year"> & Filings;
 export const edgar = (cik: string) => "https://www.sec.gov/edgar/browse/?CIK=" + cik;
 
