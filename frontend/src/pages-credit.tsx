@@ -1,3 +1,4 @@
+import { QuoteField, type QuoteState } from "./pages-quote";
 import Sparkline from "./components/Sparkline";
 import { instrumentName } from "./i18n/public-data";
 import { useState } from "react";
@@ -58,14 +59,14 @@ function Quotes({instruments,asOf,symbol,benchmark,source}:{source:string;instru
   </div>;
 }
 
-export function Credit({report:r,entry,market}: {report?:Report;entry:Entry;market?:MarketDefaults}){
+export function Credit({report:r,entry,market,quote}: {quote:QuoteState;report?:Report;entry:Entry;market?:MarketDefaults}){
   const t=useLabels(),tr=useTranslation();
   const d=r?.detail,issues=d?.instruments??[];
   const [benchmark,change]=useState(percentInput(market?.treasury?.value));
   const [pool,setPool]=useState("");
   const [prior,setPrior]=useState("");
   const [claims,setClaims]=useState("");
-  const [price,setPrice]=useState(market?.stock?.value.toString()??"");
+
   const [yieldRate,setYield]=useState("");
   const total=amount(r,"total_debt");
   const cash=amount(r,"cash_and_short_term_investments");
@@ -74,7 +75,7 @@ export function Credit({report:r,entry,market}: {report?:Report;entry:Entry;mark
   const money=(label:string,v:string,set:(s:string)=>void)=><label className={hint}>{label}<input className={field} type="number" step="any" value={v} onChange={e=>set(e.target.value)}/></label>;
   const available=numeric(pool)-numeric(prior);
   const rate=numeric(yieldRate)/100;
-  const equityPrice=numeric(price);
+  const equityPrice=numeric(quote.price);
   const fcfYield=equityPrice>0 && amount(r,"diluted_shares")>0?amount(r,"free_cash_flow")/amount(r,"diluted_shares")/equityPrice:NaN;
   const short=amount(r,"debt_principal_maturing_y1");
   const [term,choose]=useState<number|null>(null);
@@ -130,7 +131,7 @@ export function Credit({report:r,entry,market}: {report?:Report;entry:Entry;mark
     </Module>
     <Module index={5} title={t("Stocks or bonds","买股还是买债")} source={t("Annual FCF per diluted share divided by price","年度每股自由现金流除以股价")}>
       <div className={panel+" space-y-3"}>
-        <div className="grid gap-3 sm:grid-cols-2">{money(t("Stock price ($)","股票价格 ($)")+(market?.stock && equityPrice===market.stock.value?" · SEC N-PORT "+market.stock.asOf:""),price,setPrice)}{money(t("Bond YTM (%)","债券到期收益率 (%)"),yieldRate,setYield)}</div>
+        <div className="grid gap-3 sm:grid-cols-2"><QuoteField state={quote}/>{money(t("Bond YTM (%)","债券到期收益率 (%)"),yieldRate,setYield)}</div>
         <Stats items={[[t("FCF yield","自由现金流收益率"),pct(fcfYield)],[tr("YTM"),pct(rate)],[t("Difference","差值"),pct(fcfYield-rate)]]}/>
         <p className={hint}>{t("Annual FCF yield and contractual bond yield carry different risks. Neither measures expected total return.","年度自由现金流收益率和债券到期收益率风险不同，均不代表预期总回报。")}</p>
       </div>

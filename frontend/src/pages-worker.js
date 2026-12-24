@@ -19,13 +19,21 @@ self.addEventListener("fetch", event => {
   url.search = "";
   url.hash = "";
   const key = url.href === root ? new URL("index.html", root).href : url.href;
-  if (key.startsWith(root + "reports/") && /^\d{10}\.bin$/.test(key.slice((root + "reports/").length))) {
+  const report = key.startsWith(root + "reports/") && /^\d{10}\.bin$/.test(key.slice((root + "reports/").length));
+  if (report || key === root+"directory.json" || key === root+"index.html") {
     event.respondWith(caches.open(cacheName).then(async cache => {
-      const saved = await cache.match(key);
-      if (saved) return saved;
-      const response = await fetch(event.request, { cache: "reload" });
-      if (response.ok) await cache.put(key, response.clone()).catch(() => {});
-      return response;
+      try {
+        const response = await fetch(event.request, { cache: "no-cache", signal: AbortSignal.timeout(15000) });
+        if (!response.ok) throw Error("Update unavailable");
+        await cache.put(key,response.clone()).catch(()=>{});
+        return response;
+      } catch (error) {
+        const cached = await cache.match(key);
+        if (!cached) throw error;
+        const headers = new Headers(cached.headers);
+        headers.set("X-FirmScope-Offline","1");
+        return new Response(cached.body, {headers});
+      }
     }));
     return;
   }

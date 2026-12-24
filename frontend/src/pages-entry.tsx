@@ -13,6 +13,7 @@ import { NamesContext } from "./lib/names";
 import { initTheme } from "./lib/theme";
 import { CompanySearch, FilingList, edgar, marketDefaults } from "./pages-research";
 import type { Directory, Entry, Filings, Report } from "./pages-research";
+import { useQuote } from "./pages-quote";
 import { Valuation } from "./pages-analysis";
 import { Credit } from "./pages-credit";
 import { Industry, Notes, useSaved } from "./pages-profile";
@@ -23,8 +24,8 @@ const companies=["MSFT","AAPL","NVDA","CHTR","TSLA","AMZN","GOOGL","META"];
 const repo="https://github.com/Yara-p/FirmScope";
 const route=()=>location.hash.slice(1)||"MSFT";
 
-function Company({entry,directory,saved,toggle,tab}:{
-  entry:Entry;directory:Directory;saved:boolean;toggle:()=>void;tab:string;
+function Company({entry,directory,saved,toggle,tab,token,connect}:{
+  entry:Entry;directory:Directory;saved:boolean;toggle:()=>void;tab:string;token:string;connect:(key:string)=>void;
 }) {
   const t=useLabels(),tr=useTranslation();
   const [ticker,name,cik,coverage]=entry;
@@ -38,6 +39,7 @@ function Company({entry,directory,saved,toggle,tab}:{
     ["chat",tr("AI 对话")],["notes",tr("我的笔记")],["filings",tr("申报文件")]
   ];
   const active=tabs.some(([key])=>key===tab)?tab:"info";
+  const quote=useQuote(ticker,p?.exchange,active==="valuation"||active==="credit",token,connect);
   const [visited,visit]=useState<string[]>([]);
   useEffect(()=>{
     visit(prev=>prev.includes(active)?prev:[...prev,active]);
@@ -49,6 +51,7 @@ function Company({entry,directory,saved,toggle,tab}:{
   },[active,ticker]);
   const [data, setData] = useState<Report | Filings>();
   const [error, setError] = useState(false);
+  const [cached,setCached]=useState(false);
   const [attempt, retry] = useState(0);
   useEffect(() => {
     if (!coverage) return;
@@ -56,8 +59,9 @@ function Company({entry,directory,saved,toggle,tab}:{
     const { signal } = controller;
     setError(false);
     async function load() {
-      const response = await fetch(import.meta.env.BASE_URL + "reports/" + cik + ".bin", { signal });
+      const response = await fetch(import.meta.env.BASE_URL + "reports/" + cik + ".bin", { signal,cache:"no-cache" });
       if (!response.ok || !response.body) throw Error();
+      setCached(response.headers.has("X-FirmScope-Offline"));
       // A first visit via a shared ticker link may precede service worker activation.
       if ("serviceWorker" in navigator && !navigator.serviceWorker.controller) {
         void navigator.serviceWorker.ready.then(() => fetch(response.url)).catch(() => {});
@@ -96,7 +100,8 @@ function Company({entry,directory,saved,toggle,tab}:{
         {p?.sic && <span>{tr("行业：")}<a className="text-good hover:underline" href={link("industry")}>{tr(group||p.industry)}</a> (SIC {p.sic})</span>}
         {month>=1 && month<=12 && <span>{tr("财年截止：")}{tr(month+" 月")}</span>}
         {p?.exchange && <span>{tr("交易所：")}{p.exchange}</span>}
-        {latest && <span>{tr("最新申报：")}<a href={latest.document||latest.url} target="_blank" rel="noreferrer" className="text-good underline">{latest.form} {latest.filing_date}</a></span>}
+        {cached && <span>{t("Offline report · Reload when online","离线报告 · 联网后请刷新")}</span>}
+        {latest && <span>{t("Latest indexed filing: ","已收录的最新申报：")}<a href={latest.document||latest.url} target="_blank" rel="noreferrer" className="text-good underline">{latest.form} {latest.filing_date}</a></span>}
       </div>
     </div>
     <div className="flex gap-6 max-lg:gap-0">
@@ -108,8 +113,8 @@ function Company({entry,directory,saved,toggle,tab}:{
           : <NamesContext.Provider value={report?.names??{}}>
             {active==="info" && <Research entry={entry} report={report} data={data} profile={p}/>}
             {active==="industry" && <Industry directory={directory} entry={entry}/>}
-            {(visited.includes("valuation")||active==="valuation") && <div hidden={active!=="valuation"}><Valuation market={market} report={report} ticker={ticker} benchmark={benchmark} year={directory.benchmarks?.year}/></div>}
-            {(visited.includes("credit")||active==="credit") && <div hidden={active!=="credit"}><Credit market={market} report={report} entry={entry}/></div>}
+            {(visited.includes("valuation")||active==="valuation") && <div hidden={active!=="valuation"}><Valuation quote={quote} market={market} report={report} ticker={ticker} benchmark={benchmark} year={directory.benchmarks?.year}/></div>}
+            {(visited.includes("credit")||active==="credit") && <div hidden={active!=="credit"}><Credit quote={quote} market={market} report={report} entry={entry}/></div>}
             {active==="filings" && <FilingList data={data} cik={cik}/>}
             {active==="notes" && <Notes entry={entry}/>}
             {active==="chat" && <Questions entry={entry} report={report}/>}
@@ -125,12 +130,14 @@ function Company({entry,directory,saved,toggle,tab}:{
 
 function Pages(){
   const tr=useTranslation(),t=useLabels(),language=useLanguage();
+  const [token,connect]=useState("");
   const [path,navigate]=useState(route);
   const [code,tab]=path.split("/");
   const ticker=code.toUpperCase().replaceAll(".","-");
   const saved=useSaved("firmscope.public.favorites");
   const favorites=saved.text.split(",").filter(code=>/^[A-Z0-9-]+$/.test(code));
   const [update,offer]=useState(false);
+  const [offline,setOffline]=useState(false);
   const [directory, setDirectory] = useState<Directory>();
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -140,8 +147,8 @@ function Pages(){
     navigator.serviceWorker?.addEventListener("controllerchange",changed);
     window.addEventListener("hashchange", onChange);
     const controller = new AbortController();
-    fetch(import.meta.env.BASE_URL + "directory.json", { signal: controller.signal })
-      .then(res => res.json()).then(setDirectory)
+    fetch(import.meta.env.BASE_URL + "directory.json", { cache:"no-cache", signal: controller.signal })
+      .then(res => {setOffline(res.headers.has("X-FirmScope-Offline"));return res.json();}).then(setDirectory)
       .catch(() => { if (!controller.signal.aborted) setError(true); });
     return () => {
       navigator.serviceWorker?.removeEventListener("controllerchange",changed);
@@ -154,11 +161,11 @@ function Pages(){
   return <AppFrame home={<a className="shrink-0 max-[350px]:[&_svg+span]:hidden" aria-label={tr("FirmScope 首页")} href="#search"><Logo/></a>}
     tools={<a href="#search" className="p-2 text-muted hover:text-good" aria-label={t("Search companies","搜索公司")} title={t("Search companies","搜索公司")}>
       <svg viewBox="0 0 24 24" className="size-5" stroke="currentColor" fill="none" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></a>}>
-    {update && <button className="mb-4 w-full rounded-lg bg-good-soft p-2 text-sm text-good" onClick={()=>location.reload()}>{t("Update available · Reload FirmScope","已有新版本 · 重新加载")}</button>}
+    {(update||offline) && <button className="mb-4 w-full rounded-lg bg-good-soft p-2 text-sm text-good" onClick={()=>location.reload()}>{offline?t("Offline data · Retry","离线数据 · 重试"):t("Update available · Reload FirmScope","已有新版本 · 重新加载")}</button>}
     {saved.failed && <p role="alert">{t("Unable to save watchlist.","自选股保存失败")}</p>}
     {error?<p role="alert">{tr("部分数据加载失败，请联网后刷新。")} <button onClick={()=>location.reload()}>{tr("重试")}</button></p>
       :!directory?<p role="status">{tr("加载中…")}</p>
-      :entry?<Company key={ticker} entry={entry} directory={directory} tab={tab} saved={favorites.includes(ticker)}
+      :entry?<Company token={token} connect={connect} key={ticker} entry={entry} directory={directory} tab={tab} saved={favorites.includes(ticker)}
         toggle={()=>saved.save((favorites.includes(ticker)?favorites.filter(v=>v!==ticker):[...favorites,ticker]).join(","))}/>
       :<div className="mx-auto max-w-3xl space-y-5 py-10">
         <h1 className="text-3xl font-bold tracking-tight">Firm<span className="fs-brand-text">Scope</span></h1>
@@ -167,7 +174,7 @@ function Pages(){
             <CompanySearch directory={directory} />
           </div>
           <p className="mt-3 text-xs leading-5 text-muted">
-            {directory.entries.length.toLocaleString("en-US")} {tr("个股票代码")} · {directory.reports.toLocaleString("en-US")} {tr("份财务报告")} · {tr("非实时数据")} {directory.through && "· "+directory.through}
+            {directory.entries.length.toLocaleString("en-US")} {tr("个股票代码")} · {directory.reports.toLocaleString("en-US")} {tr("份财务报告")} · {t("SEC filing snapshot","SEC 申报快照")} {directory.through && "· "+directory.through}
           </p>
           {favorites.length>0 && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
             <span className="text-muted">{t("Watchlist","自选股")}</span>{favorites.map(code=><a key={code} href={"#"+code} className="rounded-lg bg-good-soft px-2 py-1.5 font-medium text-good">★ {code}</a>)}
@@ -176,7 +183,7 @@ function Pages(){
         <div className="grid gap-2 sm:grid-cols-2">{companies.map(sym=><a key={sym} href={"#"+sym} className="fs-card rounded-xl border border-line bg-card p-4 text-sm"><strong className="mr-2 text-good">{sym}</strong>{companyName(sym,directory.entries.find(row=>row[0]===sym)?.[1]??sym,language)}</a>)}</div>
       </div>}
     <footer className="mt-8 border-t border-line py-5 text-xs leading-6 text-muted">
-      {tr("公开版")} · {tr("非实时数据")} {directory?.through} · {entry && <a className="text-good" href={edgar(entry[2])} target="_blank" rel="noreferrer">{tr("SEC 申报 ↗")}</a>}
+      {tr("公开版")} · {t("SEC filing snapshot","SEC 申报快照")} {directory?.through} · {entry && <a className="text-good" href={edgar(entry[2])} target="_blank" rel="noreferrer">{tr("SEC 申报 ↗")}</a>}
       <p>{tr("数据来自 SEC 公开申报。通用指标可能不适用于银行、保险等行业，请核对原始文件。")} <a href={repo} className="text-good">GitHub ↗</a></p>
     </footer>
   </AppFrame>;
@@ -185,5 +192,7 @@ function Pages(){
 initTheme();
 createRoot(document.getElementById("root")!).render(<Pages />);
 if ("serviceWorker" in navigator) {
-  void navigator.serviceWorker.register(import.meta.env.BASE_URL + "sw.js");
+  void navigator.serviceWorker.register(import.meta.env.BASE_URL + "sw.js",{updateViaCache:"none"}).then(reg=>{
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden) void reg.update().catch(()=>{});});
+  }).catch(()=>{});
 }

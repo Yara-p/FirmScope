@@ -7,7 +7,8 @@ import json
 import re
 import shutil
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
+from xml.etree import ElementTree
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -60,43 +61,78 @@ def check_coverage(old, new):
         raise ValueError("Incomplete or older SEC snapshot. Retaining the published site.")
 
 
-def recent_issuers(directory):
-    """Prioritize restatements and new statements in the latest daily EDGAR indexes."""
+def recent_issuers(directory, *, intraday=False):
+    """Read today's Atom feed, then reconcile prior sessions against final EDGAR indexes."""
     client = get_sec_client()
     known = ciks(directory)
-    found = {}
-    for delta in range(1, 5):
-        day = date.today() - timedelta(days=delta)
-        if day.weekday() >= 5:
-            continue
-        prefix = f"{day.year}/QTR{(day.month-1)//3+1}"
-        name = f"master.{day:%Y%m%d}.idx"
-        url = f"https://www.sec.gov/Archives/edgar/daily-index/{prefix}/{name}"
-        try:
-            data = client.get_bytes(url, cache_key=f"daily/{name}", max_age_seconds=86400)
-        except Exception as exc:
-            print("Daily index unavailable", day, type(exc).__name__)
-            continue
-        for line in data.decode("latin1").splitlines():
-            parts = line.split("|")
-            if len(parts) != 5 or parts[2].removesuffix("/A") not in ("10-K", "10-Q", "20-F", "40-F"):
+    candidates = {}
+    today = datetime.now(timezone.utc).date()
+    def consider(cik, form, acc):
+        if cik in known and form.removesuffix("/A") in pages_profiles.FORMS:
+            candidates.setdefault(cik, {})[acc] = form.removesuffix("/A")
+    for form in ("10-K", "10-Q", "20-F", "40-F", "8-K", "6-K", "DEF 14A"):
+        for start in range(0, 1000, 100):
+            url = ("https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=" + form.replace(" ", "%20")
+                   + f"&count=100&start={start}&owner=exclude&output=atom")
+            try:
+                raw = client.get_bytes(url, cache_key=f"current/{form}-{start}.xml", max_age_seconds=300)
+                items = ElementTree.fromstring(raw).findall("{*}entry")
+            except Exception as exc:
+                print("Current feed unavailable", form, type(exc).__name__)
+                break
+            for item in items:
+                title = item.findtext("{*}title", "")
+                match = re.search(r"\((\d{10})\) \(Filer\)", title)
+                acc = re.search(r"\d{10}-\d{2}-\d{6}", item.findtext("{*}id", ""))
+                if match and acc:
+                    consider(match[1], title.split(" - ")[0].strip(), acc[0])
+            if len(items) < 100 or items[-1].findtext("{*}updated", "")[:10] < str(today - timedelta(days=1)):
+                break
+    if not intraday:
+        for delta in range(1, 6):
+            day = today - timedelta(days=delta)
+            if day.weekday() >= 5:
                 continue
-            cik = parts[0].zfill(10)
-            if cik in known:
-                found.setdefault(cik, None)
-    return list(found)
+            prefix = f"{day.year}/QTR{(day.month-1)//3+1}"
+            name = f"master.{day:%Y%m%d}.idx"
+            url = f"https://www.sec.gov/Archives/edgar/daily-index/{prefix}/{name}"
+            try:
+                data = client.get_bytes(url, cache_key=f"daily/{name}", max_age_seconds=86400)
+            except Exception as exc:
+                print("Daily index unavailable", day, type(exc).__name__)
+                continue
+            for line in data.decode("latin1").splitlines():
+                parts = line.split("|")
+                if len(parts) == 5 and parts[4].endswith(".txt"):
+                    consider(parts[0].zfill(10), parts[2], parts[4].split("/")[-1][:-4])
+    changes = {}
+    for cik, forms in candidates.items():
+        old = json.loads(gzip.decompress((CATALOG / "reports" / (cik + ".bin")).read_bytes()))
+        unseen = forms.keys() - {row["accession_number"] for row in old["filings"]}
+        # An accession may reach Submissions before its facts are available in Company Facts.
+        if not intraday and old.get("cards"):
+            unseen.update(acc for acc, form in forms.items()
+                          if form in ("10-K", "10-Q") and acc not in old.get("sources", {}))
+        if unseen:
+            changes[cik] = any(forms[a] in ("10-K", "10-Q", "20-F", "40-F") for a in unseen)
+    return changes
 
 
-def update_issuer(directory, cik):
+def update_issuer(directory, cik, statements=True):
     provider = SecEdgarProvider()
-    info = provider.submissions(cik)
-    raw = provider.client.get_json(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",
-                                   cache_key=f"companyfacts/CIK{cik}.json", max_age_seconds=3600)
-    if int(raw["cik"]) != int(cik) or int(info["cik"]) != int(cik):
+    info = provider.submissions(cik, max_age_seconds=300)
+    if int(info["cik"]) != int(cik):
         raise ValueError("Mismatched issuer")
     path = CATALOG / "reports" / (cik + ".bin")
     old = json.loads(gzip.decompress(path.read_bytes()))
-    report = report_for(raw, extensions=True)
+    if statements:
+        raw = provider.client.get_json(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",
+                                       cache_key=f"companyfacts/CIK{cik}.json", max_age_seconds=300)
+        if int(raw["cik"]) != int(cik):
+            raise ValueError("Mismatched issuer")
+        report = report_for(raw, extensions=True)
+    else:
+        report = dict(old, filings=[row for row in old['filings'] if row.get('form') in pages_catalog.FORMS])
     profile = pages_profiles.enrich(cik, info, report)
     if (not report.get("filings") or report["through"] < old["through"] or
             report.get("latest_fiscal_year", 0) < old.get("latest_fiscal_year", 0)):
@@ -108,14 +144,18 @@ def update_issuer(directory, cik):
     return True
 
 
-def daily(directory, limit):
-    recent = recent_issuers(directory)
-    featured = [cik for ticker, _, cik, mode in directory["entries"] if mode and ticker in pages_details.FEATURED]
+def daily(directory, limit=None, intraday=False):
+    updates = recent_issuers(directory, intraday=intraday)
+    if not intraday:
+        for ticker, _, cik, mode in directory["entries"]:
+            if mode and ticker in pages_details.FEATURED:
+                updates[cik] = True
     changed = 0
-    targets = list(dict.fromkeys(recent + featured))[:limit]
+    targets = sorted(updates, key=updates.get, reverse=True)[:limit]
+    print(len(targets), "issuers to refresh", flush=True)
     for cik in targets:
         try:
-            changed += update_issuer(directory, cik)
+            changed += update_issuer(directory, cik, updates[cik])
         except Exception as exc:
             print("Kept prior report", cik, type(exc).__name__)
     print("SEC issuer updates", changed, "of", len(targets))
@@ -163,10 +203,10 @@ def refresh(site, mode):
         pages_catalog.generate()
         pages_profiles.generate()
     else:
-        daily(directory, 3 if mode == "quick" else 120)
+        daily(directory, 3 if mode == "quick" else None, intraday=mode == "intraday")
     updated = json.loads((CATALOG / "directory.json").read_bytes())
     check_coverage(json.loads((site / "directory.json").read_bytes()), updated)
-    if mode == "weekly":
+    if mode != "intraday":
         try:
             download("damodaran", "current")
             download("qfr", "current")
@@ -175,7 +215,7 @@ def refresh(site, mode):
             print("::warning::Kept prior benchmarks", type(exc).__name__)
     market = market_inputs(updated["entries"], old_market, sec=sec)
     write(CATALOG / "market.json", market)
-    if sec:
+    if sec and mode != "intraday":
         expand(updated, 3 if mode == "quick" else 45)
     output = build_pages.OUT
     shutil.copytree(site, output, ignore=shutil.ignore_patterns(".git", "reports", "directory.json"))
@@ -188,6 +228,6 @@ def refresh(site, mode):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--site", required=True, type=Path)
-    parser.add_argument("--mode", choices=["daily", "weekly", "quick"], required=True)
+    parser.add_argument("--mode", choices=["daily", "weekly", "quick", "intraday"], required=True)
     args = parser.parse_args()
     refresh(args.site, args.mode)

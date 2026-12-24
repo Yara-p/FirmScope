@@ -1,3 +1,4 @@
+import { QuoteField, type QuoteState } from "./pages-quote";
 import { Multiples, Simulations } from "./pages-scenarios";
 import Module from "./components/Module";
 import { useState } from "react";
@@ -86,7 +87,7 @@ function Strategies({report,price,cap}:{report?:Report;price:number;cap:number})
   </div>;
 }
 
-export function Valuation({report,ticker,benchmark,year,market}:Assumptions & {report?:Report;ticker:string}) {
+export function Valuation({report,ticker,benchmark,year,market,quote}:Assumptions & {quote:QuoteState;report?:Report;ticker:string}) {
   const t=useLabels(),tr=useTranslation();
   const metric=(id:string)=>report?.cards.find(c=>c.metric_id===id);
   const mm=(id:string)=>amount(report,id)/1e6;
@@ -97,11 +98,11 @@ export function Valuation({report,ticker,benchmark,year,market}:Assumptions & {r
     return c.value!=null && cost!=null?c.value-cost:null;
   })??[]);
   const {values:v,input,reset,set}=useFields({
-    price:initial(market?.stock?.value??NaN), sales:initial(mm("revenue")), shares:initial(mm("diluted_shares")), debt:initial(mm("net_debt")),
+    sales:initial(mm("revenue")), shares:initial(mm("diluted_shares")), debt:initial(mm("net_debt")),
     growth:growth==null?"":String(+Math.min(25,Math.max(-10,growth*100)).toFixed(3)),
     margin:margin!=null && margin>0?String(+(margin*100).toFixed(3)):"", rate:benchmark?.wacc && benchmark.wacc>0.025?percentInput(benchmark.wacc):"10", terminal:"2.5",
   });
-  const price=parse(v.price);
+  const price=parse(quote.price);
   const model={sales:parse(v.sales),shares:parse(v.shares),debt:parse(v.debt),growth:parse(v.growth)/100,
     margin:parse(v.margin)/100,rate:parse(v.rate)/100,terminal:parse(v.terminal)/100};
   const result=dcf(model);
@@ -112,19 +113,19 @@ export function Valuation({report,ticker,benchmark,year,market}:Assumptions & {r
   const rates=[-1,0,1].map(d=>model.rate+d/100);
   const terminals=[-1,0,1].map(d=>model.terminal+d/100);
   return <div className="space-y-8">
-    <Module index={1} title={t("Valuation metrics","估值指标")} source={market?.stock?"SEC XBRL · SEC N-PORT "+market.stock.asOf:"SEC XBRL"}>
+    <Module index={1} title={t("Valuation metrics","估值指标")} source="SEC XBRL">
       <section className="space-y-2">
       <div className="flex items-baseline justify-between gap-3"><span className="font-semibold">{ticker} · USD</span>
-        <button className="text-sm text-good" onClick={reset}>{t("Reset inputs","重置参数")}</button></div>
-      <details className={hint}><summary className="cursor-pointer text-good">{t("Adjust financial inputs","调整财务参数")}</summary><p>{report && "FY"+report.latest_fiscal_year+" · "}{t("Prices are in USD. Replace historical prices with a current quote. Annual diluted shares are a proxy. Adjust for splits, share classes and recent changes. All fields are editable.",
-        "股价以美元计，请用最新报价替换历史股价。默认采用年度稀释股数，请按拆股、股类及最新数据调整。所有参数均可修改。")}
-        {market?.stock && <a className="text-good" href={market.stock.url} target="_blank" rel="noreferrer"> · {t("Historical price from fund holdings","基金持仓推算历史股价")} · SEC N-PORT {market.stock.asOf} ↗</a>}</p>
+        <button className="text-sm text-good" onClick={()=>{reset();quote.edit(undefined);}}>{t("Reset inputs","重置参数")}</button></div>
+      <details className={hint}><summary className="cursor-pointer text-good">{t("Adjust financial inputs","调整财务参数")}</summary><p>{report && "FY"+report.latest_fiscal_year+" · "}{t("Prices are in USD. Annual diluted shares are a proxy. Adjust for splits, share classes and recent changes. All fields are editable.",
+        "股价以美元计。默认采用年度稀释股数，请按拆股、股类及最新数据调整。所有参数均可修改。")}
+      </p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {input("sales",t("Revenue ($M)","营收 (百万美元)"))}
         {input("shares",t("Shares (M)","股数 (百万股)"))}
         {input("debt",t("Net debt ($M)","净债务 (百万美元)"))}
       </div></details>
-      <div className="max-w-48">{input("price",t("Share price ($)","每股价格 ($)")+(market?.stock && price===market.stock.value?" · "+t("Historical","历史")+" "+market.stock.asOf:""),t("Your quote","手动输入"))}</div>
+      <QuoteField state={quote}/>
       {report?.financials && <Multiples market={market} report={report} ticker={ticker} price={price} model={model} benchmark={benchmark} year={year}/>}
       {price>0 && <Stats items={[
         [t("Market cap","市值"),money(cap)],[t("Enterprise value","企业价值"),money(ev)],

@@ -102,7 +102,7 @@ export function Multiples({report,ticker,price,model,benchmark,year,market}:{mar
           {title:t("Enterprise value multiples","企业价值倍数"),indices:[7,3,4]},
           {title:t("Cash flow and assets","现金流与资产"),indices:[6,5,1,2]}
         ].map(({title,indices})=><tbody key={indices[0]}>
-          <tr className="bg-neutral-soft text-xs text-muted"><th>{title}</th><th>{market?.stock && price===market.stock.value?market.stock.asOf:t("Input","输入值")}</th>
+          <tr className="bg-neutral-soft text-xs text-muted"><th>{title}</th><th>{t("Input","输入值")}</th>
             <th className="w-[39%] text-left">{t("Company history","公司历史")} · {table.years.length} {t("years","年")}</th>
             <th className="text-left">{t("Industry comparison","行业对比")}{benchmark?" · "+year:""}</th></tr>
           {indices.map(i=>{
