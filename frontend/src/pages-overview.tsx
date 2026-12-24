@@ -1,3 +1,4 @@
+import { useProfileSummary } from "./pages-ai";
 import { useState } from "react";
 import { useLanguage, useTranslation } from "./i18n/language";
 import Contributions from "./pages-contributions";
@@ -25,10 +26,11 @@ export function Research({entry,report:r,data,profile}:Props){
   const annual=data?.filings.filter(f=>f.form==="10-K")??[];
   const filing=annual[0];
   const summary=filing?synopsis(filing.accession_number,language):undefined;
-  const business=businessProfile(data,language,summary);
+  const ai=useProfileSummary(cik,summary?undefined:data,language);
+  const business=businessProfile(data,language,summary,ai.summary);
   const excerpts=business?.evidence??[];
   const risks=detail?.risks?.length?detail.risks:business?.risks;
-  const cards=business?.cards.map((card,i)=>i===0&&detail?.risks?.length
+  const cards=business?.cards.map((card,i)=>i===0&&!ai.summary?.rows.some(row=>row.topic==="risks")&&detail?.risks?.length
     ?{...card,items:profileRisks(detail.risks,language)}:card);
   const url=filing?.document||filing?.url||edgar(cik);
   const source=<a className="text-xs text-good hover:underline" href={url} target="_blank" rel="noreferrer">
@@ -65,7 +67,7 @@ export function Research({entry,report:r,data,profile}:Props){
           </div>
         </details>}
         <div className={"flex flex-wrap items-center gap-x-3 "+hint}>
-          {business.editorial&&<span>{t("FirmScope summary","FirmScope 摘要")}</span>}
+          {ai.status==="loading"?<span>{t("Summarizing filing excerpts…","正在生成报告摘要…")}</span>:ai.status==="ready"?<span>{t("AI summaries may contain errors. Expand rows to check the filing text.","AI 摘要可能有误，请展开条目核对原文。")}</span>:ai.status==="fallback"?<span>{t("AI unavailable · Showing saved research","AI 暂不可用 · 显示已有资料")}</span>:business.editorial&&<span>{t("FirmScope summary","FirmScope 摘要")}</span>}
           <span>{t("Source text in English","披露原文为英文")}</span>
           {filing&&<a className="text-good hover:underline" href={url} target="_blank" rel="noreferrer">10-K · {filing.filing_date?.slice(0,4)} ↗</a>}
           {business.hasQuarterText&&quarter&&<a className="text-good hover:underline" href={quarter.document||quarter.url} target="_blank" rel="noreferrer">10-Q · {quarter.filing_date?.slice(0,4)} ↗</a>}

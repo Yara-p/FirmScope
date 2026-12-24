@@ -66,7 +66,7 @@ export default function ProfileModule({ profile, extra = [], offerings }: { prof
       {(toggle) => (
     <div className="space-y-4 rounded-lg border border-line bg-card p-4">
       <div className="flex items-start justify-between gap-3">
-        {profile.tagline.text && <p className="text-[15px] font-medium leading-7">{profile.tagline.text}</p>}
+        {profile.tagline.detail ? <Expandable className="min-w-0 text-[15px] font-medium leading-7" head={() => profile.tagline.text} body={profile.tagline.detail}/> : profile.tagline.text && <p className="text-[15px] font-medium leading-7">{profile.tagline.text}</p>}
         {lists.some((l) => l.items.some((x) => x.detail)) && <span className="shrink-0 pt-1">{toggle}</span>}
       </div>
 

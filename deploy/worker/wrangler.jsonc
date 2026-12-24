@@ -1,0 +1,17 @@
+{
+  "name": "firmscope-overview",
+  "main": "index.mjs",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "ai": { "binding": "AI" },
+  "durable_objects": { "bindings": [
+    { "name": "PROFILES", "class_name": "ProfileCache" }
+  ] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ProfileCache"] }],
+  "ratelimits": [
+    { "name": "REQUESTS", "namespace_id": "735401", "simple": { "limit": 30, "period": 60 } },
+    { "name": "GENERATIONS", "namespace_id": "735402", "simple": { "limit": 6, "period": 60 } }
+  ]
+}

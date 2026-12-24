@@ -1,3 +1,4 @@
+import type { Summary, Topic } from "./pages-evidence";
 import type { Cited, Profile } from "./lib/research";
 import type { Filings } from "./pages-research";
 
@@ -19,7 +20,7 @@ const terms:[string,string][]=[
   ["net income","净利润"],["gross margin","毛利率"],["customers","客户"],["products","产品"],["services","服务"],
 ].map(([en,zh])=>[en,zh] as [string,string]);
 
-export function businessProfile(data:Filings|undefined,language:"en"|"zh"|"mix",summary?:Omit<Profile,"filing">){
+export function businessProfile(data:Filings|undefined,language:"en"|"zh"|"mix",summary?:Omit<Profile,"filing">,ai?:Summary){
   const zh=language!=="en";
   const topic=(form:"10-K"|"10-Q")=>{
     const doc=data?.filings.find(f=>f.form===form);
@@ -92,7 +93,41 @@ export function businessProfile(data:Filings|undefined,language:"en"|"zh"|"mix",
     {label:zh?"竞争环境":"Competition",items:group("competition","竞争环境")},
   ];
   const evidence=[...(editorial?[...disclosures,offerings]:[]),...excerpts].filter(section=>section.items.length);
-  return {profile:editorial?summary:profile,evidence,cards,groups,editorial,
-    offeringCard:editorial?undefined:offerings,risks:lines("risks"),hasDescription:!!intro||editorial,
+  const selected=editorial?summary:profile;
+  const fromAI=(topic:Topic):Cited[]=>(ai?.rows??[]).filter(row=>row.topic===topic).map(row=>{
+    const source=ai!.evidence[row.id-1];
+    return {text:"AI · "+row.text,detail:source.form+" · "+source.date+" · "+source.line,citations:[]};
+  });
+  const display={...selected};
+  if(ai){
+    const tagline=fromAI("intro")[0];
+    if(tagline)display.tagline=tagline;
+    for(const key of ["revenue_model","customers","channels","moat","growth_focus","key_dependencies"] as const){
+      const rows=fromAI(key);
+      if(rows.length)display[key]=rows;
+    }
+    for(const [index,key] of (["risks","recognition","competition"] as const).entries()){
+      const rows=fromAI(key);
+      if(rows.length)cards[index].items=rows;
+    }
+    const originals=[...disclosures,offerings,
+      {label:zh?"主要风险":"Key risks",items:group("risks","风险因素")},
+      {label:zh?"竞争优势":"Competitive advantages",items:group("moat","竞争优势")},
+      {label:zh?"增长方向":"Growth priorities",items:group("growth_focus","增长方向")},
+      {label:zh?"关键依赖":"Key dependencies",items:group("key_dependencies","关键依赖")},
+      {label:zh?"竞争环境":"Competition",items:group("competition","竞争环境")},
+      {label:zh?"收入确认":"Revenue recognition",items:notes}];
+    const quarterly=excerpts.map((section,i)=>{
+      const rows=fromAI((["sales","earnings","operations"] as const)[i]);
+      return {...section,items:[...rows.map(row=>({...row,detail:row.text+" — "+row.detail})),
+        ...section.items.filter(item=>!rows.some(row=>row.detail?.endsWith(item.detail?.split(" · ").at(-1)??"")))]};
+    });
+    evidence.splice(0,evidence.length,...[...originals,...quarterly].filter(section=>section.items.length));
+  }
+  const products=fromAI("products"),services=fromAI("services");
+  const aiOfferings={label:offerings.label,items:[...(products.length?products:group("products","产品").slice(0,3)),
+    ...(services.length?services:group("services","服务").slice(0,3))]};
+  return {profile:display,evidence,cards,groups,editorial,
+    offeringCard:ai?aiOfferings:editorial?undefined:offerings,risks:lines("risks"),hasDescription:!!display.tagline.text,
     hasAnnual,hasQuarter,hasQuarterText:!!Object.keys(quarter).length};
 }

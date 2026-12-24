@@ -1,0 +1,90 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parse } from "../../deploy/worker/generation.mjs";
+import api, { ProfileCache } from "../../deploy/worker/index.mjs";
+import { selectEvidence, fingerprint } from "../src/pages-evidence.ts";
+import { businessProfile } from "../src/pages-business.ts";
+import { gzipSync } from "node:zlib";
+
+const doc=(form,accession_number)=>({form,accession_number,filing_date:"2026-08-05"});
+const report={
+  filings:[doc("10-K","annual"),doc("10-Q","quarter"),doc("8-K","other")],
+  narratives:{
+    "10-K":{accession:"annual",topics:{intro:["We produce fasteners."],customers:["We supply factories."],risks:["Input costs may rise."]},groups:[{name:"reported"}]},
+    "10-Q":{accession:"quarter",topics:{sales:["Sales rose 12%."]}},
+    "8-K":{accession:"other",topics:{products:["Do not include this."]}}
+  }
+};
+const evidence=selectEvidence(report);
+const hash=await fingerprint(evidence);
+const origin="https://yara-p.github.io";
+const url="https://example.com/v1/0000000001/en/"+hash;
+const request=(path=url,source=origin)=>new Request(path,{headers:{Origin:source,"CF-Connecting-IP":"192.0.2.1"}});
+const rows=[{id:1,topic:"intro",text:"The company makes fasteners."},{id:2,topic:"customers",text:"Factories buy its products."}];
+const ok={limit:async()=>({success:true})};
+
+test("AI only sees matching SEC reports and refreshes with revised evidence",async()=>{
+  assert.equal(evidence.length,4);
+  const updated=structuredClone(report);
+  updated.filings.unshift(doc("10-Q","new"));
+  assert.equal(selectEvidence(updated).length,3);
+  assert.notEqual(await fingerprint(selectEvidence(updated)),hash);
+  updated.narratives["10-Q"].accession="new";
+  assert.notEqual(await fingerprint(selectEvidence(updated)),hash);
+});
+
+test("validate model output against evidence IDs, language and numbers",()=>{
+  const bad=[{id:7,text:"Missing source"},{text:"Growth of 2%",id:4},{text:"https://example.com"},{text:"中文摘要"},{topic:"private"}];
+  const output=JSON.stringify({rows:[...rows,...bad.map(x=>({...rows[0],topic:"products",...x}))]});
+  assert.deepEqual(parse({choices:[{message:{content:output}}]},evidence,"en"),rows);
+  assert.deepEqual(parse({response:output},evidence,"zh").map(r=>r.text),["中文摘要"]);
+  assert.deepEqual(parse({response:{rows}},evidence,"en"),rows);
+});
+
+test("the original profile and profit breakdown survive partial AI coverage",()=>{
+  const before=businessProfile(report,"en");
+  const after=businessProfile(report,"en",undefined,{evidence,rows});
+  assert.deepEqual(before.groups,after.groups);
+  assert.deepEqual(before.cards,after.cards);
+  assert.equal(after.profile.customers[0].detail,"10-K · 2026-08-05 · We supply factories.");
+  assert.ok(after.profile.tagline.detail.endsWith(evidence[0].line));
+  assert.ok(!before.profile.tagline.text.includes("AI ·"));
+});
+
+test("no prompt proxy or unrestricted URLs, and throttle excess requests",async()=>{
+  for(const req of [request(url,"https://elsewhere.test"),request(url+"?q=prompt"),request(url.replace("/en/","/other/")),new Request(url,{method:"POST"})])
+    assert.equal((await api.fetch(req,{})).status,403);
+  assert.equal((await api.fetch(request(),{REQUESTS:{limit:async()=>({success:false})}})).status,429);
+});
+
+test("concurrent visitors share generation, stale sources are rejected and quota errors leave cached results usable",async t=>{
+  let calls=0,downloads=0;
+  t.mock.method(globalThis,"fetch",async path=>{
+    assert.equal(path,origin+"/FirmScope/reports/0000000001.bin");
+    downloads++;
+    return new Response(gzipSync(JSON.stringify(report)));
+  });
+  const store=new Map();
+  const object=new ProfileCache({storage:{get:k=>store.get(k),put:(k,v)=>store.set(k,v),delete:k=>store.delete(k)}},{
+    GENERATIONS:ok,AI:{run:async(_,input)=>{
+      calls++;
+      assert.ok(!input.messages[1].content.includes("Do not include"));
+      if(calls>1)throw Error("quota");
+      return {response:{rows}};
+    }}
+  });
+  const env={REQUESTS:ok,PROFILES:{idFromName:id=>id,get:()=>object}};
+  const lookup=(path)=>api.fetch(request(path),env);
+  const both=await Promise.all([lookup(),lookup()]);
+  for(const r of both)assert.deepEqual((await r.json()).rows,rows);
+  assert.equal((await lookup()).status,200);
+  assert.equal(calls,1);
+  assert.equal(downloads,1);
+  assert.equal((await lookup(url.replace(hash,"a".repeat(64)))).status,409);
+  assert.equal(calls,1);
+  const zh=url.replace("/en/","/zh/");
+  assert.equal((await lookup(zh)).status,503);
+  assert.equal((await lookup(zh)).status,429);
+  assert.equal((await lookup()).status,200);
+  assert.equal(calls,2);
+});
