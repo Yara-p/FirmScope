@@ -96,7 +96,20 @@ jobs:
             git commit -qm "Refresh public financial data $(date -u +%F)"
             git push origin HEAD:gh-pages
           fi
-          # A GITHUB_TOKEN push alone does not start a branch-based Pages build.
-          if [ "$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq .commit)" != "$(git rev-parse HEAD)" ]; then
-            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
-          fi
+          # Give branch publishing time to start before requesting a fallback build.
+          sha=$(git rev-parse HEAD)
+          endpoint="repos/$GITHUB_REPOSITORY/pages/builds"
+          for attempt in {1..36}; do
+            read -r commit status < <(gh api "$endpoint/latest" --jq '[.commit,.status] | @tsv')
+            if [[ "$commit" == "$sha" && "$status" == built ]]; then
+              echo "Pages built $sha"
+              exit 0
+            fi
+            if [[ "$attempt" == 5 && ( "$commit" != "$sha" || "$status" == errored ) ]]; then
+              test "$(git ls-remote origin refs/heads/gh-pages | cut -f1)" = "$sha"
+              gh api --method POST "$endpoint"
+            fi
+            sleep 10
+          done
+          echo "::error::Pages did not confirm publication of $sha"
+          exit 1
