@@ -69,12 +69,13 @@ export default function AppFrame({children,home,tools,overlay}:{children:ReactNo
 
   const header = useTopbarHeight();
   const [chip, setChip] = useState<HTMLElement | null>(null);
+  const [quote, setQuote] = useState<HTMLElement | null>(null);
   const [tabs, setTabs] = useState<HTMLElement | null>(null);
   useCardTilt();
 
   return (
 
-    <TopbarContext.Provider value={{ chip, tabs }}>
+    <TopbarContext.Provider value={{ chip, tabs, quote }}>
     <div className="min-h-screen">
       <div className="fs-bg" aria-hidden />
       <header ref={header} className="fs-topbar sticky top-0 z-40 border-b border-line">
@@ -93,6 +94,7 @@ export default function AppFrame({children,home,tools,overlay}:{children:ReactNo
             <ShareMenu />
             <LanguageSwitch />
           </div>
+          <div ref={setQuote} className="fs-quote-slot shrink-0 empty:hidden" />
         </div>
       </header>
       <main className="mx-auto max-w-[1180px] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-6">

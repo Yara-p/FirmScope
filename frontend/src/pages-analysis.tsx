@@ -116,9 +116,9 @@ export function Valuation({report,ticker,benchmark,year,market,quote}:Assumption
     <Module index={1} title={t("Valuation metrics","估值指标")} source="SEC XBRL">
       <section className="space-y-2">
       <div className="flex items-baseline justify-between gap-3"><span className="font-semibold">{ticker} · USD</span>
-        <button className="text-sm text-good" onClick={()=>{reset();quote.edit(undefined);}}>{t("Reset inputs","重置参数")}</button></div>
-      <details className={hint}><summary className="cursor-pointer text-good">{t("Adjust financial inputs","调整财务参数")}</summary><p>{report && "FY"+report.latest_fiscal_year+" · "}{t("Prices are in USD. Annual diluted shares are a proxy. Adjust for splits, share classes and recent changes. All fields are editable.",
-        "股价以美元计。默认采用年度稀释股数，请按拆股、股类及最新数据调整。所有参数均可修改。")}
+        <button className="text-sm text-good" onClick={reset}>{t("Reset inputs","重置参数")}</button></div>
+      <details className={hint}><summary className="cursor-pointer text-good">{t("Adjust financial inputs","调整财务参数")}</summary><p>{report && "FY"+report.latest_fiscal_year+" · "}{t("Prices are in USD. Annual diluted shares are a proxy. Adjust for splits, share classes and recent changes. Model inputs are editable.",
+        "股价以美元计。默认采用年度稀释股数，请按拆股、股类及最新数据调整。模型参数可修改。")}
       </p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {input("sales",t("Revenue ($M)","营收 (百万美元)"))}

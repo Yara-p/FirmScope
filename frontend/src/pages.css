@@ -15,3 +15,40 @@
   .fs-data { font-size: .75rem; }
   .fs-data td, .fs-data th { padding: .65rem .22rem; }
 }
+
+@media(max-width: 560px) {
+  .fs-topbar:has(.fs-issuer) .relative > .absolute {
+    position:fixed;
+    inset:3rem 1rem auto auto;
+    max-height:calc(100dvh - 4rem);
+    overflow-y:auto;
+    z-index:50;
+  }
+}
+
+/* Keep the price and issuer visible while only the research tabs scroll. */
+.fs-topbar:has(.fs-issuer) .fs-quote-slot {
+  border-left: 1px solid var(--color-line);
+  padding-left: .5rem;
+}
+@media(max-width: 1040px) {
+  .fs-topbar:has(.fs-issuer) .fs-mark + span {display:none;}
+  .fs-topbar:has(.fs-issuer) > div {column-gap:.5rem;}
+}
+@media(max-width: 500px) {
+  .fs-topbar:has(.fs-issuer) > div {column-gap:.25rem;padding-inline:.6rem;}
+  .fs-topbar:has(.fs-issuer) > div > div:first-child {gap:.45rem;}
+  .fs-topbar:has(.fs-issuer) .fs-quote-slot {padding-left:.25rem;}
+  .fs-topbar:has(.fs-issuer) .fs-issuer {gap:.25rem;font-size:12px;}
+  .fs-topbar:has(.fs-issuer) select {max-width:4.35rem;padding-inline:.2rem;}
+  .fs-topbar:has(.fs-issuer) > div > div:nth-child(2) {margin-inline:-.6rem;flex-basis:calc(100% + 1.2rem);padding-inline:.6rem;}
+}
+@media(max-width: 374px) {
+  .fs-topbar:has(.fs-issuer) .fs-issuer > span:last-child {display:none;}
+  .fs-topbar:has(.fs-issuer) > div > div:nth-child(3) > :is(button,a) {padding-inline:.25rem;}
+}
+@media(max-width: 340px) {
+  .fs-topbar:has(.fs-issuer) > div > div:first-child {gap:.2rem;}
+  .fs-topbar:has(.fs-issuer) .fs-quote-slot {padding-left:.1rem;}
+  .fs-topbar:has(.fs-issuer) select {font-size:11px;}
+}

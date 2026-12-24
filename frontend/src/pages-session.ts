@@ -29,3 +29,52 @@ export function recentQuote(data:{c?:number;t?:number},now=Date.now()){
   }else if(trade.minute<close(session)-5)return;
   return {price:String(data.c),stamp:trade.day+" "+trade.time+" ET",timestamp};
 }
+
+export type LastPrice={
+  price:string; stamp:string; timestamp:number; provider:"Stocklake"|"Finnhub"; dateOnly:boolean;
+};
+
+function previousSession(day:string) {
+  let d=Date.parse(day);
+  do{d-=86400000;}while(!tradingDay(new Date(d).toISOString().slice(0,10)));
+  return new Date(d).toISOString().slice(0,10);
+}
+
+export function lastSession(now:number) {
+  const {day,minute}=local(now);
+  return tradingDay(day)&&minute>=570?day:previousSession(day);
+}
+
+// A provider update time can be newer than the price itself. Only price_as_of
+// dates the observation. A date without a time denotes a regular session close.
+export function stocklakeQuote(row:Record<string,unknown>,symbol:string,now=Date.now()):LastPrice|undefined{
+  const price=row.price, asOf=row.price_as_of;
+  if(typeof row.symbol!=="string" || row.symbol.toUpperCase().replaceAll("-",".")!==symbol ||
+     row.currency!=="USD" || (row.asset_type && row.asset_type!=="EQUITY" && row.asset_type!=="ETF") ||
+     typeof price!=="number" || !Number.isFinite(price) || price<=0 || typeof asOf!=="string") return;
+  const dateOnly=/^\d{4}-\d{2}-\d{2}$/.test(asOf);
+  if(!dateOnly&&!/^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d\d:\d\d)$/.test(asOf))return;
+  const timestamp=Date.parse(asOf);
+  if(!Number.isFinite(timestamp) || timestamp>now+60_000)return;
+  const trade=local(timestamp),current=local(now);
+  const day=dateOnly?asOf:trade.day;
+  if(!tradingDay(day) || day<previousSession(lastSession(now)) || day>current.day)return;
+  if(dateOnly && current.day===day && current.minute<close(day))return;
+  return {price:String(price),stamp:dateOnly?day:day+" "+trade.time+" ET",timestamp,dateOnly,provider:"Stocklake"};
+}
+
+export function sessionLabel(q:LastPrice,now=Date.now()){
+  const day=q.stamp.slice(0,10),trade=local(q.timestamp);
+  if(day<lastSession(now))return "previous";
+  if(q.dateOnly)return "close";
+  if(trade.minute<570)return "pre";
+  if(trade.minute>close(day))return "after";
+  if(trade.minute===close(day))return "close";
+  return "last";
+}
+
+export function refreshAfter(now:number){
+  const {day,minute}=local(now);
+  // Preserve the daily guest allowance outside the trading and extended sessions.
+  return tradingDay(day)&&minute>=240&&minute<1220?15*60_000:6*60*60_000;
+}

@@ -13,7 +13,7 @@ import { NamesContext } from "./lib/names";
 import { initTheme } from "./lib/theme";
 import { CompanySearch, FilingList, edgar, marketDefaults } from "./pages-research";
 import type { Directory, Entry, Filings, Report } from "./pages-research";
-import { useQuote } from "./pages-quote";
+import { CompanyIcon, QuoteBadge, useQuote } from "./pages-quote";
 import { Valuation } from "./pages-analysis";
 import { Credit } from "./pages-credit";
 import { Industry, Notes, useSaved } from "./pages-profile";
@@ -39,7 +39,7 @@ function Company({entry,directory,saved,toggle,tab,token,connect}:{
     ["chat",tr("AI 对话")],["notes",tr("我的笔记")],["filings",tr("申报文件")]
   ];
   const active=tabs.some(([key])=>key===tab)?tab:"info";
-  const quote=useQuote(ticker,p?.exchange,active==="valuation"||active==="credit",token,connect);
+  const quote=useQuote(ticker,p?.exchange,token,connect);
   const [visited,visit]=useState<string[]>([]);
   useEffect(()=>{
     visit(prev=>prev.includes(active)?prev:[...prev,active]);
@@ -80,9 +80,11 @@ function Company({entry,directory,saved,toggle,tab,token,connect}:{
   const link=(key:string)=>"#"+ticker+"/"+key;
   return <div className="space-y-4">
     <TopbarPortal slot="chip">
-      <span aria-hidden className="hidden h-5 w-px shrink-0 bg-line sm:block" />
-      <a href={link("info")} title={name} className="hidden min-w-0 truncate whitespace-nowrap text-sm font-semibold hover:text-good sm:block md:max-w-48">{name}</a>
+      <a href={link("info")} title={name} className="fs-issuer flex min-w-0 items-center gap-1.5 text-sm font-semibold hover:text-good">
+        <CompanyIcon ticker={ticker}/><span className="truncate">{ticker}</span>
+      </a>
     </TopbarPortal>
+    <TopbarPortal slot="quote"><QuoteBadge state={quote}/></TopbarPortal>
     <TopbarPortal slot="tabs">
       <nav aria-label={tr("公司页")} className="fs-tabs flex w-max max-w-full gap-0.5 overflow-x-auto rounded-[11px] p-[3px]">
         {tabs.map(([key,label])=><a key={key} href={link(key)} aria-current={active===key?"page":undefined}
@@ -91,7 +93,8 @@ function Company({entry,directory,saved,toggle,tab,token,connect}:{
     </TopbarPortal>
     <div className="fs-hero rounded-2xl px-5 py-4">
       <a href="#search" className="text-xs text-muted hover:text-ink">{tr("← 返回")}</a>
-      <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <CompanyIcon ticker={ticker}/>
         <h1 title={name} className="text-xl font-bold md:text-2xl">{name}</h1>
         <span className="fs-brand-text font-[family-name:var(--font-brand)] text-xl font-bold tracking-wide">{ticker}</span>
         <button onClick={toggle} aria-pressed={saved} className="rounded-md border border-line bg-card px-2 py-0.5 text-xs text-muted aria-pressed:text-good">{tr(saved?"★ 已收藏":"☆ 收藏")}</button>
@@ -185,6 +188,8 @@ function Pages(){
     <footer className="mt-8 border-t border-line py-5 text-xs leading-6 text-muted">
       {tr("公开版")} · {t("SEC filing snapshot","SEC 申报快照")} {directory?.through} · {entry && <a className="text-good" href={edgar(entry[2])} target="_blank" rel="noreferrer">{tr("SEC 申报 ↗")}</a>}
       <p>{tr("数据来自 SEC 公开申报。通用指标可能不适用于银行、保险等行业，请核对原始文件。")} <a href={repo} className="text-good">GitHub ↗</a></p>
+      {entry && <p>{t("Personal market data via","个人行情来源")} <a className="underline" href="https://api.stocklake.dev/docs/tools" target="_blank" rel="noreferrer">Stocklake</a>
+        {t(" · Prices can lag about 15 minutes. Times are Eastern. Tap the price to refresh."," · 股价可能滞后约 15 分钟。时间为美国东部时间，点击股价可刷新。")}</p>}
     </footer>
   </AppFrame>;
 }
