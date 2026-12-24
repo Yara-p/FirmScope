@@ -1,5 +1,5 @@
-const VERSION = "496fea64aa236c65";
-const FILES = [".nojekyll", "apple-touch-icon.png", "assets/index-Bh8BsEAB.js", "assets/index-Bq7kY2Xy.css", "assets/risks.zh-DFf4A16E.js", "directory.json", "favicon.ico", "favicon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "index.html", "manifest.webmanifest", "reports/0000320193.bin", "reports/0000789019.bin", "reports/0001045810.bin", "reports/0001091667.bin"];
+const VERSION = "ab4cb708a30bdcb0";
+const FILES = [".nojekyll", "apple-touch-icon.png", "assets/index-1OdHS8CW.js", "assets/index-Cx78h_1e.css", "assets/risks.zh-DFf4A16E.js", "directory.json", "favicon.ico", "favicon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "index.html", "manifest.webmanifest", "reports/0000320193.bin", "reports/0000789019.bin", "reports/0001045810.bin", "reports/0001091667.bin"];
 // VERSION and FILES are injected by build_pages.py.
 const prefix = "firmscope-pages-";
 const cacheName = prefix + VERSION;
@@ -21,13 +21,21 @@ self.addEventListener("fetch", event => {
   url.search = "";
   url.hash = "";
   const key = url.href === root ? new URL("index.html", root).href : url.href;
-  if (key.startsWith(root + "reports/") && /^\d{10}\.bin$/.test(key.slice((root + "reports/").length))) {
+  const report = key.startsWith(root + "reports/") && /^\d{10}\.bin$/.test(key.slice((root + "reports/").length));
+  if (report || key === root+"directory.json" || key === root+"index.html") {
     event.respondWith(caches.open(cacheName).then(async cache => {
-      const saved = await cache.match(key);
-      if (saved) return saved;
-      const response = await fetch(event.request, { cache: "reload" });
-      if (response.ok) await cache.put(key, response.clone()).catch(() => {});
-      return response;
+      try {
+        const response = await fetch(event.request, { cache: "no-cache", signal: AbortSignal.timeout(15000) });
+        if (!response.ok) throw Error("Update unavailable");
+        await cache.put(key,response.clone()).catch(()=>{});
+        return response;
+      } catch (error) {
+        const cached = await cache.match(key);
+        if (!cached) throw error;
+        const headers = new Headers(cached.headers);
+        headers.set("X-FirmScope-Offline","1");
+        return new Response(cached.body, {headers});
+      }
     }));
     return;
   }
