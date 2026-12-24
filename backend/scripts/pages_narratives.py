@@ -9,6 +9,7 @@ from lxml import html
 
 from app.data_sources.sec import filing_url, get_sec_client
 from scripts.pages_catalog import FORMS
+from scripts.pages_contributions import contributions
 
 # Choose evidence by topic. The text is always taken verbatim from the section.
 TOPICS = {
@@ -32,59 +33,107 @@ SKIP = re.compile(r"forward.looking|this (?:annual|quarterly) report|form 10-[kq
                   r"read in conjunction|unless (?:otherwise|the context)|statements of operations|risk factors", re.I)
 
 
-def sentences(raw, form):
-    if form not in FORMS:
-        return []
-    root = html.fromstring(raw, parser=html.HTMLParser(encoding="utf-8", no_network=True))
-    blocks = []
+def paragraphs(root):
     tags = {"p", "div", "li", "h1", "h2", "h3", "h4", "td"}
+    blocks = []
     for el in root.iter(*tags):
         if any(child.tag in tags for child in el.iterdescendants()):
             continue
         text = " ".join(el.text_content().split())
         if text:
             blocks.append(text)
-    annual = form == "10-K"
-    start = r"item\s*1\b[\s.:\-–—]*business\b" if annual else r"item\s*2\b[\s.:\-–—]*management"
-    stop = r"item\s*(?:1a|2)\b" if annual else r"item\s*(?:3|4)\b|part\s+ii\b"
+    return blocks
+
+
+def sentences(blocks):
+    for paragraph in blocks:
+        for text in re.split(r"(?<!\b[A-Z]\.[A-Z]\.)(?<!Inc\.)(?<!Corp\.)(?<=\.)\s+(?=[A-Z])", paragraph):
+            text = text.lstrip("•▪●– ")
+            if (42 <= len(text) <= 650 and text.endswith(".") and re.match(r'^[A-Z“"]', text)
+                    and len(text.split()) >= 7 and not SKIP.search(text)):
+                yield text
+
+
+def section(blocks, start, stop):
     result = []
     for i, block in enumerate(blocks):
-        if not re.match(start, block + " " + (blocks[i+1] if i+1 < len(blocks) else ""), re.I):
+        if not re.match(start, " ".join(blocks[i:i+2]), re.I):
             continue
-        section = []
+        part = []
         for paragraph in blocks[i+1:]:
             if re.match(stop, paragraph, re.I):
                 break
-            if len(paragraph) < 50:
-                continue
-            for text in re.split(r"(?<!\b[A-Z]\.[A-Z]\.)(?<!Inc\.)(?<!Corp\.)(?<=\.)\s+(?=[A-Z])", paragraph):
-                if (50 <= len(text) <= 540 and text.endswith(".") and re.match(r'^[A-Z“"]', text)
-                        and len(text.split()) >= 8 and not SKIP.search(text)):
-                    section.append(text)
-        if len(section) > len(result):
-            result = section
+            part.append(paragraph)
+        lines = list(sentences(part))
+        if len(lines) > len(result):
+            result = lines
     return list(dict.fromkeys(result))
 
 
-def extract(raw, form):
-    lines = sentences(raw, form)
-    if not lines:
+def recognition(root):
+    notes = {"us-gaap:RevenueRecognitionPolicyTextBlock", "us-gaap:RevenueFromContractWithCustomerPolicyTextBlock",
+             "us-gaap:RevenueFromContractWithCustomerTextBlock"}
+    follow = {el.get("id"): el for el in root.iter("ix:continuation")}
+    texts = []
+    for node in root.iter("ix:nonnumeric"):
+        if node.get("name") not in notes:
+            continue
+        seen = set()
+        while node is not None and node not in seen:
+            seen.add(node)
+            texts.extend(paragraphs(node) or [" ".join(node.text_content().split())])
+            node = follow.get(node.get("continuedat"))
+    lines = [s for s in dict.fromkeys(sentences(texts)) if re.search(
+        r"recogniz\w*|revenues? (?:from|consist|include|are|is)|subscriptions?|pay per|billed|pricing", s, re.I)]
+    return sorted(lines, key=lambda s: not re.search(
+        r"subscriptions?|licensed?|ratably|point in time|over time|delivery|shipped|usage|click|impression|commission|royalt", s, re.I))[:5]
+
+
+def extract(raw, form, *, cik=None, filed=None, groups=None):
+    if form not in FORMS:
         return {}
+    root = html.fromstring(raw, parser=html.HTMLParser(encoding="utf-8", no_network=True))
+    blocks = paragraphs(root)
     out = {}
     if form == "10-K":
-        intro = next((s for s in lines[:12] if re.search(
-            r"\b(is (?:now )?(?:an?|one|the)|are (?:an?|one|the)|serve[s]?|operates?|provides?|develops?|offers?|designs?|manufactures?|sells?|delivers?|specializes?)\b", s, re.I)), None)
-        if not intro:
-            intro = lines[0]
-        if intro:
+        if groups is not None:
+            groups.extend(contributions(root, cik, filed))
+        lines = section(blocks, r"item\s*1\b[\s.:\-–—]*business\b", r"item\s*(?:1a|2)\b")
+        risks = section(blocks, r"item\s*1a\b[\s.:\-–—]*risk factors", r"item\s*(?:1b|1c|2)\b")
+        selected = []
+        for pattern in (r"competit|demand|customers?", r"suppl|manufactur|production", r"security|privacy|cyber",
+                        r"regulat|legal|law", r"debt|credit|interest rate|liquidity", r"operations|business"):
+            line = next((s for s in risks if s not in selected and len(s) < 340 and
+                         re.search(pattern, s, re.I) and re.search(r"may |could |adversely|risk of|unable to", s, re.I)), None)
+            if line:
+                selected.append(line)
+        if selected:
+            out["risks"] = selected
+        policy = recognition(root)
+        if policy:
+            out["recognition"] = policy
+        if lines:
+            intro = next((s for s in lines[:12] if re.search(
+                r"\b(is (?:now )?(?:an?|one|the)|are (?:an?|one|the)|serves?|operates?|provides?|develops?|offers?|designs?|manufactures?|sells?|delivers?|specializes?)\b", s, re.I)), lines[0])
             out["intro"] = [intro]
             lines.remove(intro)
-    groups = TOPICS if form == "10-K" else QUARTER
-    for _ in range(2):
-        for key, pattern in groups.items():
-            line = next((s for s in lines if re.search(pattern, s, re.I) and
-                         (form == "10-K" or re.search(r"\b(increased?|decreased?|grew|declined?|higher|lower|million|billion|growth|compared)\b|[%$]", s, re.I))), None)
-            if line:
+    else:
+        lines = section(blocks, r"item\s*2\b[\s.:\-–—]*management", r"item\s*(?:3|4)\b|part\s+ii\b")
+    patterns = TOPICS if form == "10-K" else QUARTER
+    for _ in range(6 if form == "10-K" else 3):
+        for key, pattern in patterns.items():
+            if key not in ("products", "services") and len(out.get(key, [])) >= 4:
+                continue
+            matches = [s for s in lines if re.search(pattern, s, re.I) and
+                       (form == "10-K" or re.search(r"\b(increased?|decreased?|grew|declined?|higher|lower|million|billion|growth|compared)\b|[%$]", s, re.I))]
+            if matches:
+                preferred = {
+                    "customers": r"include|consist of|primarily|serve |sell to|range from|accounted for",
+                    "revenue_model": r"from|generate|subscriptions?|fees?|royalties|sale of",
+                    "products": r"manufacture|includes?|consist|offers?|develops?|designs?",
+                    "services": r"includes?|consist|offers?|provides?",
+                }.get(key)
+                line = next((s for s in matches if preferred and re.search(preferred, s, re.I)), matches[0])
                 out.setdefault(key, []).append(line)
                 lines.remove(line)
     return out
@@ -124,15 +173,16 @@ def generate(catalog: Path, directory, featured, limit, *, cached=None):
                 continue
             if cached and not (cached / (acc + ".htm")).exists():
                 continue
-            (urgent if (prior and form in prior) or ticker in featured else pending).append((cik, form, acc, url))
+            (urgent if (prior and form in prior) or ticker in featured else pending).append((cik, form, acc, url, doc["filing_date"]))
     offset = (date.today().toordinal() * 173) % max(1, len(pending))
-    jobs = urgent + pending[offset:] + pending[:offset]
-    for cik, form, acc, url in jobs[:limit]:
+    jobs = urgent + sorted(pending[offset:] + pending[:offset], key=lambda job: job[1] != "10-K")
+    for cik, form, acc, url, filed in jobs[:limit]:
         try:
             raw = ((cached / (acc + ".htm")).read_bytes() if cached else
                    get_sec_client().get_bytes(url, cache_key=f"filings/{acc}.htm", max_age_seconds=None))
-            topics = extract(raw, form)
-            output.setdefault(cik, {})[form] = dict(accession=acc, topics=topics)
+            groups = []
+            topics = extract(raw, form, cik=cik, filed=filed, groups=groups)
+            output.setdefault(cik, {})[form] = dict(accession=acc, topics=topics, groups=groups)
         except Exception as exc:
             print("Profile unavailable", cik, form, type(exc).__name__)
     path.write_text(json.dumps(output, ensure_ascii=False, separators=(",", ":")), encoding="utf8")

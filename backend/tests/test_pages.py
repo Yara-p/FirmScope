@@ -68,3 +68,58 @@ def test_extract_only_correct_section_and_current_accession():
     assert set(extract(text, "10-Q")) == {"sales"}
     assert not extract(text, "8-K")
     assert not current({"filings": [{"form":"10-K", "accession_number":"new"}]}, {"10-K":{"accession":"old"}})
+
+
+def test_operating_contributions_keep_losses_and_ignore_other_contexts():
+    from scripts.pages_contributions import contributions
+    from lxml import html
+
+    xml = '<xbrli:unit id="usd"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit>'
+    for name, sales, profit in [("Company", 100, 20), ("Cloud", 80, 35), ("Devices", 20, -10), ("Quarter", 75, 8)]:
+        member = "" if name == "Company" else (
+            '<xbrldi:explicitmember dimension="srt:ConsolidationItemsAxis">us-gaap:OperatingSegmentsMember</xbrldi:explicitmember>'
+            f'<xbrldi:explicitmember dimension="us-gaap:StatementBusinessSegmentsAxis">ex:{name}Member</xbrldi:explicitmember>')
+        start = "2025-10-01" if name == "Quarter" else "2025-01-01"
+        xml += f"""<xbrli:context id="{name}"><xbrli:identifier>0000000001</xbrli:identifier>{member}
+          <xbrli:startdate>{start}</xbrli:startdate><xbrli:enddate>2025-12-31</xbrli:enddate></xbrli:context>"""
+        for tag, val in [("Revenues", sales), ("OperatingIncomeLoss", profit)]:
+            sign = 'sign="-"' if val < 0 else ""
+            xml += f"""<ix:nonfraction contextref="{name}" unitref="usd" name="us-gaap:{tag}"
+                       scale="6" {sign}>{abs(val)}</ix:nonfraction>"""
+    root = html.fromstring(xml)
+    group, = contributions(root, "0000000001", "2026-02-01")
+    assert group["measure"] == "operating" and group["total"] == 20_000_000
+    assert [x["profit"] for x in group["rows"]] == [35_000_000, -10_000_000]
+    assert not contributions(root, "0000000002", "2026-02-01")
+    assert not contributions(html.fromstring(xml.replace("iso4217:USD", "iso4217:EUR")), "1", "2026-02-01")
+
+
+def test_product_costs_require_reconciliation():
+    from scripts.pages_contributions import summarize
+
+    def values(sales, cost):
+        return {"us-gaap:Revenues": {sales}, "us-gaap:CostOfRevenue": {cost}}
+
+    facts = {("company", ""): {**values(100, 60), "us-gaap:GrossProfit": {40}},
+             ("product", "a"): values(60, 45), ("product", "b"): values(40, 15)}
+    group, = summarize("2025-12-31", facts, "1")
+    assert group["measure"] == "gross"
+    assert [x["profit"] for x in group["rows"]] == [15, 25]
+    assert all(x["derived"] for x in group["rows"])
+    facts["product", "a"] = values(60, 30)
+    assert summarize("2025-12-31", facts, "1")[0]["measure"] == "revenue"
+    facts["product", "subtotal"] = values(100, 60)
+    assert not summarize("2025-12-31", facts, "1")
+
+
+def test_recognition_and_risk_evidence_are_separate():
+    from scripts.pages_narratives import extract
+
+    doc = b"""<p>Item 1. Business</p><p>We provide software to small businesses worldwide.</p>
+        <p>Item 1A. Risk Factors</p><p>Our reliance on a single supplier could disrupt operations.</p>
+        <p>Item 1B. Staff Comments</p><p>Our customers could suffer from a fictional event.</p>
+        <ix:nonnumeric name="us-gaap:RevenueRecognitionPolicyTextBlock">
+        <p>Subscription revenue is recognized ratably over the service period.</p></ix:nonnumeric>"""
+    result = extract(doc, "10-K")
+    assert len(result["risks"]) == 1 and "supplier" in result["risks"][0]
+    assert "ratably" in result["recognition"][0]

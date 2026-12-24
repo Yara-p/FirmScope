@@ -74,34 +74,9 @@ export function CompanySearch({ directory }: { directory: Directory }) {
         aria-selected={i === active} tabIndex={-1} onMouseDown={e => e.preventDefault()} onClick={() => select(ticker)}
         className="flex w-full items-center gap-2 rounded-lg px-3 py-3 text-left text-sm hover:bg-page aria-selected:bg-good-soft">
         <strong className="min-w-14">{ticker}</strong><span className="min-w-0 flex-1 truncate" title={name}>{companyName(ticker,name,language)}</span>
-        <span className="text-xs text-muted">{mode === 2 ? tr("财务报告") : mode ? tr("仅申报") : "EDGAR ↗"}</span>
+        <span className="text-xs text-muted">{mode === 2 ? tr("财务报告") : mode ? tr("公司画像") : "EDGAR ↗"}</span>
       </button>)}
     </div>
-  </div>;
-}
-
-export function FilingList({ data, cik }: { data?: Filings; cik: string }) {
-  const tr = useTranslation();
-  const [filter,setFilter]=useState("");
-  const forms=Array.from(new Set(data?.filings.map(f=>f.form).filter(Boolean)));
-  const en=useLanguage()==="en";
-  return <div className="rounded-xl border border-line bg-card p-4 text-sm">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="font-semibold">{tr("近期 SEC 申报")}</h2>
-      <a href={edgar(cik)} target="_blank" rel="noreferrer" className="text-good">{tr("查看全部申报 ↗")}</a>
-    </div>
-    <p className="my-3 text-xs leading-5 text-muted">{tr("在 SEC 打开申报目录，选择原始文件查看或下载。需要联网。")}</p>
-    {!!forms.length && <div className="my-3 flex flex-wrap gap-1">
-      {["",...forms].map(form=><button key={form} aria-pressed={filter===form} onClick={()=>setFilter(form??"")}
-        className="rounded-lg px-3 py-2 text-xs text-muted aria-pressed:bg-good-soft aria-pressed:text-good">{form||tr("全部")}</button>)}
-    </div>}
-    {data?.filings.filter(f=>!filter||f.form===filter).map(file => <div key={file.accession_number}
-      className="flex flex-wrap items-center gap-3 border-t border-line py-3 max-sm:text-xs">
-      <strong className="min-w-16">{file.form}</strong><span className="num">{file.filing_date}</span>
-      <span className="hidden text-xs text-muted sm:inline">{file.accession_number}</span>
-      <a className="ml-auto text-good" href={file.url} target="_blank" rel="noreferrer">{en?"Index ↗":"目录 ↗"}</a>
-      {file.document && <a href={file.document} className="text-good" target="_blank" rel="noreferrer">{en?"Document ↗":"原文 ↗"}</a>}
-    </div>)}
   </div>;
 }
 
@@ -117,8 +92,7 @@ function brief([ticker, name, cik]: Entry, report: Report, lang: Language) {
     [label(card.name_en), label(card.unit), card.current.value ?? label("N/A")].join(" | "));
   return [question, name + " (" + ticker + ") · SEC XBRL · " + report.through, edgar(cik),
     (lang==="zh"?"科目 | 单位 | ":"Item | Unit | ") + report.financials?.years.map(y => "FY" + y).join(" | "), ...rows,
-    (lang==="zh"?"指标 | 单位（比率以小数表示） | 财年":"Metric | Unit (ratios as decimals) | FY") + report.latest_fiscal_year, ...ratios,
-    ...report.filings.slice(0, 4).map(f => [f.form, f.filing_date, f.url].join(" "))].join("\n");
+    (lang==="zh"?"指标 | 单位（比率以小数表示） | 财年":"Metric | Unit (ratios as decimals) | FY") + report.latest_fiscal_year, ...ratios].join("\n");
 }
 
 export function ClaudeExport({ entry, report }: { entry: Entry; report: Report }) {

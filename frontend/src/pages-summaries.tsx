@@ -8,6 +8,20 @@ import { hint, pct, useLabels } from "./pages-common";
 import type { Report } from "./pages-research";
 import type { SummaryPoint } from "./lib/research";
 
+export function profileRisks(headings:string[],language:string){
+  const seen=new Set<number>();
+  const candidates=headings.map((line,index)=>{
+    const topic=(topics as Record<string,(string|number)[]>)[line];
+    const category=topic?Number(topic[0]):index;
+    const first=!seen.has(category);
+    seen.add(category);
+    const words=line.split(" ");
+    const lead=words.length>14?words.slice(0,13).join(" ")+"…":line;
+    return {text:topic?String(topic[language==="en"?1:2]):lead,detail:"10-K · Item 1A · "+line,citations:[],first};
+  });
+  return candidates.sort((a,b)=>Number(b.first)-Number(a.first)).slice(0,5);
+}
+
 export function FilingRisks({headings,year}:{headings:string[];year:number|null}){
   const t=useLabels(), language=useLanguage(), translated=language!=="en";
   const [translations,setTranslations]=useState<Record<string,string>>();

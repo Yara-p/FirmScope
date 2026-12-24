@@ -57,9 +57,9 @@ test("Expandable rows use only matching filings in each language",()=>{
     narratives:{"10-K":{accession:"annual",topics:{intro:["Business."],customers:["We serve retail customers."]}},
                 "10-Q":{accession:"quarter",topics:{sales:["Sales grew 5%."]}}}};
   for(const lang of ["en","zh","mix"]){
-    const {profile,extra}=businessProfile(data,lang);
+    const {profile,evidence}=businessProfile(data,lang);
     assert.match(profile.customers[0].detail,/We serve retail customers/);
-    assert.match(extra[2].items[0].detail,/Sales grew 5%/);
+    assert.match(evidence[0].items[0].detail,/Sales grew 5%/);
     assert.equal(profile.channels.length,0);
     if(lang!=="en")assert.match(profile.customers[0].text,/客户/);
   }

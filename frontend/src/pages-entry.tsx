@@ -11,7 +11,7 @@ import SectionNav from "./components/SectionNav";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { NamesContext } from "./lib/names";
 import { initTheme } from "./lib/theme";
-import { CompanySearch, FilingList, edgar } from "./pages-research";
+import { CompanySearch, edgar } from "./pages-research";
 import type { Directory, Entry, Filings, Report } from "./pages-research";
 import { CompanyIcon, QuoteBadge, useQuote } from "./pages-quote";
 import { Valuation } from "./pages-analysis";
@@ -36,7 +36,7 @@ function Company({entry,directory,saved,toggle,tab}:{
   const benchmark=group?directory.benchmarks?.groups[group]:undefined;
   const tabs=[
     ["info",tr("公司信息")],["industry",tr("行业")],["valuation",tr("估值&投资")],["credit",tr("债券与信用")],
-    ["chat",tr("AI 对话")],["notes",tr("我的笔记")],["filings",tr("申报文件")]
+    ["chat",tr("AI 对话")],["notes",tr("我的笔记")]
   ];
   const active=tabs.some(([key])=>key===tab)?tab:"info";
   const quote=useQuote(ticker,p?.exchange);
@@ -76,7 +76,6 @@ function Company({entry,directory,saved,toggle,tab}:{
   }, [cik, coverage, attempt]);
 
   const report=data && "cards" in data?data:undefined;
-  const latest=data?.filings[0];
   const month=Number(p?.end?.slice(0,2));
   const link=(key:string)=>"#"+ticker+"/"+key;
   return <div className="space-y-4">
@@ -105,7 +104,6 @@ function Company({entry,directory,saved,toggle,tab}:{
         {month>=1 && month<=12 && <span>{tr("财年截止：")}{tr(month+" 月")}</span>}
         {p?.exchange && <span>{tr("交易所：")}{p.exchange}</span>}
         {cached && <span>{t("Offline report · Reload when online","离线报告 · 联网后请刷新")}</span>}
-        {latest && <span>{t("Latest indexed filing: ","已收录的最新申报：")}<a href={latest.document||latest.url} target="_blank" rel="noreferrer" className="text-good underline">{latest.form} {latest.filing_date}</a></span>}
       </div>
     </div>
     <div className="flex gap-6 max-lg:gap-0">
@@ -119,7 +117,6 @@ function Company({entry,directory,saved,toggle,tab}:{
             {active==="industry" && <Industry directory={directory} entry={entry}/>}
             {(visited.includes("valuation")||active==="valuation") && <div hidden={active!=="valuation"}><Valuation quote={quote} market={market} report={report} ticker={ticker} benchmark={benchmark} year={directory.benchmarks?.year}/></div>}
             {(visited.includes("credit")||active==="credit") && <div hidden={active!=="credit"}><Credit quote={quote} market={market} report={report} entry={entry}/></div>}
-            {active==="filings" && <FilingList data={data} cik={cik}/>}
             {active==="notes" && <Notes entry={entry}/>}
             {active==="chat" && <Questions entry={entry} report={report}/>}
           </NamesContext.Provider>}

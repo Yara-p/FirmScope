@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useLanguage, useTranslation } from "./i18n/language";
+import Contributions from "./pages-contributions";
+import { synopsis } from "./pages-synopses";
 import { businessProfile } from "./pages-business";
 import { amount, csv, field, hint, panel, pct, Stats, useLabels } from "./pages-common";
-import { ClaudeExport, edgar, FilingList, type Directory, type Entry, type Filings, type Report } from "./pages-research";
+import { ClaudeExport, edgar, type Directory, type Entry, type Filings, type Report } from "./pages-research";
 import { Overview } from "./pages-profile";
 import { formatValue } from "./lib/format";
 import Module from "./components/Module";
@@ -12,7 +14,7 @@ import RedFlags from "./components/RedFlags";
 import ProfileModule from "./components/research/ProfileModule";
 import SegmentsModule from "./components/research/SegmentsModule";
 
-import { FilingRisks, ReportSummary } from "./pages-summaries";
+import { FilingRisks, ReportSummary, profileRisks } from "./pages-summaries";
 import StrategyModule from "./components/research/StrategyModule";
 
 type Props={entry:Entry;report?:Report;data?:Filings;profile?:NonNullable<Directory["profiles"]>[string]};
@@ -20,9 +22,14 @@ export function Research({entry,report:r,data,profile}:Props){
   const tr=useTranslation(),t=useLabels(),language=useLanguage();
   const [symbol,,cik]=entry;
   const detail=data?.detail;
-  const business=businessProfile(data,language);
   const annual=data?.filings.filter(f=>f.form==="10-K")??[];
   const filing=annual[0];
+  const summary=filing?synopsis(filing.accession_number,language):undefined;
+  const business=businessProfile(data,language,summary);
+  const excerpts=business?.evidence??[];
+  const risks=detail?.risks?.length?detail.risks:business?.risks;
+  const cards=business?.cards.map((card,i)=>i===0&&detail?.risks?.length
+    ?{...card,items:profileRisks(detail.risks,language)}:card);
   const url=filing?.document||filing?.url||edgar(cik);
   const source=<a className="text-xs text-good hover:underline" href={url} target="_blank" rel="noreferrer">
     {filing?"SEC 10-K · "+filing.filing_date:"SEC EDGAR"} ↗</a>;
@@ -37,19 +44,34 @@ export function Research({entry,report:r,data,profile}:Props){
   const assets=amount(r,"total_assets"),liabilities=amount(r,"total_liabilities"),equity=amount(r,"equity");
   const gap=assets-liabilities-equity;
   return <div className="space-y-8">
-    <Module index={1} title={tr("公司画像")} source={["SEC",filing&&"10-K · Item 1",quarter&&"10-Q · Part I Item 2",tr(profile?.location),"CIK "+cik].filter(Boolean).join(" · ")}>
-      {business && ref?<ProfileModule profile={{...business.profile,filing:ref}} extra={business.extra}/>:<Overview profile={profile} report={r}/>}
-      <div className="mt-2 flex flex-wrap gap-x-4 text-xs text-good">
-        {filing && source}
-        {quarter && <a className="hover:underline" href={quarter.document||quarter.url} target="_blank" rel="noreferrer">SEC 10-Q · {quarter.filing_date} ↗</a>}
-      </div>
+    <Module index={1} title={tr("公司画像")} source={["SEC",filing&&"10-K · Items 1, 1A, 8",quarter&&"10-Q · Part I Item 2",tr(profile?.location),"CIK "+cik].filter(Boolean).join(" · ")}>
+      {business && ref?<div className="space-y-3" data-testid="business-profile">
+        <ProfileModule profile={{...business.profile,filing:ref}} extra={cards}/>
+        <Contributions groups={business.groups}/>
+        {!!excerpts.length&&<details className="rounded-lg border border-line bg-card p-4">
+          <summary className="cursor-pointer text-sm font-medium text-good">{t("Business details and quarterly developments","业务详情及季度动态")}</summary>
+          <div className="mt-3 grid gap-4 text-sm leading-6 md:grid-cols-2">
+            {excerpts.map(section=><section key={section.label}>
+              <h4 className="mb-2 font-semibold">{section.label}</h4>
+              <ul className="list-disc space-y-2 pl-4">{section.items.map((x,i)=><li key={i}>{x.detail}</li>)}</ul>
+            </section>)}
+          </div>
+        </details>}
+        <div className={"flex flex-wrap items-center gap-x-3 "+hint}>
+          {business.editorial&&<span>{t("FirmScope summary","FirmScope 摘要")}</span>}
+          <span>{t("Source text in English","披露原文为英文")}</span>
+          {filing&&<a className="text-good hover:underline" href={url} target="_blank" rel="noreferrer">10-K ↗</a>}
+          {quarter&&<a className="text-good hover:underline" href={quarter.document||quarter.url} target="_blank" rel="noreferrer">10-Q ↗</a>}
+        </div>
+      </div>:<Overview profile={profile} report={r}/>}
+
     </Module>
     {r && <Module index={2} title={tr("业务板块")} source={tr("XBRL 维度数据")}>
-      {detail?.segments?.primary?<SegmentsModule segments={detail.segments}/>:
+      {detail?.segments?.primary?<SegmentsModule segments={detail.segments}/>:business?.groups.length?<button type="button" onClick={()=>document.getElementById("profile-contributions")?.scrollIntoView({block:"center"})} className="text-sm text-good">{t("View the breakdown in Company profile","查看公司画像中的业务明细")} ↑</button>:
         <p className={hint}>{t("No standardized segment breakdown is available here. See the segment note in the annual filing.",
           "当前数据未提供标准化的分部明细，请查阅年报中的分部附注。")} {source}</p>}
     </Module>}
-    {!r?<><p className={hint}>{tr("此公司缺少可用的标准年度财务数据，请查看 SEC 原始申报。")}</p><FilingList data={data} cik={cik}/></>:<>
+    {!r?<><p className={hint}>{tr("此公司缺少可用的标准年度财务数据，请查看 SEC 原始申报。")}</p></>:<>
     <Module index={3} title={tr("关键财务")} source={"SEC XBRL · FY"+r.latest_fiscal_year}>
       {groups.map(group=><div key={group}>
         <h3 className="mb-1.5 text-[11px] font-medium tracking-wide text-muted">{tr(group)}</h3>
@@ -71,7 +93,7 @@ export function Research({entry,report:r,data,profile}:Props){
       <ReportSummary report={r}/>
     </Module>
     <Module index={5} title={tr("风险因素")} source="10-K · Item 1A">
-      {detail?.risks?.length?<FilingRisks headings={detail.risks} year={r.latest_fiscal_year}/>:
+      {risks?.length?<FilingRisks headings={risks} year={r.latest_fiscal_year}/>:
         <p className={hint}>{t("See Item 1A in the annual report for management’s risk disclosures.","请查阅年报第 1A 项披露的风险。")}</p>}
       {source}
     </Module>
@@ -89,7 +111,7 @@ export function Research({entry,report:r,data,profile}:Props){
     </Module>
     <Module index={8} title={tr("综合总结")} source="SEC XBRL">
       <ReportSummary report={r} overall/>
-      <div className="flex flex-wrap gap-4 text-sm text-good"><ClaudeExport entry={entry} report={r}/><a href={"#"+symbol+"/filings"}>{tr("申报文件")} →</a></div>
+      <div className="flex flex-wrap gap-4 text-sm text-good"><ClaudeExport entry={entry} report={r}/></div>
     </Module>
     </>}
   </div>;
@@ -112,6 +134,5 @@ export function Questions({entry,report}:Props){
         <div className="border-t border-line pt-2 text-sm" key={r.label}>{tr(r.label)} · FY{report.latest_fiscal_year} · <b>{tr(formatValue(r.value,r.unit))}</b><p className={hint}>{tr(r.formula)}</p></div>)}
       <ClaudeExport entry={entry} report={report}/>
     </>}
-    <a href={"#"+entry[0]+"/filings"} className="block text-sm text-good">{tr("申报文件")} →</a>
   </section>;
 }
