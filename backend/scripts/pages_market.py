@@ -22,15 +22,20 @@ def issuer_key(name):
     return re.sub("[^A-Z0-9]", "", name.replace("&", "AND"))
 
 
-def match_holdings(xml, entries, today):
+def match_holdings(xml, entries, today, *, historical=False):
     root = ElementTree.fromstring(xml)
     for node in root.iter():
         node.tag = node.tag.split("}")[-1]
     info = root.find(".//genInfo")
-    if info is None or info.findtext("regCik") != FUND or info.findtext("seriesId") != SERIES:
+    if info is None:
+        return None
+    if historical:
+        if info.findtext("regCik") != "0000884394" or info.findtext("seriesId"):
+            return None
+    elif info.findtext("regCik") != FUND or info.findtext("seriesId") != SERIES:
         return None
     period = date.fromisoformat(info.findtext("repPdDate"))
-    if not 0 <= (today - period).days <= 160:
+    if not 0 <= (today - period).days <= (1461 if historical else 160):
         return None
     issuers, classes, holdings = defaultdict(list), defaultdict(list), defaultdict(list)
     for ticker, name, cik, mode in entries:
@@ -84,6 +89,26 @@ def fund_prices(entries, previous, today):
     return previous
 
 
+def history_inputs(entries, history, today):
+    """Historical S&P 500 trust disclosures. The browser matches exact FY dates and issuer IDs."""
+    provider = SecEdgarProvider()
+    recent = provider.submissions("0000884394")["filings"]["recent"]
+    for i, form in enumerate(recent["form"]):
+        if form != "NPORT-P":
+            continue
+        period = recent["reportDate"][i]
+        if not period or period in history or not 0 <= (today - date.fromisoformat(period)).days <= 1461:
+            continue
+        acc = recent["accessionNumber"][i]
+        if not re.fullmatch(r"\d{10}-\d{2}-\d{6}", acc):
+            continue
+        url = f'https://www.sec.gov/Archives/edgar/data/884394/{acc.replace("-", "")}/primary_doc.xml'
+        xml = provider.client.get_bytes(url, cache_key=f"fund/{acc}.xml", max_age_seconds=None)
+        result = match_holdings(xml, entries, today, historical=True)
+        if result and result["asOf"] == period and len(result["prices"]) >= 100:
+            history[period] = dict(result, url=url)
+
+
 def market_inputs(entries, previous, sec=False, offline=False):
     today = date.today()
     market = dict(previous)
@@ -104,6 +129,15 @@ def market_inputs(entries, previous, sec=False, offline=False):
             print("N-PORT unavailable", type(exc).__name__)
     if fund and 0 <= (today - date.fromisoformat(fund["asOf"])).days <= 160:
         market["fund"] = fund
+    history = {day: row for day, row in market.get("history", {}).items()
+               if 0 <= (today - date.fromisoformat(day)).days <= 1461}
+    if sec and not offline:
+        try:
+            history_inputs(entries, history, today)
+        except Exception as exc:
+            print("Fund price history unavailable", type(exc).__name__)
+    market["history"] = history
+    print(len(history), "historical portfolios")
     print("Rate dates", [market.get(k, {}).get("asOf") for k in ("treasury", "erp")],
           "historical stock references", len(market.get("fund", {}).get("prices", {})))
     return market

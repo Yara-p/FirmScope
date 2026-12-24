@@ -9,14 +9,20 @@ export type Profile = { sic?: string; industry?: string; end?: string; exchange?
 type IndustryStats = Record<string,Record<string,number>>;
 export type Benchmarks = {year:string;quarter:string;groups:IndustryStats;census:IndustryStats;mapping:Record<string,[string|null,string|null]>};
 type Observation = {value:number; asOf:string; url:string};
-export type Market = {treasury?:Observation; erp?:Observation; fund?:{prices:Record<string,[string,number]>;asOf:string;url:string}};
-export type MarketDefaults = {treasury?:Observation; erp?:Observation; stock?:Observation};
+type Portfolio = {prices:Record<string,[string,number]>;asOf:string;url:string};
+export type Market = {treasury?:Observation; erp?:Observation; fund?:Portfolio;history?:Record<string,Portfolio>};
+export type MarketDefaults = {treasury?:Observation; erp?:Observation; stock?:Observation;history?:Record<string,Observation>};
 export function marketDefaults(market:Market|undefined,[ticker,,cik]:Entry):MarketDefaults {
   const fund=market?.fund, item=fund?.prices[ticker];
   const age=fund?(Date.now()-Date.parse(fund.asOf))/86400000:Infinity;
   const stock=fund && item?.[0]===cik && item[1]>0 && age>=0 && age<=160
     ? {value:item[1],asOf:fund.asOf,url:fund.url} : undefined;
-  return {treasury:market?.treasury,erp:market?.erp,stock};
+  const history:Record<string,Observation>={};
+  for(const row of Object.values(market?.history??{})){
+    const price=row.prices[ticker];
+    if(price?.[0]===cik && price[1]>0) history[row.asOf]={value:price[1],asOf:row.asOf,url:row.url};
+  }
+  return {treasury:market?.treasury,erp:market?.erp,stock,history};
 }
 export type Directory = { market?:Market; entries: Entry[]; reports: number; through?: string; profiles?: Record<string,Profile>; peerKeys?: string[]; benchmarks?:Benchmarks };
 export type Instrument = {

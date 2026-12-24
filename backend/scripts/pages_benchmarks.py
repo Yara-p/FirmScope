@@ -36,12 +36,19 @@ def build(year="2026", quarter="2026Q2", previous=None):
                 "roe_ttm", "interest_coverage_ttm", "current_ratio"}:
             stats.setdefault(row.industry, {})[row.key] = float(f"{row.value:.7g}")
     directory = json.loads((CATALOG / "directory.json").read_bytes())
+    # Industry membership applies to the issuer. Never use this fallback for security prices.
+    by_issuer = {}
+    for ticker, _, cik, mode in directory["entries"]:
+        if mode == 2 and ticker in tickers:
+            by_issuer.setdefault(cik, set()).add(tickers[ticker])
     mapping = {}
     for ticker, _, cik, mode in directory["entries"]:
         if mode != 2:
             continue
         sic = directory["profiles"][cik].get("sic")
         industry = tickers.get(ticker)
+        if not industry and len(by_issuer.get(cik, ())) == 1:
+            industry = next(iter(by_issuer[cik]))
         census = (qfr.get("damodaran_overrides") or {}).get(industry) or qfr_industry_for_sic(sic)
         if industry or census in stats:
             mapping[ticker] = [industry, census if census in stats else None]

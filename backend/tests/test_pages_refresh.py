@@ -49,3 +49,26 @@ def test_restore_separates_details_for_accession_validation(tmp_path, monkeypatc
     refresh_pages.restore(tmp_path, dict(entries=[ISSUER]))
     assert json.loads((target / "details.json").read_bytes())[ISSUER[2]] == {"accession": "old"}
     assert json.loads(gzip.decompress((target / "reports" / filename).read_bytes())) == {"cards": []}
+
+def test_history_uses_only_the_designated_trust():
+    doc = DOC.replace("0000036405", "0000884394").replace("<seriesId>S000002848</seriesId>", "")
+    match = pages_market.match_holdings
+    assert match(doc, [ISSUER], TODAY) is None
+    assert match(doc, [ISSUER], TODAY, historical=True)["prices"]["EX"][1] == 12.5
+    assert match(DOC, [ISSUER], TODAY, historical=True) is None
+
+
+def test_only_consolidated_usd_extensions_for_matching_issuer_and_date():
+    from scripts.pages_extensions import balances
+    xml = b"""<x:xbrl xmlns:x="http://www.xbrl.org/2003/instance" xmlns:tsla="http://www.tesla.com/20251231">
+        <x:unit id="usd"><x:measure>iso4217:USD</x:measure></x:unit>
+        <x:context id="one"><x:entity><x:identifier>0001318605</x:identifier></x:entity>
+        <x:period><x:instant>2025-12-31</x:instant></x:period></x:context>
+        <tsla:LongTermDebtAndFinanceLeasesCurrent unitRef="usd" contextRef="one">2</tsla:LongTermDebtAndFinanceLeasesCurrent>
+        <tsla:LongTermDebtAndFinanceLeasesNoncurrent unitRef="usd" contextRef="one">3</tsla:LongTermDebtAndFinanceLeasesNoncurrent>
+        </x:xbrl>"""
+    assert sum(balances(xml, "0001318605", "2025-12-31").values()) == 5
+    for before, after in [(b"</x:entity>", b"<x:segment/></x:entity>"), (b"USD", b"EUR"),
+                          (b"2025-12-31", b"2024-12-31"), (b"0001318605", b"0000000123"),
+                          (b"LeasesCurrent", b"OtherLiabilities")]:
+        assert not balances(xml.replace(before, after), "0001318605", "2025-12-31")

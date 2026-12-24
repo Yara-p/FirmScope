@@ -59,7 +59,7 @@ def download():
             temp.replace(path)
 
 
-def report_for(raw: dict) -> dict:
+def report_for(raw: dict, *, extensions=False) -> dict:
     cik = str(raw["cik"]).zfill(10)
     sources = {}
     for taxonomy in raw["facts"].values():
@@ -84,7 +84,15 @@ def report_for(raw: dict) -> dict:
             for unit, rows in concept["units"].items():
                 concept["units"][unit] = [r for r in rows if r.get("end", "") >= cutoff
                                            and r.get("form") in STATEMENT_FORMS]
-    std = standardize(parse_company_facts(raw))
+    concepts = None
+    if extensions:
+        from scripts.pages_extensions import add_extensions
+        annual_filing = next((f for f in recent if f["form"] == "10-K"), None)
+        try:
+            concepts = add_extensions(raw, annual_filing)
+        except Exception as exc:
+            print("Optional issuer tags unavailable", cik, type(exc).__name__)
+    std = standardize(parse_company_facts(raw), concepts=concepts)
     if not std.values.get("revenue"):
         return report
     annual, trailing = [], []
@@ -122,7 +130,7 @@ def render(cik: str):
         return 0, ""
     if int(raw["cik"]) != int(cik):
         raise ValueError(f"Wrong issuer in {key}")
-    data = report_for(raw)
+    data = report_for(raw, extensions=True)
     if not data:
         return 0, ""
     payload = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()

@@ -96,7 +96,7 @@ def update_issuer(directory, cik):
         raise ValueError("Mismatched issuer")
     path = CATALOG / "reports" / (cik + ".bin")
     old = json.loads(gzip.decompress(path.read_bytes()))
-    report = report_for(raw)
+    report = report_for(raw, extensions=True)
     profile = pages_profiles.enrich(cik, info, report)
     if (not report.get("filings") or report["through"] < old["through"] or
             report.get("latest_fiscal_year", 0) < old.get("latest_fiscal_year", 0)):

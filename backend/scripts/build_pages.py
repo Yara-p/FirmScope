@@ -84,6 +84,7 @@ def build(full=False):
 
 
 def write_worker(starters):
+    (OUT / ".nojekyll").touch()
     files = sorted(p for p in OUT.rglob("*") if p.is_file() and p.name != "sw.js")
     digest = hashlib.sha256()
     for path in files:
@@ -96,7 +97,6 @@ def write_worker(starters):
         f'const VERSION = "{digest.hexdigest()[:16]}";\nconst FILES = {json.dumps(assets)};\n' + worker,
         encoding="utf-8",
     )
-    (OUT / ".nojekyll").touch()
 
 
 if __name__ == "__main__":
