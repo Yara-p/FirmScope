@@ -65,7 +65,7 @@ function Strategies({report,price,cap}:{report?:Report;price:number;cap:number})
         const limit=parse(limits[i]);
         const valid=Number.isFinite(limit)&&Number.isFinite(value);
         const passes=higher?value>=limit:value<=limit;
-        return <label className="flex items-center gap-2 rounded-lg bg-page p-2 text-xs" key={key}>
+        return <label className="flex items-center gap-2 rounded-lg bg-page p-2 text-xs" key={i}>
           <span className="min-w-0 flex-1">{key}<b className="num block">{Number.isFinite(value)?fmt(value)+unit:"—"}</b></span>
           {higher?"≥":"≤"}<input type="number" step="any" className="w-20 rounded border border-line bg-card px-2 py-1.5 text-base"
             value={limits[i]} onChange={e=>setLimits(limits.map((x,j)=>i===j?e.target.value:x))}/>{unit}
@@ -101,19 +101,19 @@ export function Valuation({report,ticker,benchmark,year}:{report?:Report;ticker:
   const money=(v:number)=>Number.isFinite(v)?Math.abs(v)>=1000?formatValue(v*1e6,"USD"):usd(v)+"M":"—";
   const rates=[-1,0,1].map(d=>model.rate+d/100);
   const terminals=[-1,0,1].map(d=>model.terminal+d/100);
-  return <div className="space-y-4">
+  return <div className="space-y-8">
     <Module index={1} title={t("Valuation metrics","估值指标")} source="SEC XBRL">
-      <section className={panel+" space-y-4"}>
-      <div className="flex justify-between gap-3"><span className="font-semibold">{ticker} · USD</span>
+      <section className="space-y-2">
+      <div className="flex items-baseline justify-between gap-3"><span className="font-semibold">{ticker} · USD</span>
         <button className="text-sm text-good" onClick={reset}>{t("Reset inputs","重置参数")}</button></div>
-      <p className={hint}>{report && "FY"+report.latest_fiscal_year+" · "}{t("Enter a price in USD. Annual diluted shares are a proxy. Adjust for splits, share classes and recent changes. All fields are editable.",
+      <details className={hint}><summary className="cursor-pointer text-good">{t("Adjust financial inputs","调整财务参数")}</summary><p>{report && "FY"+report.latest_fiscal_year+" · "}{t("Enter a price in USD. Annual diluted shares are a proxy. Adjust for splits, share classes and recent changes. All fields are editable.",
         "请输入美元股价。默认采用年度稀释股数，请按拆股、股类及最新数据调整。所有参数均可修改。")}</p>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {input("price",t("Share price ($)","每股价格 ($)"),t("Your quote","手动输入"))}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {input("sales",t("Revenue ($M)","营收 (百万美元)"))}
         {input("shares",t("Shares (M)","股数 (百万股)"))}
         {input("debt",t("Net debt ($M)","净债务 (百万美元)"))}
-      </div>
+      </div></details>
+      <div className="max-w-48">{input("price",t("Share price ($)","每股价格 ($)"),t("Your quote","手动输入"))}</div>
       {report?.financials && <Multiples report={report} ticker={ticker} price={price} model={model} benchmark={benchmark} year={year}/>}
       {price>0 && <Stats items={[
         [t("Market cap","市值"),money(cap)],[t("Enterprise value","企业价值"),money(ev)],
@@ -167,8 +167,10 @@ export function Valuation({report,ticker,benchmark,year}:{report?:Report;ticker:
     <Module index={5} title={t("Implied growth","反推隐含增长")} source="DCF">
       <div className={panel}><strong className="num text-xl">{pct(impliedGrowth(model,price))}</strong><p className={hint}>{t("First five years of sales growth required to match your share price. Enter a positive share price above.","按输入股价反推前五年的营收增速。请在上方输入正股价。")}</p></div>
     </Module>
+    <Module index={6} title={t("Summary","总结")} source="DCF">
     <section className={panel+" min-w-0"}>
-      <div className="flex flex-wrap justify-between gap-3"><h2 className="font-semibold">{t("Forecast · USD millions","预测 · 百万美元")}</h2>
+      <p className="mb-3 text-sm font-medium">{t("Model value / share","模型每股价值")} {usd(result.value)} · {t("Discount rate","折现率")} {pct(model.rate)} · {t("Terminal growth","永续增长率")} {pct(model.terminal)}</p>
+      <div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{t("Forecast · USD millions","预测 · 百万美元")}</h3>
       <button className="text-sm text-good" onClick={()=>csv(ticker+"-DCF",[
         [t("Sales ($M)","营收（百万美元）"),t("Shares (M)","股数（百万股）"),t("Net debt ($M)","净债务（百万美元）"),t("Growth","增速"),t("Margin","现金流率"),t("Discount","折现率"),t("Terminal","永续增速"),t("Value per share","每股价值")],
         [model.sales,model.shares,model.debt,model.growth,model.margin,model.rate,model.terminal,result.value],
@@ -178,8 +180,22 @@ export function Valuation({report,ticker,benchmark,year}:{report?:Report;ticker:
         <th>{t("Year","年份")}</th><th>{t("Growth","增速")}</th><th>{t("Revenue","营收")}</th><th>{tr("FCF")}</th><th>{t("PV of FCF","现金流现值")}</th></tr></thead>
         <tbody>{result.years.map(y=><tr key={y.year}><th>+{y.year}</th><td>{pct(y.g)}</td><td>{fmt(y.revenue)}</td><td>{fmt(y.cash)}</td><td>{fmt(y.discounted)}</td></tr>)}</tbody>
       </table></div>
-    </section></>}
+    </section></Module></>}
   </div>;
+}
+
+export function MaturityWall({report}:{report:Report}){
+  const t=useLabels();
+  const maturities=["y1","y2","y3","y4","y5","after5"].map(k=>amount(report,"debt_principal_maturing_"+k));
+  const max=Math.max(1,...maturities.filter(Number.isFinite));
+  return <div className={panel}><h3 className="my-3 text-sm font-semibold">{t("Principal due after fiscal year-end","财年末后到期本金")}</h3>
+          {maturities.some(Number.isFinite)?maturities.map((n,i)=><div key={i} className="flex items-center gap-3 py-2 text-xs">
+            <span className="w-16">{i===5?t("After 5y","五年后"):t("Year ","第 ")+(i+1)+t(""," 年")}</span>
+            <div className="h-2 flex-1 rounded bg-page"><div className="h-2 rounded bg-good" style={{width:(Number.isFinite(n)?Math.max(n/max,0)*100:0)+"%"}}/></div>
+            <span className="num w-20 text-right">{Number.isFinite(n)?formatValue(n,"USD"):"—"}</span></div>)
+            : <p className={hint}>{t("No standardized maturity schedule. See the debt notes in the annual filing.","缺少标准化的到期表，请查阅年报债务附注。")}</p>}
+          <p className={hint}>{t("Missing disclosures appear as dashes. Check the statements for sources and the filing for terms.","缺失披露以横线表示。请在报表中查看来源，在原文中核实条款。")}</p>
+        </div>;
 }
 
 export function Bonds({report}:{report?:Report}) {
@@ -190,31 +206,21 @@ export function Bonds({report}:{report?:Report}) {
   const y=solvePrice?parse(v.yield)/100:ytm(coupon,years,freq,parse(v.price));
   const base=y==null?null:bond(coupon,years,freq,y);
   const shock=parse(v.shock);
-  const maturities=["y1","y2","y3","y4","y5","after5"].map(k=>amount(report,"debt_principal_maturing_"+k));
-  const max=Math.max(1,...maturities.filter(Number.isFinite));
   const cards=report?.cards.filter(c=>["net_debt_to_ebitda","debt_to_ebitda","interest_coverage","ebitda_to_interest","fcf_to_debt","current_ratio","debt_to_assets"].includes(c.metric_id))??[];
   return <div className="space-y-4">
     {report && <section className={panel+" space-y-3"}>
       <h3 className="font-semibold">{t("Issuer credit","发行人信用")} · FY{report.latest_fiscal_year}</h3>
       <Stats items={["total_debt","net_debt","cash_and_short_term_investments","free_cash_flow"].map(id=>
         [tr(report.names[id]),Number.isFinite(amount(report,id))?formatValue(amount(report,id),"USD"):"—"])}/>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="min-w-0">
         <div className="min-w-0 overflow-auto"><table className="fs-data">
           <thead><tr><th>{t("Credit ratios","信用比率")}</th>{cards[0]?.trend.slice(-3).map(c=><th key={c.fiscal_year}>FY{c.fiscal_year}</th>)}</tr></thead>
           <tbody>{cards.map(c=><tr key={c.metric_id}><th>{tr(c.name_en)}</th>{c.trend.slice(-3).map(x=><td key={x.fiscal_year}>{formatValue(x.value,c.unit)}</td>)}</tr>)}</tbody>
         </table></div>
-        <div><h3 className="my-3 text-sm font-semibold">{t("Principal due after fiscal year-end","财年末后到期本金")}</h3>
-          {maturities.some(Number.isFinite)?maturities.map((n,i)=><div key={i} className="flex items-center gap-3 py-2 text-xs">
-            <span className="w-16">{i===5?t("After 5y","五年后"):t("Year ","第 ")+(i+1)+t(""," 年")}</span>
-            <div className="h-2 flex-1 rounded bg-page"><div className="h-2 rounded bg-good" style={{width:(Number.isFinite(n)?Math.max(n/max,0)*100:0)+"%"}}/></div>
-            <span className="num w-20 text-right">{Number.isFinite(n)?formatValue(n,"USD"):"—"}</span></div>)
-            : <p className={hint}>{t("No standardized maturity schedule. See the debt notes in the annual filing.","缺少标准化的到期表，请查阅年报债务附注。")}</p>}
-          <p className={hint}>{t("Missing disclosures appear as dashes. Check the statements for sources and the filing for terms.","缺失披露以横线表示。请在报表中查看来源，在原文中核实条款。")}</p>
-        </div>
       </div>
     </section>}
     <section className={panel+" space-y-4"}>
-      <h2 className="font-semibold">{t("Bond calculator","债券计算器")}</h2>
+      <h3 className="font-semibold">{t("Bond calculator","债券计算器")}</h3>
       <p className={hint}>{t("Illustrative inputs. Enter your own bond terms. Fixed coupons, redemption at 100, settlement on a coupon date, no calls or defaults.",
         "以下为示例，请填入实际债券条款。假设固定息票、面值 100、付息日结算、无赎回或违约。")}</p>
       <div className="flex gap-2">{[t("Solve for yield","求到期收益率"),t("Solve for price","求价格")].map((label,i)=>

@@ -1,7 +1,7 @@
 import { companyName,aliases } from "./i18n/public-data";
 import { useLanguage,useTranslation } from "./i18n/language";
 import Module from "./components/Module";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { Directory, Entry, Profile, Report } from "./pages-research";
 import { formatValue } from "./lib/format";
 import { amount, csv, download, field, hint, panel, pct, Stats, useLabels } from "./pages-common";
@@ -75,20 +75,25 @@ export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
     return <div className="rounded-xl border border-line bg-card p-4">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted">
         <span><a className="font-medium text-ink hover:text-good" target="_blank" rel="noreferrer" href={url}>{title} ↗</a> · {period}</span>{tr(label)}</div>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2">{items.map(([key,v])=><div key={key}>
-        <dt className="text-[11px] text-muted">{key}</dt><dd className="num text-sm font-semibold">{v}</dd></div>)}</dl>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">{items.map(([key,v])=><div key={key}>
+        <dt className="text-xs text-muted">{key}</dt><dd className="num text-base font-semibold">{v}</dd></div>)}</dl>
     </div>;
   }
+  const comparisonGroups=[
+    [t("Profitability","盈利能力"),[2,3,4,5,6,7]],
+    [t("Growth and cash flow","增长与现金流"),[0,1,11]],
+    [t("Leverage and liquidity","杠杆与流动性"),[8,9,10]]
+  ] as const;
   const total=(key:string)=>{
     const i=peerKeys.indexOf(key);
     const values=peers.map(e=>value(e[2],i)).filter((x):x is number=>x!==null);
     return values.length?formatValue(values.reduce((a,b)=>a+b,0),"USD"):"—";
   };
   return <div className="space-y-8">
-    <p className="text-sm">{t("Industry","行业")} · <span className="font-medium text-good">{industry?tr(name):group==="all"?t("All industries","全部行业"):tr(industries.get(group))}</span> <span className={hint}> (SEC SIC {group})</span></p>
+    <p className="mb-3 text-sm">{t("Industry","行业")} · <span className="font-medium text-good">{industry?tr(name):group==="all"?t("All industries","全部行业"):tr(industries.get(group))}</span> <span className={hint}> {industry && census?t("(Damodaran classification, QFR equivalent ","（达摩达兰行业分类，对应美国季度财务报告分类为 ")+tr(qname)+t(")","）"):group==="all"?"":"(SIC "+group+")"}</span></p>
     <Module index={1} title={t("Industry overview","行业概况")} source="SEC · SIC · XBRL">
       <div className="grid gap-3 md:grid-cols-2">
-        {industry?snapshot("Damodaran · NYU Stern",b?.year,"https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datacurrent.html",name!,[
+        {industry?snapshot("Damodaran",b?.year,"https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datacurrent.html",name!,[
           [t("Number of firms","公司数量"),String(industry.firms??"—")],[t("Market cap","市值"),millions(industry.market_cap)],
           [t("Revenue","营收"),millions(industry.revenue)],[t("Operating income","营业利润"),millions(industry.operating_income)],
           [t("Net income","净利润"),millions(industry.net_income)],[t("Revenue 5Y CAGR","营收五年复合增速"),pct(industry.revenue_cagr_5y)],
@@ -104,7 +109,25 @@ export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
         ]):<div className={panel}><h3 className="mb-3 text-sm font-medium">{t("Peer medians","同行中位数")}</h3>
           <Stats items={[1,2,3,4].filter(i=>!!stats[i]).map(i=>[titles[peerKeys[i]],render(stats[i].mid,i)])}/></div>}
       </div>
-      <section className={panel+" space-y-3"}>
+
+    </Module>
+    <Module index={2} title={t("Peer comparison","财务横向对比")} source="SEC XBRL">
+      <div className="overflow-auto rounded-xl border border-line bg-card [&_td]:!px-3 [&_th]:!px-3"><table className="fs-data"><thead><tr>
+        <th>{t("Metric","指标")}</th><th className="bg-good-soft font-semibold text-ink">{entry[0]}</th>{industry && <th>Damodaran</th>}{census && <th>QFR</th>}<th>{t("SIC median","SIC 中位数")}</th><th>n</th><th>{t("Below","低于")}</th>
+      </tr></thead><tbody>{comparisonGroups.map(([title,indices])=><Fragment key={indices[0]}>
+        <tr><th className="bg-page !py-1 text-xs text-muted" colSpan={5+Number(!!industry)+Number(!!census)}>{title}</th></tr>
+        {indices.map(i=>{
+        if(!stats[i])return null;
+        const {n,mid,count,rank}=stats[i];
+        return <tr key={i}>
+        <th>{titles[peerKeys[i]]}</th><td className="bg-good-soft text-base font-semibold text-ink">{render(n,i)}</td>
+        {industry && <td>{i===0?millions(industry.revenue):render(industry[peerKeys[i]]??null,i)}</td>}
+        {census && <td>{i===0?millions(census.net_sales_ttm):render(census[peerKeys[i]+"_ttm"]??census[peerKeys[i]]??null,i)}</td>}
+        <td>{render(mid,i)}</td><td>{count}</td><td>{pct(rank)}</td></tr>})}</Fragment>)}</tbody></table></div>
+      <p className={hint}>{t("Company and SIC peers use annual reports. Industry sources use separate classifications and periods. Revenue in the industry columns is an aggregate.","公司与 SIC 同行使用年报；行业来源的分类与期间不同。行业营收为合计值。")}</p>
+    </Module>
+    <Module index={3} title={t("Industry members","行业成员")+" · "+peers.length} source="SEC SIC">
+    <section className={panel+" space-y-3"}>
       <label className={hint}>{t("SEC industry (SIC)","SEC 行业分类 (SIC)")}
         <select className={field} value={group} onChange={e=>{setGroup(e.target.value);search("");more(20);}}>
           <option value="all">{t("All industries","全部行业")}</option>
@@ -115,18 +138,6 @@ export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
       <p className={hint}>{t("Latest annual report per issuer. Medians exclude the selected company, duplicate share classes and missing values. The last column shows the share of peers below the selected company.",
         "每家公司使用最新年报。中位数不含本公司、重复股类和缺失值。末列为指标低于当前公司的同行占比。")}</p>
       </section>
-    </Module>
-    <Module index={2} title={t("Peer comparison","财务横向对比")} source="SEC XBRL">
-      <p className={hint}>{t("Company and SIC peers use annual reports. Industry sources use separate classifications and periods. Revenue in the industry columns is an aggregate.","公司与 SIC 同行使用年报；行业来源的分类与期间不同。行业营收为合计值。")}</p>
-      <div className={panel+" overflow-auto"}><table className="fs-data"><thead><tr>
-        <th>{t("Metric","指标")}</th><th>{entry[0]}</th>{industry && <th>Damodaran</th>}{census && <th>QFR</th>}<th>{t("SIC median","SIC 中位数")}</th><th>n</th><th>{t("Below","低于")}</th>
-      </tr></thead><tbody>{stats.map(({n,mid,count,rank},i)=><tr key={i}>
-        <th>{titles[peerKeys[i]]}</th><td className="font-semibold text-good">{render(n,i)}</td>
-        {industry && <td>{i===0?millions(industry.revenue):render(industry[peerKeys[i]]??null,i)}</td>}
-        {census && <td>{i===0?millions(census.net_sales_ttm):render(census[peerKeys[i]+"_ttm"]??census[peerKeys[i]]??null,i)}</td>}
-        <td>{render(mid,i)}</td><td>{count}</td><td>{pct(rank)}</td></tr>)}</tbody></table></div>
-    </Module>
-    <Module index={3} title={t("Industry members","行业成员")+" · "+peers.length} source="SEC SIC">
     <section className={panel+" space-y-3"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">{t("Peer screener","同行筛选")} · {rows.length}</h3>

@@ -96,7 +96,7 @@ function Numbered({ items, headText, detail }: {
   );
 }
 
-export default function StrategyModule({ strategy }: { strategy: Strategy }) {
+export default function StrategyModule({ strategy, outlookTitle }: { strategy: Strategy; outlookTitle?:string }) {
   const tr = useTranslation();
   return (
     <ExpandScope>
@@ -116,18 +116,18 @@ export default function StrategyModule({ strategy }: { strategy: Strategy }) {
             )}
             {strategy.outlook.length > 0 && (
               <div className="rounded-lg border border-line bg-card p-4">
-                <h3 className="mb-2 text-sm font-bold">{tr("展望")}</h3>
+                <h3 className="mb-2 text-sm font-bold">{outlookTitle??tr("展望")}</h3>
                 <Numbered
                   items={strategy.outlook}
                   headText={(e) => e.statement ?? ""}
-                  detail={(e) => (e.horizon && e.horizon !== "未说明" ? `期限：${e.horizon}` : null)}
+                  detail={(e) => e.detail ?? (e.horizon && e.horizon !== "未说明" ? tr("期限：")+e.horizon : null)}
                 />
               </div>
             )}
           </div>
-          <p className="text-[11px] text-muted">
+          {[...strategy.priorities,...strategy.outlook].some(e=>e.impacts?.length) && <p className="text-[11px] text-muted">
             {tr("“预计”标签：↑ 可能上升，↓ 可能下降；虚线框为根据原文推断，实线为原文明确；点开条目看理由。")}
-          </p>
+          </p>}
         </div>
       )}
     </ExpandScope>

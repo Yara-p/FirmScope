@@ -1,0 +1,257 @@
+{
+  "We face intense competition across all markets for our products and services, which could adversely affect our results of operations.": [
+    0,
+    "Competition across markets",
+    "各市场的竞争"
+  ],
+  "Our cloud and AI strategy requires substantial investments and depends on evolving customer demand, technological developments, competitive dynamics, and regulatory conditions, any of which could adversely affect our business, financial condition, and results of operations.": [
+    0,
+    "Cloud and AI investment",
+    "云计算与人工智能投入"
+  ],
+  "Our success depends on our ability to develop, deliver, and maintain competitive cloud-based and AI products and services that achieve broad customer adoption and sustainable revenue growth.": [
+    0,
+    "Adoption of cloud and AI products",
+    "云与人工智能产品的普及"
+  ],
+  "We make significant investments in products and services that may not achieve expected returns.": [
+    0,
+    "Returns on product investments",
+    "产品投资回报"
+  ],
+  "Acquisitions, joint ventures, and strategic alliances could have an adverse effect on our business.": [
+    0,
+    "Acquisitions and alliances",
+    "收购与战略合作"
+  ],
+  "Cyberattacks and security vulnerabilities could lead to reduced revenue, increased costs, liability claims, or harm to our reputation or competitive position.": [
+    1,
+    "Cyberattacks and security flaws",
+    "网络攻击与安全漏洞"
+  ],
+  "Disclosure and misuse of personal data could result in liability and harm our reputation.": [
+    1,
+    "Misuse of personal data",
+    "个人信息泄露与滥用"
+  ],
+  "Abuse of our platforms may harm our reputation or user engagement.": [
+    1,
+    "Platform abuse",
+    "平台滥用"
+  ],
+  "Our products and services, how they are used by customers, and how third-party products and services interact with them, may present security, privacy, and execution risks.": [
+    1,
+    "Product security and privacy",
+    "产品安全与隐私"
+  ],
+  "We may be unable to develop and expand adequate infrastructure.": [
+    2,
+    "Infrastructure expansion",
+    "基础设施扩建"
+  ],
+  "We may experience supply problems.": [
+    2,
+    "Supply constraints",
+    "供应限制"
+  ],
+  "We may experience outages, disruptions, or capacity constraints if we fail to maintain and operate adequate infrastructure or secure the resources necessary to support it.": [
+    2,
+    "Outages and capacity limits",
+    "服务中断与容量限制"
+  ],
+  "We may experience other quality problems.": [
+    2,
+    "Product quality",
+    "产品质量"
+  ],
+  "We are subject to a variety of new, existing, and evolving legal and regulatory requirements that could adversely affect our results of operations.": [
+    3,
+    "Changes in regulation",
+    "监管要求变化"
+  ],
+  "We have claims and lawsuits against us that may result in adverse outcomes.": [
+    3,
+    "Claims and litigation",
+    "索赔与诉讼"
+  ],
+  "Our business with government customers may present additional uncertainties.": [
+    3,
+    "Government contracts",
+    "政府客户业务"
+  ],
+  "We may have additional tax liabilities.": [
+    3,
+    "Additional tax liabilities",
+    "额外税务负担"
+  ],
+  "We face risks related to the protection and utilization of our intellectual property that may result in our business and operating results being harmed.": [
+    3,
+    "Protecting intellectual property",
+    "知识产权保护"
+  ],
+  "Third parties may claim that we infringe their intellectual property.": [
+    3,
+    "Third-party infringement claims",
+    "第三方侵权索赔"
+  ],
+  "Adverse economic or market conditions could harm our business.": [
+    4,
+    "Economic and market conditions",
+    "经济与市场环境"
+  ],
+  "Catastrophic events or geopolitical conditions could disrupt our business.": [
+    4,
+    "Disasters and geopolitical events",
+    "灾害与地缘政治事件"
+  ],
+  "Our global business exposes us to operational and economic risks.": [
+    4,
+    "International operations",
+    "全球运营"
+  ],
+  "Our business depends on our ability to attract and retain talented employees.": [
+    4,
+    "Recruitment and retention",
+    "人才招聘与留任"
+  ],
+  "The Company’s operations and performance depend significantly on global and regional economic conditions.": [
+    0,
+    "Global and regional demand",
+    "全球与地区经济环境"
+  ],
+  "The Company’s business can be impacted by political events, trade and other international disputes, geopolitical tensions, conflict, terrorism, natural disasters, public health issues, industrial accidents and other business interruptions.": [
+    0,
+    "Trade disputes and disruptions",
+    "贸易争端与业务中断"
+  ],
+  "Global markets for the Company’s products and services are highly competitive and subject to rapid technological change, and the Company may be unable to compete effectively in these markets.": [
+    0,
+    "Competition and technology changes",
+    "竞争与技术变革"
+  ],
+  "To remain competitive and stimulate customer demand, the Company must successfully manage frequent introductions and transitions of products, services and technologies.": [
+    0,
+    "New product transitions",
+    "新产品推出与迭代"
+  ],
+  "The Company depends on component and product manufacturing and logistical services provided by outsourcing partners, many of which are located outside of the U.S.": [
+    2,
+    "Manufacturing and logistics partners",
+    "生产与物流外包"
+  ],
+  "Future operating results depend upon the Company’s ability to obtain components, compute capacity and storage resources in sufficient quantities and on commercially reasonable terms.": [
+    2,
+    "Components, compute and storage",
+    "零部件、算力与存储资源"
+  ],
+  "The Company’s products, services and technologies, including artificial intelligence technologies and features, may be affected from time to time by design and manufacturing defects.": [
+    2,
+    "Product and software defects",
+    "产品与软件缺陷"
+  ],
+  "The Company is exposed to the risk of write-downs on the value of its inventory and other assets, in addition to purchase commitment cancellation risk.": [
+    5,
+    "Inventory write-downs and commitments",
+    "存货减记与采购承诺"
+  ],
+  "The Company relies on access to third-party intellectual property, which may not be available to the Company on commercially reasonable terms, or at all.": [
+    0,
+    "Third-party intellectual property",
+    "第三方知识产权"
+  ],
+  "The Company’s future performance depends in part on support from third-party software developers.": [
+    0,
+    "Developer support",
+    "第三方开发者支持"
+  ],
+  "The Company may be unable to obtain or create digital content that appeals to the Company’s customers or to make such content available on commercially reasonable terms.": [
+    0,
+    "Access to digital content",
+    "数字内容供应"
+  ],
+  "The Company’s success depends largely on the talents and efforts of its team members, the continued service and availability of highly skilled employees, including key personnel, and the Company’s ability to nurture its distinctive and inclusive culture.": [
+    2,
+    "Recruitment and retention",
+    "人才招聘与留任"
+  ],
+  "The Company depends on the performance of carriers and other resellers.": [
+    2,
+    "Carrier and reseller performance",
+    "运营商与经销商表现"
+  ],
+  "The Company’s business and reputation are impacted by information technology system failures and network disruptions.": [
+    1,
+    "System and network outages",
+    "系统故障与网络中断"
+  ],
+  "The Company experiences cybersecurity incidents and inadvertent losses and unauthorized access to or releases of confidential information, including personal information.": [
+    1,
+    "Cybersecurity and data breaches",
+    "网络安全与数据泄露"
+  ],
+  "Investment in new business strategies, commercial relationships and acquisitions could disrupt the Company’s ongoing business and present risks not originally contemplated.": [
+    0,
+    "Acquisitions and new businesses",
+    "收购与新业务"
+  ],
+  "Issues related to artificial intelligence may result in reputational, competitive and financial harm to the Company, regulatory action, legal liability, and other adverse effects to the Company’s business.": [
+    0,
+    "AI development and use",
+    "人工智能开发与使用"
+  ],
+  "The Company is subject to the risks of adverse impacts from legal proceedings and government investigations.": [
+    3,
+    "Litigation and investigations",
+    "诉讼与政府调查"
+  ],
+  "The Company is subject to the risks and costs of complex and changing laws and regulations worldwide.": [
+    3,
+    "International regulation",
+    "各国法律与监管"
+  ],
+  "Varied stakeholder expectations about social and other issues expose the Company to potential liabilities, increased costs, reputational harm, and other adverse effects on the Company’s business.": [
+    3,
+    "Stakeholder expectations",
+    "利益相关方的期望"
+  ],
+  "The technology industry, including, in some instances, the Company, is subject to intense media, political and regulatory scrutiny, which exposes the Company to increasing regulation, government investigations, legal actions and penalties.": [
+    3,
+    "Public and regulatory scrutiny",
+    "舆论与监管审查"
+  ],
+  "The Company’s business is subject to a variety of U.S. and international laws, rules, policies and other obligations regarding the collection, use, protection and transfer of personal data.": [
+    3,
+    "Privacy and data regulations",
+    "隐私与数据监管"
+  ],
+  "The Company’s net sales, gross margins and results of operations are subject to volatility and downward pressure due to a variety of factors.": [
+    5,
+    "Sales and margin pressure",
+    "销售额与毛利率压力"
+  ],
+  "The Company’s financial performance is subject to risks associated with changes in the value of the U.S. dollar relative to local currencies.": [
+    5,
+    "Exchange rates",
+    "汇率变化"
+  ],
+  "The Company is exposed to credit risk and fluctuations in the values of its investment portfolio.": [
+    5,
+    "Investment and credit exposure",
+    "投资组合与信用风险"
+  ],
+  "The Company is exposed to credit risk on its trade accounts receivable, vendor non-trade receivables and prepayments related to long-term supply agreements, and this risk is heightened during periods when economic conditions worsen.": [
+    5,
+    "Receivables and prepayments",
+    "应收款项与预付款"
+  ],
+  "The Company is subject to changes in tax rates, the adoption of new U.S. or international tax legislation and exposure to additional tax liabilities.": [
+    5,
+    "Tax legislation and rates",
+    "税法与税率变化"
+  ],
+  "The price of the Company’s stock is subject to volatility.": [
+    5,
+    "Share price volatility",
+    "股价波动"
+  ]
+}

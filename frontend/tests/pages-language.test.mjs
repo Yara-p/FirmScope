@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {fileURLToPath} from "node:url";
 import {createServer} from "vite";
 import {companyName,instrumentName} from "../src/i18n/public-data.ts";
+import {businessProfile} from "../src/pages-business.ts";
 import risks from "../src/i18n/risks.zh.json" with { type: "json" };
 
 test("Switching languages localizes report content without changing XBRL tags",async()=>{
@@ -49,4 +50,24 @@ test("Translated risks pair Chinese text with original SEC headings",()=>{
     assert.match(zh,/\p{Script=Han}/u);
     assert.doesNotMatch(zh,/[▁�]/);
   }
+});
+
+test("Desktop profiles have the same expandable rows in all languages",()=>{
+  for(const ticker of ["AAPL","MSFT","NVDA","CHTR","AMZN","TSLA","GOOGL","GOOG","META"]){
+    const profiles=["en","zh","mix"].map(lang=>businessProfile(ticker,lang));
+    for(const group of ["customers","channels","moat","growth_focus","key_dependencies","revenue_model"]){
+      const [en,zh,mix]=profiles.map(p=>p[group]);
+      assert.ok(en.length>0);
+      assert.equal(en.length,zh.length);
+      assert.deepEqual(zh,mix);
+      for(const [i,row] of en.entries()){
+        assert.ok(row.detail);
+        assert.doesNotMatch(row.text+row.detail,/\p{Script=Han}/u);
+        assert.match(zh[i].detail,/\p{Script=Han}/u);
+      }
+    }
+  }
+  assert.equal(businessProfile("MSFT","en").revenue_model.length,4);
+  assert.equal(businessProfile("MSFT","en").products.length,6);
+  assert.equal(businessProfile("OTHER","zh"),undefined);
 });

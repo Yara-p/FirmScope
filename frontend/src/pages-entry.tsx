@@ -27,8 +27,7 @@ function Company({entry,directory,saved,toggle,tab}:{
   entry:Entry;directory:Directory;saved:boolean;toggle:()=>void;tab:string;
 }) {
   const t=useLabels(),tr=useTranslation();
-  const [ticker,registered,cik,coverage]=entry;
-  const name=companyName(ticker,registered,useLanguage());
+  const [ticker,name,cik,coverage]=entry;
   const body=useRef<HTMLDivElement>(null);
   const p=directory.profiles?.[cik];
   const group=directory.benchmarks?.mapping[ticker]?.[0];
@@ -77,7 +76,7 @@ function Company({entry,directory,saved,toggle,tab}:{
   return <div className="space-y-4">
     <TopbarPortal slot="chip">
       <span aria-hidden className="hidden h-5 w-px shrink-0 bg-line sm:block" />
-      <a href={link("info")} title={registered} className="hidden min-w-0 truncate whitespace-nowrap text-sm font-semibold hover:text-good sm:block md:max-w-48">{name}</a>
+      <a href={link("info")} title={name} className="hidden min-w-0 truncate whitespace-nowrap text-sm font-semibold hover:text-good sm:block md:max-w-48">{name}</a>
     </TopbarPortal>
     <TopbarPortal slot="tabs">
       <nav aria-label={tr("公司页")} className="fs-tabs flex w-max max-w-full gap-0.5 overflow-x-auto rounded-[11px] p-[3px]">
@@ -88,7 +87,7 @@ function Company({entry,directory,saved,toggle,tab}:{
     <div className="fs-hero rounded-2xl px-5 py-4">
       <a href="#search" className="text-xs text-muted hover:text-ink">{tr("← 返回")}</a>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h1 title={registered} className="text-xl font-bold md:text-2xl">{name}</h1>
+        <h1 title={name} className="text-xl font-bold md:text-2xl">{name}</h1>
         <span className="fs-brand-text font-[family-name:var(--font-brand)] text-xl font-bold tracking-wide">{ticker}</span>
         <button onClick={toggle} aria-pressed={saved} className="rounded-md border border-line bg-card px-2 py-0.5 text-xs text-muted aria-pressed:text-good">{tr(saved?"★ 已收藏":"☆ 收藏")}</button>
       </div>

@@ -69,7 +69,7 @@ const displayLabels: Record<string,string> = {
   "Revenue Growth":"营收增长率", "Terminal Growth":"永续增长率", "WACC":"加权平均资本成本",
   "Year":"年份", "Terminal":"终值", "Margin":"利润率", "Discount":"折现率",
   "Debt":"债务", "EPS":"每股收益", "ROE":"净资产收益率", "ROIC":"投入资本回报率",
-  "P/E":"市盈率", "P/B":"市净率", "P/S":"市销率", "P/FCF":"市现率（自由现金流）",
+  "EBIT / EV":"息税前利润 / 企业价值", "P/E":"市盈率", "P/B":"市净率", "P/S":"市销率", "P/FCF":"市现率（自由现金流）",
   "EV/Sales":"企业价值 / 营收", "EV/EBITDA":"企业价值 / EBITDA", "EV/EBIT":"企业价值 / 息税前利润",
   "FCF Yield":"自由现金流收益率", "Share Repurchases":"股票回购", "YTM":"到期收益率",
   "Senior Unsecured Obligations":"优先无担保债务", "USD":"美元", "USD/shares":"美元/股",
@@ -81,6 +81,7 @@ const displayLabels: Record<string,string> = {
 };
 const english: Record<string, string> = {
   ...labels,
+  "期限：":"Time frame · ", "向好":"Improving", "走弱":"Weakening", "分化":"Mixed",
   "周转天数（DSO / DIO / DPO）无意义":"turnover days (DSO / DIO / DPO) are undefined",
   "无法判断重要性：缺少期末":"Cannot assess materiality. Missing closing ",
   "或 Revenue":" or revenue", "上年 Diluted Shares":"Prior-year diluted shares",

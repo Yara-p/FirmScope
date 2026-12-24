@@ -51,12 +51,13 @@ const TONE: Record<string, { label: string; cls: string }> = {
 };
 
 function PointList({ points, values, marker }: { points: SummaryPoint[]; values: Record<string, SummaryValue>; marker?: string }) {
+  const tr=useTranslation();
   return (
     <ul className="space-y-1.5">
-      {points.map((p) => {
+      {points.map((p,i) => {
         const tone = p.tone ? TONE[p.tone] : null;
         return (
-          <li key={p.title}>
+          <li key={i}>
             <Expandable
               body={<Filled text={p.text} values={values} />}
               head={() => (
@@ -65,7 +66,7 @@ function PointList({ points, values, marker }: { points: SummaryPoint[]; values:
                   <span className="text-sm font-medium">
                     <Filled text={p.title} values={values} />
                   </span>
-                  {tone && <span className={`rounded px-1.5 py-px text-[10px] ${tone.cls}`}>{tone.label}</span>}
+                  {tone && <span className={`rounded px-1.5 py-px text-[10px] ${tone.cls}`}>{tr(tone.label)}</span>}
                 </span>
               )}
             />
@@ -100,7 +101,7 @@ export function GroupSummaryLine({ summary, values }: { summary: GroupSummary; v
             <span className="text-sm font-medium text-ink">
               <Filled text={summary.conclusion} values={values} />
             </span>
-            {tone && <span className={`rounded px-1.5 py-px text-[10px] ${tone.cls}`}>{tone.label}</span>}
+            {tone && <span className={`rounded px-1.5 py-px text-[10px] ${tone.cls}`}>{tr(tone.label)}</span>}
           </span>
         )}
       />
@@ -165,7 +166,7 @@ export function OverallSummaryModule({ summary }: { summary: OverallSummary }) {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {SECTIONS.filter((s) => summary[s.key].length > 0).map((s) => (
               <div key={s.key}>
-                <h3 className="mb-1.5 text-[11px] font-medium tracking-wide text-muted">{s.title}</h3>
+                <h3 className="mb-1.5 text-[11px] font-medium tracking-wide text-muted">{tr(s.title)}</h3>
                 <PointList points={summary[s.key]} values={v} marker={s.marker} />
               </div>
             ))}

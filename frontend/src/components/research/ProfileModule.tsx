@@ -18,7 +18,7 @@ function Chips({ label, items }: { label: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <div className="flex flex-wrap items-baseline gap-1.5">
-      <span className="w-10 shrink-0 text-xs text-muted">{label}</span>
+      <span className="min-w-10 shrink-0 text-xs text-muted">{label}</span>
       {items.map((t) => (
         <span key={t} className="rounded-full bg-neutral-soft px-2.5 py-0.5 text-xs">
           {t}
@@ -34,7 +34,7 @@ function NumberedList({ label, items }: { label: string; items: Cited[] }) {
       <div className="mb-1.5 text-xs font-medium text-muted">{label}</div>
       <ol className="space-y-1 text-sm">
         {items.map((t, i) => (
-          <li key={t.text} className="flex gap-2">
+          <li key={i} className="flex gap-2">
             <span className="num w-4 shrink-0 text-right text-xs leading-5 text-muted">{i + 1}</span>
             <Expandable className="min-w-0 flex-1" head={() => <span>{t.text}</span>} body={t.detail?.trim() || null} />
           </li>
