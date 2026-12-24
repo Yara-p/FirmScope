@@ -5,7 +5,7 @@ import type { CompanyInfo, SourceFiling } from "./lib/companyInfo";
 
 // The directory maps multiple share classes to the same SEC report by CIK.
 export type Entry = [ticker: string, name: string, cik: string, coverage: 0 | 1 | 2];
-export type Profile = { sic?: string; industry?: string; end?: string; exchange?: string; location?: string; fy?: number; values?: (number|null)[] };
+export type Profile = { business?:"10-K"|"10-Q"; sic?: string; industry?: string; end?: string; exchange?: string; location?: string; fy?: number; values?: (number|null)[] };
 type IndustryStats = Record<string,Record<string,number>>;
 export type Benchmarks = {year:string;quarter:string;groups:IndustryStats;census:IndustryStats;mapping:Record<string,[string|null,string|null]>};
 type Observation = {value:number; asOf:string; url:string};
@@ -30,8 +30,10 @@ export function CompanySearch({ directory }: { directory: Directory }) {
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const q = query.trim().toUpperCase().replaceAll(".", "-");
+  const clean=(value:string)=>value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const normalized=clean(query);
   const matches = q ? directory.entries.filter(([ticker, name, cik]) =>
-    ticker.startsWith(q) || aliases[ticker]?.includes(q) || name.toUpperCase().includes(query.trim().toUpperCase()) || cik === q.padStart(10, "0")
+    ticker.startsWith(q) || aliases[ticker]?.includes(q) || name.toUpperCase().includes(query.trim().toUpperCase()) || (normalized.length>=3 && clean(name).includes(normalized)) || cik === q.padStart(10, "0")
   ).sort(([a], [b]) => score(b) - score(a)).slice(0, 8) : [];
   function score(ticker: string) { return ticker === q ? 2 : ticker.startsWith(q) ? 1 : 0; }
   const visible = open && !!q;
@@ -70,11 +72,15 @@ export function CompanySearch({ directory }: { directory: Directory }) {
     <div id="company-options" role="listbox" aria-label={label} hidden={!visible}
       className="absolute top-full z-30 mt-1 max-h-[50dvh] w-full overflow-y-auto rounded-xl border border-line bg-card p-1 shadow-xl">
       {!matches.length && <p className="p-3 text-sm text-muted">{tr("没有匹配的公司。请尝试其他代码或名称。")}</p>}
-      {matches.map(([ticker, name, , mode], i) => <button key={ticker} role="option" id={"match-" + i}
+      {matches.map(([ticker, name, cik, mode], i) => <button key={ticker} role="option" id={"match-" + i}
         aria-selected={i === active} tabIndex={-1} onMouseDown={e => e.preventDefault()} onClick={() => select(ticker)}
         className="flex w-full items-center gap-2 rounded-lg px-3 py-3 text-left text-sm hover:bg-page aria-selected:bg-good-soft">
         <strong className="min-w-14">{ticker}</strong><span className="min-w-0 flex-1 truncate" title={name}>{companyName(ticker,name,language)}</span>
-        <span className="text-xs text-muted">{mode === 2 ? tr("财务报告") : mode ? tr("公司画像") : "EDGAR ↗"}</span>
+        <span className="shrink-0 text-right text-[11px] text-muted">
+          {directory.profiles?.[cik]?.business
+            ?<span className="text-good">{language==="en"?"Business profile":"公司画像"}</span>
+            :mode===2?tr("财务报告"):mode?(language==="en"?"Limited data":"有限数据"):(language==="en"?"No 10-K/Q":"无 10-K/Q")}
+        </span>
       </button>)}
     </div>
   </div>;

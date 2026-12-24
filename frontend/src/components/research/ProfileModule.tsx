@@ -46,7 +46,9 @@ function NumberedList({ label, items }: { label: string; items: Cited[] }) {
 
 const texts = (xs: Cited[] | undefined) => (xs ?? []).map((x) => x.text).filter(Boolean);
 
-export default function ProfileModule({ profile, extra = [] }: { profile: Profile; extra?: {label:string;items:Cited[]}[] }) {
+type ListGroup = {label:string;items:Cited[]};
+
+export default function ProfileModule({ profile, extra = [], offerings }: { profile: Profile; extra?: ListGroup[]; offerings?:ListGroup }) {
   const tr = useTranslation();
   const lists = LISTS.map(({ key, label }) => ({
     label,
@@ -54,6 +56,7 @@ export default function ProfileModule({ profile, extra = [] }: { profile: Profil
   })).filter(
     (l) => l.items.length > 0,
   );
+  if(offerings?.items.length) lists.splice(1, 0, offerings);
   lists.push(...extra.filter(group=>group.items.length));
   const competitors: Cited[] = profile.competitors.map((c) => ({ text: c.name, detail: c.area, citations: [] }));
   if (competitors.length > 0) lists.push({ label: "点名的竞争对手", items: competitors });

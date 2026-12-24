@@ -123,3 +123,35 @@ def test_recognition_and_risk_evidence_are_separate():
     result = extract(doc, "10-K")
     assert len(result["risks"]) == 1 and "supplier" in result["risks"][0]
     assert "ratably" in result["recognition"][0]
+
+
+def test_unfeatured_issuer_combined_items_and_quarter_only_business():
+    from scripts.pages_narratives import extract
+
+    business = b"""<p>Items 1 and 2. Business and Properties</p>
+      <p>We operate on a fiscal calendar ending on the last Sunday each year.</p>
+      <p>We are a specialty retailer of outdoor equipment for families.</p>
+      <p>Our customers include children and adults in local communities.</p>
+      <p>We generate revenue through sales of sporting goods at our stores.</p>
+      <p>Item 1A. Risk Factors</p>"""
+    result = extract(business, "10-K")
+    assert "retailer" in result["intro"][0]
+    assert "children" in result["customers"][0]
+    assert "sporting goods" in result["revenue_model"][0]
+    quarter = b"""<p>Item 2. Management's Discussion</p>
+      <p>We provide subscription services to independent automobile dealers.</p>
+      <p>Our customers include small dealerships throughout the Midwest.</p><p>Item 3. Market Risk</p>"""
+    extracted = extract(quarter, "10-Q")
+    assert "automobile" in extracted["intro"][0] and "customers" in extracted
+
+
+def test_primary_document_with_dots_is_allowed_but_no_path_traversal():
+    from scripts.pages_profiles import enrich
+
+    files = {"form": ["10-K", "10-Q"], "filingDate": ["2026-01-01", "2026-04-01"],
+             "primaryDocument": ["issuer_12.31.25.htm","../wrong.htm"],
+             "accessionNumber": ["0000000001-26-000001","0000000001-26-000002"]}
+    report = {}
+    enrich("0000000001", {"filings":{"recent":files}}, report)
+    assert "document" not in report["filings"][0]
+    assert report["filings"][1]["document"].endswith("/issuer_12.31.25.htm")

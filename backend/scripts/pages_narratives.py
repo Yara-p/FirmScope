@@ -13,10 +13,10 @@ from scripts.pages_contributions import contributions
 
 # Choose evidence by topic. The text is always taken verbatim from the section.
 TOPICS = {
-    "products": r"\b(products?|manufactur\w+|devices?|hardware|designs?|platforms?)\b",
+    "products": r"\b(products?|manufactur\w+|devices?|hardware|designs?|platforms?|medicines?|equipment|therapies|drugs?|vehicles?)\b",
     "services": r"\b(services?|solutions?|software|provides?)\b",
-    "revenue_model": r"\b(revenues?|generate[sd]? income|subscriptions?|fees?|royalties|net sales)\b",
-    "customers": r"\b(customers?|clients?|consumers?|subscribers?|members?|patients?)\b",
+    "revenue_model": r"\b(revenues?|generate[sd]? income|subscriptions?|fees?|royalties|net sales|interest income|premiums?|rental income|sales of|commissions?|income from)\b",
+    "customers": r"\b(customers?|clients?|consumers?|subscribers?|members?|patients?|tenants?|borrowers?|policyholders?|merchants?|end users?)\b",
     "channels": r"\b(distributors?|resellers?|retail stores?|direct sales|wholesalers?|sales channels?|dealers?|distribute[ds]?)\b",
     "moat": r"\b(competitive advantage\w*|differentiat\w+|strengths?|leadership|proprietary|competitive strengths?)\b",
     "growth_focus": r"\b(expand\w*|growth|investing|strategy|innovati\w+|investments? in)\b",
@@ -89,53 +89,187 @@ def recognition(root):
         r"subscriptions?|licensed?|ratably|point in time|over time|delivery|shipped|usage|click|impression|commission|royalt", s, re.I))[:5]
 
 
+BUSINESS = re.compile(
+    r"^(?:(?:part\s+i\b[\s.:—-]*)?items?\s*1\b\.?(?:\s*(?:and|&|,)\s*2\b\.?)?[\s.:\-–—]*"
+    r"(?:i\s+)?(?:description of (?:the )?)?(?:our )?business\b)", re.I)
+SUMMARY = re.compile(
+    r"^(?:business (?:summary|overview|description)|our (?:company|business)|company (?:profile|overview)|"
+    r"description of (?:the )?business|nature of (?:the )?(?:business|operations)|overview|"
+    r"about (?:us|[A-Z][\w'’.& -]{1,48}))\s*[:.]?$", re.I)
+BIZ_WORDS = re.compile(
+    r"\b(?:products?|services?|manufactur\w*|design\w*|develop\w*|providers?|customers?|commercializ\w*|"
+    r"businesses|markets?|technolog\w*|network|solutions?|production|therap\w*|operations?|selling|"
+    r"distribut\w*|industr\w*|exploration|investments?|retail\w*|bank\w*|platforms?|acquisition|"
+    r"holding company|restaurants?|insurance|software|transport\w*|properties|research|supply|systems?|supplier\w*)\b", re.I)
+ACTIVITY = re.compile(
+    r"\b(?:is (?:now )?(?:an?|one|the|primarily|engaged|focused)|are (?:an?|one|the|primarily|engaged|focused)|"
+    r"has operated|builds?|serves?|operates?|provides?|develops?|manufactures?|produces?|distributes?|offers?|designs?|delivers?|"
+    r"specializes?|sells?|focus(?:es)? on|engages? in|franchises?|markets? and sells?)\b", re.I)
+BOILERPLATE = re.compile(
+    r"indicate by check|registrant is|united states securities|cautionary|"
+    r"as (?:used|defined) (?:in|herein)|refer(?:s|red)? to (?:herein|as|the company)|"
+    r"fiscal (?:calendar|year (?:ends?|ended))|no material changes|incorporated (?:in|under|on)|"
+    r"non.gaap|non.cash expenses|legal entity separate|delaware (?:corporation|limited)|consolidated financial statements|filing status|"
+    r"federal securities laws|statements? (?:are|is) based|(?:^|\s)non-gaap\b|"
+    r"terms? (?:of|“|\"|')|stock exchange|trades? (?:on|under)|financial reporting|"
+    r"significant accounting policies|interim financial statements|common stock|"
+    r"^(?:However|In addition|Additionally|These|It |Such |This |They |As (?:a|discussed) |During |For the )", re.I)
+
+
+def introductory(lines):
+    """Prefer a description of operations over a date of incorporation or definitions."""
+    choices = [line for line in lines[:35] if not BOILERPLATE.search(line)]
+    def score(pair):
+        index, line = pair
+        return (3 * bool(re.search(r"^.{0,95}?\b(?:is (?:now )?(?:an?|one|the|engaged)|we are (?:an?|one|the)|we (?:build|provide|develop|operate|design))\b", line, re.I))
+                + 4 * bool(ACTIVITY.search(line)) + 4 * bool(BIZ_WORDS.search(line))
+                + min(2, len(BIZ_WORDS.findall(line)) / 2) - min(index * .35, 3.5)
+                - 3 * bool(re.search(r"\b(?:could|may|might|uncertain|risk)\b", line, re.I)))
+    if choices:
+        best = max(enumerate(choices), key=score)
+        if score(best) >= 2:
+            return best[1]
+
+
+def alternate_business(root, blocks):
+    # Some issuers use their annual report as the 10-K and place the Item 1 cross-reference
+    # in a separate index. Restrict this fallback to named sections and issuer notes.
+    candidates = []
+    for node in root.iter("ix:nonnumeric"):
+        if not re.match(r"us-gaap:(?:NatureOfOperations|OrganizationConsolidation|BusinessDescription|"
+                        r"DescriptionOfBusiness|NatureOfBusiness)", node.get("name", "")):
+            continue
+        part = list(sentences((paragraphs(node) or [" ".join(node.text_content().split())])[:35]))
+        if introductory(part):
+            candidates.append(part)
+    for i, block in enumerate(blocks[:1800]):
+        if not SUMMARY.match(block) and not re.match(r"^ABOUT [A-Z &]{2,45}\. ", block):
+            continue
+        if i+1 >= len(blocks) or blocks[i+1].isdigit():
+            continue
+        part = []
+        for line in blocks[i:i+140]:
+            if re.match(r"^(?:item\s*\d|risk factors|results of operations|consolidated (?:balance|statement)|"
+                        r"management.s discussion|liquidity and capital|quantitative and qualitative)", line, re.I):
+                break
+            part.append(line)
+        found = list(sentences(part))
+        if introductory(found[:12]):
+            candidates.append(found)
+    if not candidates:
+        # Some filing generators wrap each line inside another div. Leaf-only
+        # extraction then loses the beginning of almost every sentence.
+        bodies = list(dict.fromkeys(" ".join(node.text_content().split()) for node in root.iter("div", "p") if node is not root))
+        # Some print layouts use one div per line. Use only complete, business-specific
+        # sentences that start and end at paragraph boundaries, never an index.
+        short = [s for s in bodies[:2200] if 0 < len(s) < 240]
+        joined_lines = []
+        for i, line in enumerate(short):
+            if not re.search(r"\b(?:commercial banking|holding company|retail stores|retailer|the bank (?:is|offers)|"
+                             r"(?:the corporation|the company) provides)\b", line, re.I):
+                continue
+            left = i
+            while left > max(0, i-3) and not re.match(r"^[A-Z]", short[left]):
+                left -= 1
+            right = left
+            while right+1 < min(len(short), left+6) and not short[right].endswith("."):
+                right += 1
+            joined_lines.extend(sentences([" ".join(short[left:right+1])]))
+        if introductory(joined_lines):
+            return list(dict.fromkeys(joined_lines))
+        joined = [s for s in bodies if 80 < len(s) < 1800][:300]
+        starts = list(sentences(joined))
+        first = next((i for i, line in enumerate(starts) if not BOILERPLATE.search(line)
+                      and ACTIVITY.search(line) and BIZ_WORDS.search(line)
+                      and not re.search(r"cover page|prior year|per share|accounting|financial results|certif|stockholders", line, re.I)), None)
+        if first is not None:
+            return starts[first:first+90]
+        return []
+    return list(dict.fromkeys(max(candidates, key=lambda part: (bool(re.search(r"^We are (?:an?|one|the)\b", introductory(part) or "", re.I)), len(part))) + candidates[0][:5]))
+
+
+def select_topics(out, lines, patterns, quarter=False):
+    # Rank each sentence once and allocate distinct excerpts across the cards.
+    preferred = {
+        "customers": r"include|consist of|primarily|serve |sell to|range from|accounted for",
+        "revenue_model": r"from|generate|subscriptions?|fees?|royalties|sale of",
+        "products": r"manufacture|includes?|consist|offers?|develops?|designs?",
+        "services": r"includes?|consist|offers?|provides?",
+    }
+    if quarter:
+        lines = [s for s in lines if re.search(
+            r"\b(increased?|decreased?|grew|declined?|higher|lower|million|billion|growth|compared)\b|[%$]", s, re.I)]
+    else:
+        lines = [s for s in lines if not SKIP.search(s) and not re.search(
+            r"indicate by check|financial statements|financial reporting|securities laws|stock exchange", s, re.I)]
+    used = set(out.get("intro", ()))
+    candidates = {}
+    for key, pattern in patterns.items():
+        matches = [s for s in lines if re.search(pattern, s, re.I)]
+        if key in preferred:
+            matches.sort(key=lambda s: not re.search(preferred[key], s, re.I))
+        candidates[key] = matches
+    for i in range(3 if quarter else 6):
+        for key in candidates:
+            if i >= 4 and key not in ("products", "services"):
+                continue
+            line = next((s for s in candidates[key] if s not in used), None)
+            if line:
+                out.setdefault(key, []).append(line)
+                used.add(line)
+
+
 def extract(raw, form, *, cik=None, filed=None, groups=None):
     if form not in FORMS:
         return {}
     root = html.fromstring(raw, parser=html.HTMLParser(encoding="utf-8", no_network=True))
     blocks = paragraphs(root)
+    if not blocks:
+        blocks = re.split(r"\n\s*\n", root.text_content())
+        blocks = [" ".join(s.split()) for s in blocks if s.strip()]
     out = {}
     if form == "10-K":
         if groups is not None:
             groups.extend(contributions(root, cik, filed))
-        lines = section(blocks, r"item\s*1\b[\s.:\-–—]*business\b", r"item\s*(?:1a|2)\b")
-        risks = section(blocks, r"item\s*1a\b[\s.:\-–—]*risk factors", r"item\s*(?:1b|1c|2)\b")
-        selected = []
-        for pattern in (r"competit|demand|customers?", r"suppl|manufactur|production", r"security|privacy|cyber",
-                        r"regulat|legal|law", r"debt|credit|interest rate|liquidity", r"operations|business"):
-            line = next((s for s in risks if s not in selected and len(s) < 340 and
-                         re.search(pattern, s, re.I) and re.search(r"may |could |adversely|risk of|unable to", s, re.I)), None)
-            if line:
-                selected.append(line)
-        if selected:
-            out["risks"] = selected
-        policy = recognition(root)
-        if policy:
-            out["recognition"] = policy
-        if lines:
-            intro = next((s for s in lines[:12] if re.search(
-                r"\b(is (?:now )?(?:an?|one|the)|are (?:an?|one|the)|serves?|operates?|provides?|develops?|offers?|designs?|manufactures?|sells?|delivers?|specializes?)\b", s, re.I)), lines[0])
-            out["intro"] = [intro]
-            lines.remove(intro)
+        lines = section(blocks, BUSINESS.pattern, r"item\s*(?:1a|2)\b|^risk factors\s*$")
     else:
         lines = section(blocks, r"item\s*2\b[\s.:\-–—]*management", r"item\s*(?:3|4)\b|part\s+ii\b")
-    patterns = TOPICS if form == "10-K" else QUARTER
-    for _ in range(6 if form == "10-K" else 3):
-        for key, pattern in patterns.items():
-            if key not in ("products", "services") and len(out.get(key, [])) >= 4:
-                continue
-            matches = [s for s in lines if re.search(pattern, s, re.I) and
-                       (form == "10-K" or re.search(r"\b(increased?|decreased?|grew|declined?|higher|lower|million|billion|growth|compared)\b|[%$]", s, re.I))]
-            if matches:
-                preferred = {
-                    "customers": r"include|consist of|primarily|serve |sell to|range from|accounted for",
-                    "revenue_model": r"from|generate|subscriptions?|fees?|royalties|sale of",
-                    "products": r"manufacture|includes?|consist|offers?|develops?|designs?",
-                    "services": r"includes?|consist|offers?|provides?",
-                }.get(key)
-                line = next((s for s in matches if preferred and re.search(preferred, s, re.I)), matches[0])
-                out.setdefault(key, []).append(line)
-                lines.remove(line)
+        select_topics(out, lines, QUARTER, quarter=True)
+    risk_blocks = blocks
+    if form == "10-Q":
+        part = next((i for i, line in enumerate(blocks) if re.match(r"^part\s+ii\b", line, re.I)), len(blocks))
+        risk_blocks = blocks[part:]
+    risks = section(risk_blocks, r"item\s*1a\b[\s.:\-–—]*risk factors", r"item\s*(?:1b|1c|2)\b")
+    if not risks and form == "10-K":
+        risks = section(blocks, r"^risk factors\s+(?!\d)", r"item\s*(?:1b|1c|2)\b|^unresolved staff comments")
+    selected = []
+    for pattern in (r"competit|demand|customers?", r"suppl|manufactur|production", r"security|privacy|cyber",
+                    r"regulat|legal|law", r"debt|credit|interest rate|liquidity", r"operations|business"):
+        line = next((s for s in risks if s not in selected and len(s) < 340 and
+                     re.search(pattern, s, re.I) and re.search(r"may |could |adversely|risk of|unable to", s, re.I)
+                     and not re.match(r"^(?:This|These|Those|They|Such|It) ", s)), None)
+        if line:
+            selected.append(line)
+    if selected:
+        out["risks"] = selected
+    policy = recognition(root)
+    if policy:
+        out["recognition"] = policy
+    if form == "10-Q" or not introductory(lines):
+        supplement = alternate_business(root, blocks)
+        lines = list(dict.fromkeys(supplement + lines))
+    intro = introductory(lines)
+    if form == "10-Q" or not intro:
+        # A new registrant may have only the segment note and interim MD&A.
+        segments = next((s for s in sentences(blocks) if re.search(
+            r"^(?:our|the (?:company|corporation)(?:'s|’s)?) (?:\w+ )?reportable segments (?:are|include|consist of)\b",
+            s, re.I)), None)
+        if segments and (not intro or not re.search(r"^.{0,65}\b(?:is an?|we (?:are|operate|build|provide))\b", intro, re.I)):
+            intro = segments
+    if intro:
+        out["intro"] = [intro]
+    if form == "10-K" or intro:
+        select_topics(out, lines, TOPICS)
     return out
 
 
@@ -168,14 +302,20 @@ def generate(catalog: Path, directory, featured, limit, *, cached=None):
             acc = doc["accession_number"]
             url = doc["document"]
             name = url.split("/")[-1]
-            if not (re.fullmatch(r"\d{10}-\d{2}-\d{6}", acc) and re.fullmatch(r"[\w-]+\.html?", name, re.I)
+            if not (re.fullmatch(r"\d{10}-\d{2}-\d{6}", acc) and re.fullmatch(r"[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*\.(?:html?|txt)", name, re.I)
                     and url == filing_url(cik, acc, name)):
                 continue
             if cached and not (cached / (acc + ".htm")).exists():
                 continue
-            (urgent if (prior and form in prior) or ticker in featured else pending).append((cik, form, acc, url, doc["filing_date"]))
+            # A missing first profile takes priority over extra quarterly commentary.
+            # Replacements are also urgent so the older accession is never displayed.
+            primary = form == "10-K" or not latest(report, "10-K")
+            queue = urgent if primary or form in prior or ticker in featured else pending
+            queue.append((cik, form, acc, url, doc["filing_date"]))
     offset = (date.today().toordinal() * 173) % max(1, len(pending))
-    jobs = urgent + sorted(pending[offset:] + pending[:offset], key=lambda job: job[1] != "10-K")
+    # Rotate both queues so one batch of inaccessible URLs cannot starve later issuers.
+    first = (date.today().toordinal() * 97) % max(1, len(urgent))
+    jobs = urgent[first:] + urgent[:first] + pending[offset:] + pending[:offset]
     for cik, form, acc, url, filed in jobs[:limit]:
         try:
             raw = ((cached / (acc + ".htm")).read_bytes() if cached else

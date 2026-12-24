@@ -67,3 +67,29 @@ test("Expandable rows use only matching filings in each language",()=>{
   assert.equal(businessProfile(data,"en").profile.customers.length,0);
   assert.equal(businessProfile(undefined,"en"),undefined);
 });
+
+
+test("An unfeatured issuer exposes products, customers and its own quarterly source",()=>{
+  const data={filings:[{form:"10-Q",accession_number:"first-quarter"}],
+    narratives:{"10-Q":{accession:"first-quarter",topics:{
+      intro:["We operate a network of clinics."],products:["We manufacture dental products."],
+      services:["We deliver dental services."],customers:["We serve patients."],risks:["We may lose key staff."]}}}};
+  const result=businessProfile(data,"en");
+  assert.equal(result.profile.tagline.text,"We operate a network of clinics.");
+  assert.equal(result.offeringCard.items.length,2);
+  assert.match(result.profile.customers[0].detail,/^10-Q/);
+  assert.match(result.cards[0].items[0].detail,/^10-Q/);
+  data.filings[0].accession_number="second-quarter";
+  assert.equal(businessProfile(data,"en"),undefined);
+});
+
+
+test("Revenue model prefers how the issuer earns money over customer benefits",()=>{
+  const topics={revenue_model:["Our software helps customers avoid lost revenue.","Our sales team serves four revenue-generating areas."],
+    recognition:["The company generates revenue from the sale of subscriptions to its software."]};
+  const data={filings:[{form:"10-K",accession_number:"a"}],narratives:{"10-K":{accession:"a",topics}}};
+  const result=businessProfile(data,"en");
+  assert.equal(result.profile.revenue_model.length,1);
+  assert.match(result.profile.revenue_model[0].detail,/sale of subscriptions/);
+  assert.equal(result.cards[1].items.length,0);
+});

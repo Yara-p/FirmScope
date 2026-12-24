@@ -44,10 +44,17 @@ export function Research({entry,report:r,data,profile}:Props){
   const assets=amount(r,"total_assets"),liabilities=amount(r,"total_liabilities"),equity=amount(r,"equity");
   const gap=assets-liabilities-equity;
   return <div className="space-y-8">
-    <Module index={1} title={tr("公司画像")} source={["SEC",filing&&"10-K · Items 1, 1A, 8",quarter&&"10-Q · Part I Item 2",tr(profile?.location),"CIK "+cik].filter(Boolean).join(" · ")}>
+    <Module index={1} title={tr("公司画像")} source={["SEC",filing&&"10-K",business?.hasQuarterText&&"10-Q",tr(profile?.location),"CIK "+cik].filter(Boolean).join(" · ")}>
       {business && ref?<div className="space-y-3" data-testid="business-profile">
-        <ProfileModule profile={{...business.profile,filing:ref}} extra={cards}/>
+        {!business.hasDescription&&<Overview profile={profile} report={r}/>}
+        <ProfileModule profile={{...business.profile,filing:ref}} extra={cards} offerings={business.offeringCard}/>
         <Contributions groups={business.groups}/>
+        {!business.groups.length&&r&&<div className={panel+" space-y-2"}>
+          <h3 className="text-sm font-semibold">{t("Company totals","公司合计")} · FY{r.latest_fiscal_year}</h3>
+          <Stats items={[[t("Revenue","营收"),number("revenue")],[t("Gross profit","毛利润"),number("gross_profit")],
+            [t("Operating income","营业利润"),number("operating_income")],[t("Operating margin","营业利润率"),metric("operating_margin")]]}/>
+          <p className={hint}>{t("No verified product or segment breakdown is available in this profile.","此画像暂无可核实的产品或业务分部明细。")}</p>
+        </div>}
         {!!excerpts.length&&<details className="rounded-lg border border-line bg-card p-4">
           <summary className="cursor-pointer text-sm font-medium text-good">{t("Business details and quarterly developments","业务详情及季度动态")}</summary>
           <div className="mt-3 grid gap-4 text-sm leading-6 md:grid-cols-2">
@@ -60,10 +67,11 @@ export function Research({entry,report:r,data,profile}:Props){
         <div className={"flex flex-wrap items-center gap-x-3 "+hint}>
           {business.editorial&&<span>{t("FirmScope summary","FirmScope 摘要")}</span>}
           <span>{t("Source text in English","披露原文为英文")}</span>
-          {filing&&<a className="text-good hover:underline" href={url} target="_blank" rel="noreferrer">10-K ↗</a>}
-          {quarter&&<a className="text-good hover:underline" href={quarter.document||quarter.url} target="_blank" rel="noreferrer">10-Q ↗</a>}
+          {filing&&<a className="text-good hover:underline" href={url} target="_blank" rel="noreferrer">10-K · {filing.filing_date?.slice(0,4)} ↗</a>}
+          {business.hasQuarterText&&quarter&&<a className="text-good hover:underline" href={quarter.document||quarter.url} target="_blank" rel="noreferrer">10-Q · {quarter.filing_date?.slice(0,4)} ↗</a>}
         </div>
-      </div>:<Overview profile={profile} report={r}/>}
+      </div>:<><Overview profile={profile} report={r}/>
+        <p className={hint}>{data?t("A business description could not be extracted from the indexed report.","暂时无法从收录的报告中提取业务介绍。"):t("No 10-K or 10-Q is indexed for this company. Its business profile is unavailable.","此公司暂无收录的 10-K 或 10-Q，无法提供业务画像。")} <a href={edgar(cik)} className="text-good" target="_blank" rel="noreferrer">SEC EDGAR ↗</a></p></>}
 
     </Module>
     {r && <Module index={2} title={tr("业务板块")} source={tr("XBRL 维度数据")}>
@@ -71,7 +79,7 @@ export function Research({entry,report:r,data,profile}:Props){
         <p className={hint}>{t("No standardized segment breakdown is available here. See the segment note in the annual filing.",
           "当前数据未提供标准化的分部明细，请查阅年报中的分部附注。")} {source}</p>}
     </Module>}
-    {!r?<><p className={hint}>{tr("此公司缺少可用的标准年度财务数据，请查看 SEC 原始申报。")}</p></>:<>
+    {r&&<>
     <Module index={3} title={tr("关键财务")} source={"SEC XBRL · FY"+r.latest_fiscal_year}>
       {groups.map(group=><div key={group}>
         <h3 className="mb-1.5 text-[11px] font-medium tracking-wide text-muted">{tr(group)}</h3>

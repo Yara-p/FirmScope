@@ -31,43 +31,68 @@ export function businessProfile(data:Filings|undefined,language:"en"|"zh"|"mix",
   const valid=!!saved&&data?.filings.find(f=>f.form==="10-K")?.accession_number===saved.accession;
   const groups=valid?saved.groups??[]:[];
   if(!Object.keys(annual).length&&!Object.keys(quarter).length&&!groups.length)return;
+  // Annual descriptions normally take precedence. New issuers may only have
+  // a quarterly report. Use its own disclosures, dated to that source.
+  const businessKeys=["intro","customers","products","services","revenue_model"];
+  const hasAnnual=businessKeys.some(key=>annual[key]?.length);
+  const hasQuarter=businessKeys.some(key=>quarter[key]?.length);
+  const primary=!hasAnnual&&hasQuarter?quarter:annual;
+  const other=primary===annual?quarter:annual;
+  const origin=(key:string)=>primary[key]?.length?primary:other;
+  const lines=(key:string)=>origin(key)[key]??[];
   const keywords=(s:string)=>terms.filter(([en])=>new RegExp("\\b"+en+"\\b","i").test(s));
-  const chips=(key:string):Cited[]=>keywords((annual[key]??[]).join(" ")).slice(0,6)
+  const chips=(key:string):Cited[]=>keywords(lines(key).join(" ")).filter(([term])=>!["products","services","sales","customers","revenue","suppliers"].includes(term)).slice(0,6)
     .map(([en,cn])=>({text:zh?cn:en,citations:[]}));
-  const group=(key:string,cn:string,q=false):Cited[]=>((q?quarter:annual)[key]??[]).map((line,i)=>{
+  const group=(key:string,cn:string,q=false):Cited[]=>(q?quarter[key]??[]:lines(key)).map((line,i)=>{
     const words=line.split(" ");
     const lead=words.length>15?words.slice(0,14).join(" ")+"…":line;
     const tags=keywords(line).slice(0,2).map(pair=>pair[1]);
     const label=tags.join(" · ")||cn;
-    const form=q?"10-Q · Item 2":key==="risks"?"10-K · Item 1A":key==="recognition"?"10-K · Item 8":"10-K · Item 1";
+    const form=q?"10-Q · Item 2":origin(key)===quarter?"10-Q":key==="risks"?"10-K · Item 1A":key==="recognition"?"10-K · Item 8":"10-K";
     return {text:zh?label+" · "+(i+1):lead, detail:form+(zh?" 英文原文 · ":" · ")+line,citations:[]};
   });
+  const income=group("revenue_model","收入来源");
+  const notes=group("recognition","收入确认");
+  // Prefer explicit descriptions of what is sold and how the issuer is paid.
+  // A customer benefit or a discussion of revenue risk is not a revenue source.
+  const rated=[...income,...notes].flatMap((item,index)=>{
+    const line=index<income.length?lines("revenue_model")[index]:lines("recognition")[index-income.length];
+    if(/lost revenue|loss of revenue|revenue.generating areas|revenue growth|(?:impact|affect|reduce|decrease)\w* (?:our )?revenue|revenue target|going concern|do not recognize|(?:increase|decrease)[ds]? by|^if |(?:risk|uncertainty|could adversely|may negatively)\b/i.test(line))return [];
+    const source=/\b(?:generate[ds]?|earn[sed]*|derive[ds]?)\b.{0,45}\brevenues?\b.{0,35}\b(?:by|from|through|on)\b|sources? of (?:our )?revenues?|revenues? (?:consist|come|arise|include|comprise|from|derive)|revenues? (?:is|are) (?:primarily|derived|generated)|interest income|business model/i.test(line);
+    const method=/subscriptions?|royalties|rental income|advertising|franchis\w* fees?|commissions?|sales of|sale of|premiums?|fee.based|pay (?:an? |us)|licensing|usage.based/i.test(line);
+    const score=(source?4:0)+(method?2:0);
+    return score||index<income.length?[{item,score,line}]:[];
+  }).sort((a,b)=>b.score-a.score);
+  const model=rated.filter((x,i)=>rated.findIndex(y=>y.line===x.line)===i && (x.score>0||!rated[0].score)).slice(0,4).map(x=>x.item);
+  const intro=lines("intro")[0]??lines("products")[0]??lines("services")[0]??rated[0]?.line;
   const profile={
-    tagline:{text:(zh&&annual.intro?"10-K 英文原文 · ":"")+(annual.intro?.[0]??""),citations:[]},
+    tagline:{text:(zh&&intro?"英文原文 · ":"")+(intro??""),citations:[]},
     products:chips("products"),services:chips("services"),
-    revenue_model:group("revenue_model","收入来源"),customers:group("customers","客户构成"),
+    revenue_model:model,customers:group("customers","客户构成"),
     channels:group("channels","销售渠道"),moat:group("moat","竞争优势"),
     growth_focus:group("growth_focus","发展方向"),key_dependencies:group("key_dependencies","关键依赖"),
     competitors:[],meta:{model:"SEC",citations_total:0,citations_verified:0}
   } satisfies Omit<Profile,"filing">;
   const editorial=valid&&!!summary;
+  const offerings={label:zh?"产品与服务":"Products and services",items:[...group("products","产品").slice(0,3),...group("services","服务").slice(0,3)]};
   const excerpts=[
-    {label:zh?"产品与服务":"Products and services",items:[...group("products","产品"),...group("services","服务")]},
     {label:zh?"10-Q · 营收":"10-Q · Sales",items:group("sales","营业收入",true)},
     {label:zh?"10-Q · 盈利":"10-Q · Earnings",items:group("earnings","盈利",true)},
     {label:zh?"10-Q · 经营情况":"10-Q · Operations",items:group("operations","经营情况",true)},
   ];
   const disclosures=[
     {label:zh?"业务概况":"Business overview",items:group("intro","业务概况")},
-    {label:zh?"收入来源":"How the company earns revenue",items:group("revenue_model","收入来源")},
+    {label:zh?"收入来源":"How the company earns revenue",items:income.filter(x=>rated.some(y=>y.item===x))},
     {label:zh?"客户类型":"Customer groups",items:group("customers","客户类型")},
     {label:zh?"销售渠道":"Sales channels",items:group("channels","销售渠道")},
   ];
   const cards=[
     {label:zh?"主要风险":"Key risks",items:group("risks","风险因素")},
-    {label:zh?"收入确认":"Revenue recognition",items:group("recognition","收入确认")},
+    {label:zh?"收入确认":"Revenue recognition",items:editorial?notes:notes.filter(x=>!model.includes(x))},
     {label:zh?"竞争环境":"Competition",items:group("competition","竞争环境")},
   ];
-  const evidence=[...(editorial?disclosures:[]),...excerpts].filter(section=>section.items.length);
-  return {profile:editorial?summary:profile,evidence,cards,groups,editorial,risks:annual.risks};
+  const evidence=[...(editorial?[...disclosures,offerings]:[]),...excerpts].filter(section=>section.items.length);
+  return {profile:editorial?summary:profile,evidence,cards,groups,editorial,
+    offeringCard:editorial?undefined:offerings,risks:lines("risks"),hasDescription:!!intro||editorial,
+    hasAnnual,hasQuarter,hasQuarterText:!!Object.keys(quarter).length};
 }

@@ -38,7 +38,7 @@ def enrich(cik, issuer, data):
         counts[kind] = counts.get(kind, 0) + 1
         item = dict(accession_number=acc, form=form, filing_date=recent["filingDate"][i], url=filing_url(cik, acc))
         doc = recent["primaryDocument"][i]
-        if doc and re.fullmatch(r"[a-zA-Z0-9_-]+[.](htm|html|txt|pdf)", doc, re.I):
+        if doc and re.fullmatch(r"[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*\.(htm|html|txt|pdf)", doc, re.I):
             item["document"] = filing_url(cik, acc, doc)
         files[acc] = item
     if files:

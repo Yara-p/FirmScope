@@ -52,6 +52,15 @@ def copy_reports(full):
             if any(f["form"] not in FORMS for f in [*report["filings"], *report.get("sources", {}).values()]):
                 raise ValueError("Rebuild the catalog with only 10-K and 10-Q filings")
             excerpts = current(report, narratives.get(cik, {}))
+            profile = catalog.get("profiles", {}).get(cik)
+            if profile is not None:
+                # Search badges describe the packaged text, not eligibility alone.
+                profile.pop("business", None)
+                for form in ("10-K", "10-Q"):
+                    topics = excerpts.get(form, {}).get("topics", {})
+                    if any(topics.get(k) for k in ("intro", "customers", "products", "services", "revenue_model")):
+                        profile["business"] = form
+                        break
             if not excerpts and cik not in details:
                 shutil.copyfile(src, dest)
                 continue
