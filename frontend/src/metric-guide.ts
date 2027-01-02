@@ -131,6 +131,13 @@ const readings:Record<string,[string,string]>={
   inventory_yoy:["Growth above sales can mean excess stock, low growth may mean shortages.","高于销售增速可能积压，偏低可能备货不足。"],
 };
 for(const [id,en,zh] of [
+  ["asset_turnover","Revenue ÷ average total assets","营收 ÷ 平均总资产"],
+  ["dso","Average receivables ÷ revenue × 365","平均应收账款 ÷ 营收 × 365"],
+  ["dio","Average inventory ÷ cost of sales × 365","平均存货 ÷ 营业成本 × 365"],
+  ["dpo","Average payables ÷ cost of sales × 365","平均应付账款 ÷ 营业成本 × 365"],
+  ["sbc_to_revenue","Stock-based compensation ÷ revenue","股权激励费用 ÷ 营收"],
+  ["shareholder_return_coverage","Free cash flow ÷ (cash dividends + buybacks)","自由现金流 ÷（现金分红 + 股票回购支出）"],
+  ["equity_multiplier","Average assets ÷ average equity","平均总资产 ÷ 平均股东权益"],
   ["goodwill_to_assets","Goodwill ÷ assets","商誉 ÷ 总资产"],
   ["accounts_receivable_yoy","Receivables ÷ prior-year receivables − 1","期末应收账款 ÷ 上年同期应收账款 − 1"],
   ["inventory_yoy","Inventory ÷ prior-year inventory − 1","期末存货 ÷ 上年同期存货 − 1"],
@@ -138,6 +145,12 @@ for(const [id,en,zh] of [
   ["debt_to_assets","Total liabilities ÷ total assets","负债总额 ÷ 资产总额"],
   ["ebitda_to_interest","EBITDA ÷ interest expense","息税折旧摊销前利润 ÷ 利息费用"]
 ])guide[id]=[en,zh,...readings[id]];
+guide.effective_tax_rate=["Income tax expense ÷ positive pretax profit","所得税费用 ÷ 税前利润（税前利润须为正）",guide.tax[2],guide.tax[3]];
+for(const [key,en,zh] of [["gross_profit_yoy","Gross profit","毛利润"],["operating_income_yoy","Operating profit","营业利润"]]){
+  guide[key]=[en+" ÷ prior-year "+en.toLowerCase()+" − 1",zh+" ÷ 上年同期"+zh+" − 1",
+    "Faster growth than sales can signal improving margins. Slower growth can reflect rising costs. Check the starting profit first.",
+    "增速持续高于营收时，利润率可能改善。若落后于营收，需检查成本上涨或费用扩张。先核对上年的利润基数。"];
+}
 export function reading(id:string,en:boolean){
   if(id==="effective_tax_rate")id="tax";
   if(id.startsWith("debt_principal_maturing_"))id="maturity_due";

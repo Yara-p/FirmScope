@@ -16,7 +16,7 @@ export function withFilings(base:Filings|undefined,update:Filings):Filings{
   const changed=!!annual && annual.accession_number!==prior?.accession_number;
   if(!update.filings.length || (prior?.filing_date && (!annual?.filing_date || annual.filing_date<prior.filing_date)))
     return {...base,through:base?.through??"",filings:base?.filings??[],checked:false};
-  return {...base,cash:update.cash,through:base?.through??"",filings:update.filings,narratives:update.narratives,
+  return {...base,annualEnds:update.annualEnds,cash:update.cash,through:base?.through??"",filings:update.filings,narratives:update.narratives,
     checked:update.checked,incomplete:update.incomplete,annualChanged:changed,detail:changed?undefined:base?.detail};
 }
 

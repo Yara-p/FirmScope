@@ -2,7 +2,7 @@ import {useLatestFilings} from "./pages-ai";
 import {Term} from "./components/MetricInfo";
 import {Strategies} from "./pages-strategies";
 import { QuoteField, type QuoteState } from "./pages-quote";
-import { Multiples, Simulations, useScenarios, ValuationSummary } from "./pages-scenarios";
+import { FilingPrices, Multiples, Simulations, useScenarios, ValuationSummary } from "./pages-scenarios";
 import Module from "./components/Module";
 import { useState } from "react";
 import { useTranslation } from "./i18n/language";
@@ -66,7 +66,7 @@ export function Valuation({report,cik,ticker,benchmark,year,market,quote}:Assump
   const mm=(id:string)=>amount(report,id)/1e6;
   const debtCell=report?.financials?.rows.find(row=>row.metric_id==="total_debt")?.cells.at(-1);
   const needsCash=!Number.isFinite(mm("net_debt"))&&debtCell?.value!=null;
-  const {data:latest,checking}=useLatestFilings(cik,report,needsCash);
+  const {data:latest,checking}=useLatestFilings(cik,report,needsCash||!report?.financials);
   const bridge=latest?.cash;
   const cash=needsCash&&bridge&&bridge.period===debtCell?.period_end&&bridge.accession===latest?.filings.find(d=>d.form==="10-K")?.accession_number
     &&bridge.combined>=bridge.restricted&&bridge.restricted>=0?bridge:undefined;
@@ -108,6 +108,7 @@ export function Valuation({report,cik,ticker,benchmark,year,market,quote}:Assump
         {input("debt",t("Net debt ($M)","净债务 (百万美元)"))}
       </div></details>
       <QuoteField state={quote}/>
+      {!report?.financials&&<FilingPrices ticker={ticker} ends={latest?.annualEnds??[]}/>}
       {report?.financials && <Multiples report={report} ticker={ticker} price={price} model={model} benchmark={benchmark} year={year}/>}
       {price>0 && <Stats items={[
         [t("Market cap","市值"),money(cap)],[t("Enterprise value","企业价值"),money(ev)],

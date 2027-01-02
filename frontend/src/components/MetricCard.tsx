@@ -1,3 +1,5 @@
+import {example} from "../metric-examples";
+import {practice} from "../metric-practice";
 import {reading} from "../metric-guide";
 import { useLanguage, useTranslation, metricText } from "../i18n/language";
 import type { Card } from "../lib/companyInfo";
@@ -109,6 +111,8 @@ export default function MetricCard({ card, periods, showBenchmark = true }: { ca
             <div className="num">{tr(card.formula)}</div>
           </div>
           <div><div className="text-[11px] text-muted">{en?"High and low values":"高低解读"}</div>{reading(card.metric_id,en)}</div>
+          {example(card.metric_id,en)&&<div className="rounded-lg bg-page p-2 leading-relaxed"><div className="text-[11px] text-muted">{en?"Worked example · illustrative figures":"示例演算 · 假设数据"}</div>{example(card.metric_id,en)}</div>}
+          {practice(card.metric_id,en)&&<div className="leading-relaxed"><div className="text-[11px] text-muted">{en?"What to check next":"如何结合其他数据判断"}</div>{practice(card.metric_id,en)}</div>}
           {card.caution && (
             <div>
               <div className="text-[11px] text-muted">{tr("注意")}</div>

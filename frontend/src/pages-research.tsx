@@ -20,7 +20,7 @@ export type FilingDetail = {
   url:string; end:string; accession:string; risks?:string[]; instruments?:Instrument[]; debtSource?:string;
   ratings:{rating:string;scope:string;as_of:string|null}[]; segments?:import("./lib/research").Segments;
 };
-export type Filings = { cash?:{period:string;combined:number;restricted:number;accession:string}|null; checked?:boolean; incomplete?:boolean; annualChanged?:boolean; narratives?:import("./pages-business").Narratives; through: string; filings: (SourceFiling & {document?:string;reportedForm?:string;period?:string})[]; detail?:FilingDetail };
+export type Filings = { annualEnds?:string[]; cash?:{period:string;combined:number;restricted:number;accession:string}|null; checked?:boolean; incomplete?:boolean; annualChanged?:boolean; narratives?:import("./pages-business").Narratives; through: string; filings: (SourceFiling & {document?:string;reportedForm?:string;period?:string})[]; detail?:FilingDetail };
 export type Report = Pick<CompanyInfo, "cards" | "names" | "financials" | "red_flags" | "sources" | "latest_fiscal_year"> & Filings;
 export const edgar = (cik: string) => "https://www.sec.gov/edgar/browse/?CIK=" + cik;
 

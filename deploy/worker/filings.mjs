@@ -1,6 +1,18 @@
 import {annualSegments,cashBridge} from "./segments.mjs";
 // Retrieve only regulator-selected primary documents, never client-supplied URLs.
 const annual=new Set(["10-K","20-F","40-F"]);
+// Even without a normalized statement table, use actual annual reporting
+// dates from submissions. Never infer a December year-end from the filing date.
+export function fiscalPeriods(recent){
+  const dates=new Set();
+  for(const [i,form] of (recent?.form??[]).entries()){
+    const d=recent.reportDate?.[i];
+    if(annual.has(form)&&/^\d{4}-\d\d-\d\d$/.test(d)&&d<=recent.filingDate[i]&&Date.parse(d)+86400000<=Date.now()&&
+      Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d&&Date.now()-Date.parse(d)<5*366*86400000)dates.add(d);
+  }
+  return [...dates].sort().slice(-3);
+}
+
 export function latestDocuments(cik, recent, indexed=[]){
   const docs=new Map();
   function accept(doc){
@@ -229,5 +241,5 @@ export async function refreshFilings(env,cik,base,prior){
       if(parts)cash={...parts,accession:annualDoc.accession_number};
     }catch{/* Keep the net debt field empty without both reported values. */}
   }
-  return {cik,parser:6,filings,narratives,cash,issues,checked:!!recent,incomplete,at:Date.now()};
+  return {cik,parser:6,annualEnds:recent?fiscalPeriods(recent):prior?.annualEnds??[],filings,narratives,cash,issues,checked:!!recent,incomplete,at:Date.now()};
 }

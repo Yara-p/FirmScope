@@ -1,3 +1,4 @@
+import {strategyGuide} from "./strategy-guide";
 import {useEffect,useState} from "react";
 import {useLanguage} from "./i18n/language";
 import {amount,fmt,hint,panel,useLabels} from "./pages-common";
@@ -60,6 +61,17 @@ export function Strategies({report,cik,price,cap,ev,onSignals}:{onSignals:(code:
     const status=screen(value,limits[i].trim()?Number(limits[i]):NaN,higher);
     return {id,label:t(en,zh),unit,higher,value,status,i};
   });
+  function explainCheck(row:typeof checks[number]){
+    const {value,higher,unit,label,status,i}=row;
+    const target=Number(limits[i]);
+    const test=(higher?"≥":"≤")+" "+(limits[i]||"—")+unit;
+    if(status==="x")return "— "+label+" · "+test+" · "+t("No valid comparison","数据或门槛不足，无法比较");
+    const delta=Math.abs(value-target);
+    const distance=delta===0?t("At threshold","恰好达标"):
+      (value>target?t("Above by ","高于门槛 "):t("Below by ","低于门槛 "))+
+      (delta<0.005?"<0.01":fmt(delta))+(unit==="%"?t(" percentage points"," 个百分点"):t("×"," 倍"));
+    return (status==="p"?"✓ ":"✗ ")+label+" "+fmt(value)+unit+" · "+t("Target ","门槛 ")+test+" · "+distance;
+  }
   const code=checks.map(x=>x.status).join("");
   useEffect(()=>onSignals(code),[code,onSignals]);
   return <div className="space-y-3">
@@ -78,13 +90,13 @@ export function Strategies({report,cik,price,cap,ev,onSignals}:{onSignals:(code:
           t("If operating earnings halve while interest stays fixed, 4× interest cover drops to 2×. Check near-term debt maturities and whether current assets can be sold or collected in time.","假设营业利润减半、利息不变，原来能覆盖利息 4 次就只剩 2 次。对照未来一年到期债务，检查流动资产中有多少是能及时收回的应收款或容易变现的存货。")
         ];
         const rows=checks.slice(i*3,i*3+3);
+        const [approach,method,disagreement,conflict]=strategyGuide[rows[0].id];
         const count=rows.filter(x=>x.status!=="x").length;
         const n=rows.filter(x=>x.status==="p").length;
         return <article className="rounded-xl border border-line bg-card p-4" key={en}>
           <header className="mb-2 flex items-start gap-2"><h3 className="mr-auto text-sm font-semibold">{t(en,zh)}</h3>
             <span className="num text-xs text-muted">{count?n+" / "+count+" "+t("passed","达标"):"—"}</span>
-            <MetricInfo label={t(en,zh)} description={t(explain,cn)} tip={tips[i]} checks={rows.map(({label,value,unit,status,higher,i:j})=>
-              `${status==='p'?'✓':status==='f'?'✗':'—'} ${label}  ${Number.isFinite(value)?fmt(value)+unit:'—'} · ${t('target','门槛')} ${higher?'≥':'≤'} ${limits[j]||'—'}${unit}`)}/></header>
+            <MetricInfo label={t(en,zh)} description={t(explain,cn)} tip={tips[i]} steps={t(approach,method)} conflict={t(disagreement,conflict)} checks={rows.map(explainCheck)}/></header>
           {rows.map(({id,i,label,unit,higher,status,value})=><div key={id} className="flex items-start gap-2 border-t border-line py-2 text-xs">
             <div className="mr-auto min-w-0"><span>{label}</span><b className="num mt-1 block">{Number.isFinite(value)?fmt(value)+unit:"—"}</b></div>
             <div className="flex items-center gap-1 self-center">{higher?"≥":"≤"}
@@ -92,7 +104,7 @@ export function Strategies({report,cik,price,cap,ev,onSignals}:{onSignals:(code:
                 value={limits[i]} onChange={e=>set(limits.map((x,j)=>i===j?e.target.value:x))}/>{unit==="×"?t("x","倍"):unit}
               <b className={"w-5 text-center text-base "+(status==="p"?"text-up":status==="f"?"text-down":"text-muted")}>{status==="p"?"✓":status==="f"?"✗":"—"}</b>
             </div>
-            <MetricInfo label={label} id={id}/>
+            <MetricInfo label={label} id={id} tip={t(en,zh)+" · "+explainCheck(checks[i])}/>
           </div>)}
         </article>;
       })}

@@ -24,18 +24,46 @@ export function selectCloses(chart,symbol,ends){
   return rows;
 }
 
+// Stock Analysis US equities use ISO session dates. c is Close, a includes
+// dividends. Never accept adjusted prices, synthetic bars or a foreign listing.
+export function dailyChart(json,symbol){
+  if(json?.status!==200||!Array.isArray(json.data)||json.symbol&&json.symbol!==symbol||json.currency&&json.currency!=="USD")return;
+  const bars=json.data.filter(b=>/^\d{4}-\d\d-\d\d$/.test(b?.t)&&Number.isFinite(Date.parse(b.t))&&
+    new Date(b.t).toISOString().slice(0,10)===b.t&&(!b.symbol||b.symbol===symbol)&&
+    Number.isFinite(b.c)&&b.c>0&&b.v>0&&!b.is_gap&&b.l<=b.c&&b.h>=b.c);
+  return {meta:{symbol,currency:"USD",dataGranularity:"1d"},timestamp:bars.map(b=>Date.parse(b.t)/1000),
+    indicators:{quote:[{close:bars.map(b=>b.c)}]}};
+}
+
 export async function historicalCloses(match){
   const [,symbol,dates]=match;
   const ends=dates.split(",");
   const now=Date.now();
   if(!ends.every(d=>Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d &&
     Date.parse(d)+day<=now && now-Date.parse(d)<5*366*day))return;
-  const response=await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+symbol+"?range=5y&interval=1d&events=splits",{
-    redirect:"error",signal:AbortSignal.timeout(12000),headers:{Accept:"application/json"}
-  });
-  if(!response.ok)throw Error("Price history unavailable");
-  const chart=(await response.json()).chart?.result?.[0];
-  const rows=selectCloses(chart,symbol,ends);
-  if(!rows.length)throw Error("No matching closes");
+  // Workers support manual/follow redirects. Never follow an upstream redirect.
+  // Select the last regular trade, not the dividend-adjusted series.
+  const byEnd=new Map(),issues=[];
+  const controller=AbortSignal.timeout(12500);
+  for(const provider of ["Yahoo Finance","Stock Analysis"]){
+    try{
+      const yahoo=provider==="Yahoo Finance";
+      const url=yahoo?"https://query1.finance.yahoo.com/v8/finance/chart/"+symbol+"?range=5y&interval=1d&events=splits"
+        :"https://api.stockanalysis.com/api/symbol/s/"+symbol+"/history?range=5Y";
+      const response=await fetch(url,{
+        redirect:"manual",signal:yahoo?AbortSignal.timeout(4800):controller,headers:{Accept:"application/json"}
+      });
+      if(!response.ok){issues.push("http-"+response.status);continue;}
+      const json=await response.json();
+      const chart=yahoo?json.chart?.result?.[0]:dailyChart(json,symbol);
+      if(!chart)issues.push("empty");
+      for(const row of selectCloses(chart,symbol,ends)){
+        if(!byEnd.has(row.end)||byEnd.get(row.end).stamp<row.stamp)byEnd.set(row.end,{...row,provider});
+      }
+      if(ends.every(end=>byEnd.has(end)))break;
+    }catch(e){issues.push(e.name==="SyntaxError"?"format":e.name==="TimeoutError"?"timeout":"network");}
+  }
+  const rows=ends.flatMap(end=>byEnd.get(end)??[]);
+  if(!rows.length)return {symbol,rows,issues};
   return {symbol,rows};
 }

@@ -2,21 +2,21 @@ import {useEffect,useState} from "react";
 import type {Report} from "./pages-research";
 import {workerOrigin} from "./pages-worker-origin";
 
-type YearClose={end:string;stamp:string;price:number};
+type YearClose={end:string;stamp:string;price:number;provider?:string};
 type Prices={key:string;rows:YearClose[]};
 
-export function useFiscalCloses(report:Report,ticker:string){
-  const table=report.financials!;
+export function useFiscalCloses(report:Report|undefined,ticker:string,annualEnds:string[]=[]){
+  const table=report?.financials;
   // A fiscal year can end on any day, including a weekend. Use the actual
   // statement date instead of assuming a December or calendar month end.
-  const ends=table.years.map(year=>{
+  const ends=table?table.years.map(year=>{
     for(const row of table.rows){
       const end=row.cells.find(c=>c.fiscal_year===year && c.period_end)?.period_end;
       if(end && /^\d{4}-\d\d-\d\d$/.test(end))return end;
     }
-  });
+  }):annualEnds;
   const symbol=ticker.replaceAll(".","-");
-  const dates=ends.filter(Boolean).join(",");
+  const dates=[...new Set(ends.filter(Boolean))].join(",");
   const key=symbol+"/"+dates;
   const [attempt,retry]=useState(0);
   const [state,save]=useState<Prices>();
@@ -35,8 +35,18 @@ export function useFiscalCloses(report:Report,ticker:string){
         /^\d{4}-\d\d-\d\d$/.test(row.stamp) && row.stamp<=row.end && Date.parse(row.end)-Date.parse(row.stamp)<=6*86400000 &&
         Number.isFinite(row.price) && row.price>0);
     }
-    void load().catch(()=>[]).then(rows=>{if(!controller.signal.aborted)save({key,rows});});
-    return ()=>controller.abort();
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    void load().catch(()=>[]).then(rows=>{
+      if(controller.signal.aborted)return;
+      save({key,rows});
+      if(dates&&rows.length<dates.split(",").length&&navigator.onLine){
+        timer=setTimeout(async()=>{
+          const more=await load().catch(()=>[]);
+          if(!controller.signal.aborted&&more.length)save({key,rows:[...more,...rows]});
+        },2500);
+      }
+    });
+    return ()=>{clearTimeout(timer);controller.abort();};
   },[symbol,key,dates,attempt]);
   const ready=state?.key===key;
   return {loading:!ready,prices:ends.map(end=>ready?state.rows.find(r=>r.end===end):undefined),

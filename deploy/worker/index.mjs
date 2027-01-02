@@ -46,8 +46,18 @@ export default {
       const key = request.headers.get("CF-Connecting-IP");
       if(!key || !(await env.REQUESTS.limit({key})).success)return reply(429);
       if(history){
+        const cache=globalThis.caches?.default;
+        const saved=await cache?.match(request.url).catch(()=>undefined);
+        if(saved)return saved;
         const result=await historicalCloses(history);
-        return result?reply(200,result):reply(400);
+        if(result?.rows.length===history[2].split(",").length){
+          const response=reply(200,result);
+          response.headers.set("Cache-Control","public, max-age=3600, s-maxage=21600");
+          if(cache)await cache.put(request.url,response.clone()).catch(()=>{});
+          return response;
+        }
+        if(!result)return reply(400);
+        return result.rows.length?reply(200,{...result,partial:true}):reply(503,result);
       }
       const id = env.PROFILES.idFromName(match[1]);
       return await env.PROFILES.get(id).fetch(request);
@@ -85,7 +95,7 @@ export class ProfileCache {
     const base=await this.loadReport(cik).catch(()=>undefined)??{filings:[]};
     const unchanged=base.filings.filter(d=>["10-K","10-Q"].includes(d.form)).every(d=>
       saved?.filings.some(f=>f.filing_date>=d.filing_date));
-    if(saved?.parser===6 && Object.hasOwn(saved,'cash') && unchanged && Date.now()-saved.at<(saved.checked&&!saved.incomplete?300000:30000))return saved;
+    if(saved?.parser===6 && saved.annualEnds && Object.hasOwn(saved,'cash') && unchanged && Date.now()-saved.at<(saved.checked&&!saved.incomplete?300000:30000))return saved;
     const fresh=await refreshFilings(this.env,cik,base,saved);
     fresh.cash??=null;
     await this.storage.put("filings-v3",fresh);

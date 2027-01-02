@@ -52,9 +52,39 @@ export function Simulations({price,scenarios}:{price:number;scenarios:ReturnType
   </div>;
 }
 
+function PriceRow({years,result:{loading,prices,retry}}:{years:(number|string)[];result:ReturnType<typeof useFiscalCloses>}){
+  const t=useLabels();
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="text-muted">{t("Fiscal year-end closes","财年末收盘价")}<MetricInfo label={t("Fiscal year-end closes","财年末收盘价")} id="close" formula={t("Last available close on or before fiscal year end","财年截止日或此前最近交易日的收盘价")}/></span>
+      {years.map((year,i)=><span key={i} className="num rounded-md bg-neutral-soft px-2 py-1">
+        FY{year} <b>{loading?"…":usd(prices[i]?.price)}</b>
+      </span>)}
+      {!loading && prices.some(p=>!p) && <button type="button" className="text-good" onClick={retry}>{t("Retry missing prices","重试缺失行情")} ↻</button>}
+    </div>
+  );
+}
+
+function HistorySource({ticker,prices}:{ticker:string;prices:ReturnType<typeof useFiscalCloses>["prices"]}){
+  const t=useLabels();
+  const providers=new Set(prices.flatMap(row=>row?[row.provider??"Yahoo Finance"]:[]));
+  return <p className={hint+" my-2"}>
+    {providers.has("Stock Analysis")&&<a className="mr-2 text-good" target="_blank" rel="noreferrer" href={"https://stockanalysis.com/stocks/"+encodeURIComponent(ticker.toLowerCase())+"/history/"}>Stock Analysis ↗</a>}
+    {providers.has("Yahoo Finance")&&<a className="mr-2 text-good" target="_blank" rel="noreferrer" href={"https://finance.yahoo.com/quote/"+encodeURIComponent(ticker)+"/history/"}>Yahoo Finance ↗</a>}
+    {t("Last available close on or before each fiscal year-end. Check the share basis after splits.","取各财年末或之前最近交易日的收盘价。发生拆股时请核对每股数据口径。")}
+  </p>;
+}
+
+export function FilingPrices({ticker,ends}:{ticker:string;ends:string[]}){
+  const result=useFiscalCloses(undefined,ticker,ends);
+  if(!ends.length)return null;
+  return <div><PriceRow years={ends.map(d=>d.slice(0,4))} result={result}/><HistorySource ticker={ticker} prices={result.prices}/></div>;
+}
+
 export function Multiples({report,ticker,price,model,benchmark,year}:{report:Report;ticker:string;price:number;model:Inputs;benchmark?:Record<string,number>;year?:string}){
   const t=useLabels();
-  const {prices,loading,retry}=useFiscalCloses(report,ticker);
+  const history=useFiscalCloses(report,ticker);
+  const {prices,loading}=history;
   const table=report.financials!;
   function values(p:number,i:number){
     const at=(key:string)=>table.rows.find(r=>r.metric_id===key)?.cells.at(i)?.value??NaN;
@@ -71,16 +101,9 @@ export function Multiples({report,ticker,price,model,benchmark,year}:{report:Rep
   const ids=["pe","ps","pb","ev_ebitda","ev_ebit","pfcf","fcf_yield","ev_sales","ebit_ev","dividend_yield","earnings_yield"];
   const display=(n:number,i:number)=>!Number.isFinite(n)?"—":i===6||i>=8?pct(n):fmt(n)+"×";
   return <div className="space-y-3">
-    <div className="flex flex-wrap items-center gap-2 text-xs">
-      <span className="text-muted">{t("Fiscal year-end closes","财年末收盘价")}<MetricInfo label={t("Fiscal year-end closes","财年末收盘价")} id="close" formula={t("Last available close on or before fiscal year end","财年截止日或此前最近交易日的收盘价")}/></span>
-      {table.years.map((year,i)=><span key={year} className="num rounded-md bg-neutral-soft px-2 py-1">
-        FY{year} <b>{loading?"…":usd(prices[i]?.price)}</b>
-      </span>)}
-      {!loading && prices.some(p=>!p) && <button type="button" className="text-good" onClick={retry}>{t("Retry missing prices","重试缺失行情")} ↻</button>}
-    </div>
+    <PriceRow years={table.years} result={history}/>
     <details><summary className="cursor-pointer text-xs text-good">{t("Historical multiples and price source","历年估值倍数与行情来源")}</summary>
-      <p className={hint+" my-2"}><a href={"https://finance.yahoo.com/quote/"+encodeURIComponent(ticker)+"/history/"} target="_blank" rel="noreferrer" className="text-good">Yahoo Finance ↗</a>
-        {t(" · Split-adjusted close on or before the fiscal year end. Check for changes to the share basis."," · 按财年末或之前最近交易日的拆股调整收盘价计算。请留意股本口径变化。")}</p>
+      <HistorySource ticker={ticker} prices={prices}/>
       <div className="overflow-x-auto"><table className="fs-data">
         <thead><tr><th>{t("Metric","指标")}</th>{table.years.map(y=><th key={y}>FY{y}</th>)}</tr></thead>
         <tbody>{names.map((name,i)=><tr key={name}><th><Term id={ids[i]} label={tr(name)}/></th>
@@ -104,9 +127,17 @@ export function Multiples({report,ticker,price,model,benchmark,year}:{report:Rep
             const lo=Math.min(...xs),hi=Math.max(...xs),mid=median(xs);
             const position=(v:number)=>Math.min(100,Math.max(0,hi>lo?(v-lo)/(hi-lo)*100:50))+"%";
             const peer=benchmark?.[["pe","ps","pb","ev_ebitda","ev_ebit","","","ev_sales",""][i]];
-            const signal=relativeSignal(current[i],xs.length>=2?mid:null,peer,i===6||i>=8);
+            const higher=i===6||i>=8;
+            const historyValid=xs.length>=2&&mid!=null&&mid>0;
+            const ref=historyValid?mid:peer;
+            const signal=relativeSignal(current[i],xs.length>=2?mid:null,peer,higher);
+            const explanation=signal==null?
+              t("No signal. Check the price, a valid denominator and a positive benchmark. A single year cannot set the historical reference.","本项暂未评级。请检查股价、分母和正值基准是否可用。只有一个有效年份时不能建立历史基准。"):
+              t("Current ","当前 ")+display(current[i],i)+" · "+(historyValid?t("Company median","公司历史中位数"):t("Industry reference","行业基准"))+" "+display(ref!,i)+t(".","。")+
+              (higher?t(" A yield must match or exceed the reference.","收益率达到或高于基准才达标。"):t(" A positive multiple must be at or below the reference.","正估值倍数低于或等于基准才达标。"))+
+              (signal?t(" This test passes.","本项达标。"):t(" This test misses.","本项未达标。"));
             const tone=signal==null?"text-muted":signal?"text-up":"text-down";
-            return <tr key={i}><th><Term id={ids[i]} label={tr(name)}/></th><td className={"font-bold whitespace-nowrap "+tone}>
+            return <tr key={i}><th><Term id={ids[i]} label={tr(name)} tip={explanation}/></th><td className={"font-bold whitespace-nowrap "+tone}>
               <span className="text-base">{display(current[i],i)}</span>
               <span className="block text-[11px]">{signal==null?t("Unrated","未评级"):signal?t("Buy signal","支持买入"):t("No buy","不支持买入")}</span>
             </td>

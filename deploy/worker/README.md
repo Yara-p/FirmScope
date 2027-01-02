@@ -19,7 +19,7 @@ Valuation sends an 18-character sequence of pass, fail and missing outcomes in t
 
 ## Fiscal year-end prices
 
-The valuation tab sends a separate GET request to `/v2/history/{symbol}/{fiscal-end-dates}` with up to three comma-separated ISO dates. The Worker requests five years of daily USD prices from Yahoo Finance for that symbol and returns matching close prices with trading dates. This route does not use Workers AI. Disabling the Worker also disables fiscal year-end comparisons.
+The valuation tab sends a separate GET request to `/v2/history/{symbol}/{fiscal-end-dates}` with up to three comma-separated ISO dates. The Worker requests five years of daily USD prices from Yahoo Finance, with Stock Analysis as an independent fallback for gaps or upstream errors. It returns the matching close, trading day and provider for each period. Complete results can be cached at the edge for six hours. Partial responses are uncached. The filings response includes up to three actual annual report dates even if standardized financials are unavailable. This route does not use Workers AI. Disabling the Worker also disables fiscal year-end comparisons.
 
 ## Deployment
 
