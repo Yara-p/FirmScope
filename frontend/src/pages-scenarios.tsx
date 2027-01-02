@@ -1,9 +1,10 @@
+import type {Review} from "./pages-review";
 import {Walkthrough} from "./pages-dcf-walkthrough";
 import {screenFacts} from "./pages-screen";
 import MetricInfo,{Term} from "./components/MetricInfo";
 import {relativeSignal} from "./pages-screen";
 import { useTranslation } from "./i18n/language";
-import { useMemo, useState } from "react";
+import { useEffect,useMemo, useState } from "react";
 import { Histogram,Tornado } from "./components/valuation/DcfPanel";
 import { median, simulate, priceBands, projectedShareValue, type dcf, type Inputs } from "./pages-models";
 import { field,fmt,hint,panel,pct,usd,useLabels } from "./pages-common";
@@ -81,7 +82,7 @@ export function FilingPrices({ticker,ends}:{ticker:string;ends:string[]}){
   return <div><PriceRow years={ends.map(d=>d.slice(0,4))} result={result}/><HistorySource ticker={ticker} prices={result.prices}/></div>;
 }
 
-export function Multiples({report,ticker,price,model,benchmark,year}:{report:Report;ticker:string;price:number;model:Inputs;benchmark?:Record<string,number>;year?:string}){
+export function Multiples({report,ticker,price,model,benchmark,year,onRelative}:{onRelative:(code:string)=>void;report:Report;ticker:string;price:number;model:Inputs;benchmark?:Record<string,number>;year?:string}){
   const t=useLabels();
   const history=useFiscalCloses(report,ticker);
   const {prices,loading}=history;
@@ -99,6 +100,13 @@ export function Multiples({report,ticker,price,model,benchmark,year}:{report:Rep
   const past=prices.map((p,i)=>values(p?.price??NaN,i));
   const names=["P/E","P/S","P/B","EV/EBITDA","EV/EBIT","P/FCF","FCF Yield","EV/Sales","EBIT / EV",t("Dividend yield","股息率"),t("Earnings yield","盈利收益率")];
   const ids=["pe","ps","pb","ev_ebitda","ev_ebit","pfcf","fcf_yield","ev_sales","ebit_ev","dividend_yield","earnings_yield"];
+  const relative=[0,3,5].map(i=>{
+    const xs=past.map(row=>row[i]).filter(Number.isFinite);
+    const peer=i===5?undefined:benchmark?.[ids[i]];
+    const signal=relativeSignal(current[i],xs.length>=2?median(xs):null,peer,false);
+    return signal==null?"x":signal?"p":"f";
+  }).join("");
+  useEffect(()=>onRelative(loading?"":relative),[relative,loading,onRelative]);
   const display=(n:number,i:number)=>!Number.isFinite(n)?"—":i===6||i>=8?pct(n):fmt(n)+"×";
   return <div className="space-y-3">
     <PriceRow years={table.years} result={history}/>
@@ -157,7 +165,8 @@ export function Multiples({report,ticker,price,model,benchmark,year}:{report:Rep
   </div>;
 }
 
-export function ValuationSummary({model,base,simulation,price,stamp,signals,implied}:{
+export function ValuationSummary({model,base,simulation,price,stamp,signals,implied,relative,report,review}:{
+  relative:string;report?:Report;review?:Review;
   signals:string;implied:number|null;
   model:Inputs;base:NonNullable<ReturnType<typeof dcf>>;simulation:ReturnType<typeof simulate>;price:number;stamp?:string
 }){
@@ -171,21 +180,53 @@ export function ValuationSummary({model,base,simulation,price,stamp,signals,impl
   const passed=facts?.filter(f=>f.checks.every(([,s])=>s==="pass")).map(f=>f.style)??[];
   const failed=facts?.flatMap(f=>f.checks.filter(([,s])=>s==="fail").map(([name])=>name))??[];
   const risk=facts?.at(-1)?.checks.filter(([,s])=>s==="fail").map(([name])=>name)??[];
+  const defensiveMissing=!facts||facts.at(-1)?.checks.some(([,s])=>s==="missing");
+  const mults=["P/E","EV/EBITDA","P/FCF"];
+  const cheap=mults.filter((_,i)=>relative[i]==="p"),rich=mults.filter((_,i)=>relative[i]==="f");
+  const observed=(id:string)=>report?.cards.find(c=>c.metric_id===id)?.current.value;
+  const growth=observed("revenue_cagr_3y"),margin=observed("fcf_margin");
+  const alerts=report?.red_flags.filter(f=>f.status==="alert"||f.status==="watch")??[];
+  const stretched=(implied!=null&&implied>model.growth)||(margin!=null&&model.margin>margin+.0001);
+  const caution=risk.length>0||defensiveMissing||alerts.length>0||rich.length>=2||stretched||!passed.length;
   const decision=bands?.zone==null?t("No rating","暂无法判断"):bands.zone===0?
-    (risk.length?t("Within the buy range · check debt first","进入买入区，先核实偿债风险"):t("Within the buy range · consider staged entry","进入买入区，可考虑分批建仓")):
+    (caution?t("Discount reached · wait for confirmation","已进入折价区，仍需验证基本面"):t("Discount and operating screens align","达到折价要求，基本面筛选支持进一步研究")):
     bands.zone===1?t("Watch · wait for a larger discount","观望，等待更有吸引力的价格"):t("Above the sell threshold · avoid adding","达到卖出参考线，暂不宜追买");
   const gap=dist && quoted?dist.p50/price-1:null;
   return <section className={panel+" space-y-4"}>
     <div className="space-y-2 border-b border-line pb-4" aria-live="polite">
-      <h3 className={"text-lg font-bold "+(bands?.zone===2?"text-down":bands?.zone===0&&!risk.length?"text-up":"")}>{decision}</h3>
+      <h3 className={"text-lg font-bold "+(bands?.zone===2?"text-down":bands?.zone===0&&!caution?"text-up":"")}>{decision}</h3>
       {bands&&quoted&&<p className="text-sm leading-6">{t("Close ","收盘价 ")}<b>{usd(price)}</b> · {t("Base value ","基准估值 ")}{usd(base.value)}
         {bands.zone===1&&t(". A decline of "+pct(1-bands.buy/price)+" would reach the buy threshold.","。股价还需回落 "+pct(1-bands.buy/price)+" 才达到买入参考线。")}
         {bands.zone===2&&t(". If already invested, reassess the growth assumptions and consider reducing exposure.","。已有持仓可复核增长预期，若基本面不足以支撑当前价格，可考虑减仓。")}
         {bands.zone===0&&t(". The discount meets the margin-of-safety rule. Check whether cash flow is sustainable before acting.","。当前折价符合安全边际要求，买入前仍需确认现金流能否持续。")}</p>}
+    </div>
+    <div className="space-y-3 text-sm leading-6" data-testid="investment-reasoning">
+      <h4 className="font-semibold">{t("Business evidence","经营依据")}</h4>
+      {review?.overall&&<p>{review.overall}</p>}
+      {review?.drivers&&<p>{review.drivers}</p>}
+      {report&&<p>FY{report.latest_fiscal_year} · {t("Revenue growth","营收同比")} {pct(observed("revenue_yoy"))} · {t("Operating margin","营业利润率")} {pct(observed("operating_margin"))} · {t("FCF margin","自由现金流率")} {pct(margin)} · {t("Net debt / EBITDA","净债务 / EBITDA")} {observed("net_debt_to_ebitda")!=null?fmt(observed("net_debt_to_ebitda"))+"×":"—"}</p>}
+      <h4 className="border-t border-line pt-3 font-semibold">{t("Relative valuation and screens","相对估值与策略验证")}</h4>
+      {relative&&<p>{cheap.length>0&&t("At or below the reference · ","不高于参考倍数 · ")+cheap.join("、")}{rich.length>0&&t(" Above the reference · "," 高于参考倍数 · ")+rich.join("、")}
+        {cheap.length+rich.length>0?t(". The reference is the historical median when usable, otherwise the industry benchmark. ","。优先与历史中位数比较，历史不足时参考行业基准。"):t("No comparable positive multiples.","缺少有效可比倍数。")}
+        {bands?.zone===0&&rich.length>=2&&t("The DCF discount conflicts with the multiples. Recheck the assumed cash margin.","折现估值显示折价，但多数可比倍数偏高，应先复核现金流率假设。")}
+        {bands?.zone===2&&cheap.length>=2&&t("Low multiples alone cannot bridge the gap to cash value.","相对倍数虽低，现金流估值仍不足以支持现价。")}</p>}
       {facts&&<p className="text-sm leading-6">{passed.length?t("All three checks pass in ","三项指标全部达标的策略有 ")+passed.join(t(", ","、"))+t(". ","。"):t("No strategy passes all three checks. ","没有策略同时满足三项筛选条件。")}
         {failed.length>0&&t("Recheck ","重点复核 ")+[...new Set([...risk,...failed])].slice(0,3).join(t(", ","、"))+t(".","。")}
+        {defensiveMissing&&t(" Some debt checks are missing.","偿债指标存在缺项。")}
         {t(" Screens add context. Only DCF sets the price bands.","筛选结果用于检查风险，价格区间仅由 DCF 模拟得出。")}</p>}
-      {implied!=null&&<p className={hint}>{t("The close implies annual sales growth of ","当前收盘价隐含的前五年营收年均增速为 ")}{pct(implied)}{t(" for five years vs. ","，基准假设为 ")}{pct(model.growth)}{t(". Monitor sales growth and cash margins together.","。后续重点看营收增速和自由现金流率能否同时达到假设。")}</p>}
+      <h4 className="border-t border-line pt-3 font-semibold">{t("What the price requires","现价需要怎样的增长")}</h4>
+      {implied==null&&<p>{t("No implied growth solution for these inputs.","当前参数下无法反推隐含增速。")}</p>}
+      {implied!=null&&<p>{t("The close implies annual sales growth of ","当前收盘价隐含的前五年营收年均增速为 ")}{pct(implied)}{t(" for five years vs. ","，基准假设为 ")}{pct(model.growth)}{t(". Monitor sales growth and cash margins together.","。后续重点看营收增速和自由现金流率能否同时达到假设。")}</p>}
+      <p>{growth!=null&&<>{t("Historical three-year sales CAGR","历史营收三年复合增速")} {pct(growth)} · </>}{t("Assumed FCF margin","假设自由现金流率")} {pct(model.margin)}
+        {stretched&&t(". The price requires faster growth than the base case or the model relies on a higher cash margin than reported. Recheck both assumptions.","。隐含增速超过基准，或模型采用了高于最近财年的现金流率。应验证销量、售价及资本开支能否支持这些假设。")}</p>
+      {review?.interim&&<p><b>{t("Latest interim filing","最新季报")} · </b>{review.interim}</p>}
+      <h4 className="border-t border-line pt-3 font-semibold">{t("Risks and decision triggers","风险与判断调整条件")}</h4>
+      {review?.exposure&&<p>{review.exposure}</p>}
+      {alerts.length>0&&<p>{t("Annual warning checks to review","年报预警待核实")} · {alerts.length}</p>}
+      {review?.monitor&&<p>{review.monitor}</p>}
+      <p>{risk.length||defensiveMissing?t("Verify cash, interest costs and maturities before relying on a valuation discount.","先核对可动用现金、利息和到期债务，再判断估值折价能否覆盖风险。"):
+        t("If growth slows while cash margins weaken, lower both assumptions and recalculate the bands.","若营收放缓且现金流率走弱，需同步调低两项假设，再重算价格区间。")}</p>
+      {simulation&&quoted&&<p className={hint}>{t("Bear case","悲观情景")} {usd(simulation.bear)} ({pct(simulation.bear/price-1)}) · {t("Bull case","乐观情景")} {usd(simulation.bull)} ({pct(simulation.bull/price-1)}) {t("relative to close","相对收盘价")}</p>}
     </div>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="text-sm font-semibold">{t("12-month base value · unchanged assumptions","12 个月后每股估值 · 假设不变")} <MetricInfo id="forecast" label={t("12-month estimate","十二个月估值")}/></h3>

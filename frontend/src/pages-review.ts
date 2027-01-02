@@ -1,38 +1,51 @@
+import {investorVoice} from "./pages-insights.ts";
 import {definedMix} from "./pages-mix.ts";
 import type { Filings, Report } from "./pages-research";
 import type { Evidence } from "./pages-evidence";
 
-export type Review = { financial:string; overall:string; drivers?:string; exposure?:string; monitor?:string };
+export const reviewKeys=["drivers","exposure","monitor","profit","cash","balance","business","strategy","quality","interim"] as const;
+export type Review = {financial:string;overall:string} & Partial<Record<typeof reviewKeys[number],string>>;
 export type Translations = Record<string,string>;
 
 export function reviewInput(data:Filings, evidence:Evidence[]) {
+  const current=(form:"10-K"|"10-Q")=>{
+    const n=data.narratives?.[form];
+    return n?.accession&&n.accession===data.filings.find(f=>f.form===form)?.accession_number?n:undefined;
+  };
+  const annual=current("10-K"),quarter=current("10-Q");
+  const research=annual?.context?.research;
+  const supplemental={
+    economics:research?.economics,initiatives:research?.strategy,
+    annualDrivers:research?.drivers,
+    segmentRows:annual?.groups?.slice(0,2).map(g=>({axis:g.axis,rows:g.rows.slice(0,8).map(r=>[r.name,r.revenue])})),
+    exposures:annual?.riskDetails?Object.entries(annual.riskDetails).slice(0,6).map(([h,lines])=>[h,lines[0]]):undefined,
+    ...(quarter?.context?.research?.drivers?.length?{interim:{filed:data.filings.find(f=>f.form==="10-Q")?.filing_date,drivers:quarter.context.research.drivers}}:{})
+  };
   if(!("cards" in data)){
-    const annual=data.narratives?.["10-K"];
     if(!annual || data.filings.find(f=>f.form==="10-K")?.accession_number!==annual.accession)return;
     const passages=evidence.filter(e=>e.accession===annual.accession&&e.topic!=="risks" && /\b(?:premiums and pay claims|fee income is linked|sale[s]? of|sell|sold|revenue[s]? from|payment[s]?|subscrip\w*|services? to|fees?|we (?:offer|provide|market)|distribution of|segment (?:covering|includ\w*))\b/i.test(e.line)).slice(0,12).map(e=>e.line);
     if(!passages.length&&!annual.groups?.length)return;
     const group=annual.groups?.find(g=>g.axis==="product")??annual.groups?.[0];
-    return {profileOnly:true,passages,linesOfBusiness:group?.rows.slice().sort((a,b)=>b.revenue-a.revenue).slice(0,4).map(r=>r.name)};
+    return {profileOnly:true,...supplemental,passages,linesOfBusiness:group?.rows.slice().sort((a,b)=>b.revenue-a.revenue).slice(0,4).map(r=>r.name)};
   }
   const report=data as Report;
   const year=report.latest_fiscal_year;
   if(!year)return;
   const metrics=["revenue","gross_profit","operating_income","net_income","operating_cash_flow","capex",
-    "free_cash_flow","total_debt","cash_and_short_term_investments"];
+    "free_cash_flow","total_debt","cash_and_short_term_investments","net_debt","ebitda","interest_expense","research_and_development","dividends_paid","share_repurchases"];
   const history=report.financials?.rows.filter(r=>metrics.includes(r.metric_id)).flatMap(row=>{
     const values=row.cells.filter(c=>c.value!=null && c.fiscal_year!=null && c.fiscal_year<=year)
       .map(c=>[c.fiscal_year,c.value]);
     return values.length?[[row.metric_id,Object.fromEntries(values)]]:[];
   })??[];
   const ratios=report.cards.filter(c=>c.current.fiscal_year===year && c.current.value!=null &&
-    ["revenue_yoy","operating_margin","net_margin","fcf_margin","roic","current_ratio","debt_to_assets"].includes(c.metric_id))
+    ["revenue_yoy","operating_margin","net_margin","fcf_margin","roic","current_ratio","debt_to_assets","net_debt_to_ebitda","interest_coverage","ocf_to_net_income","inventory_yoy","accounts_receivable_yoy"].includes(c.metric_id))
     .map(c=>[c.metric_id,c.current.value]);
   if(!history.length&&!ratios.length)return;
-  const annual=report.narratives?.["10-K"];
   const discussion=!report.annualChanged && annual && report.filings.find(f=>f.form==="10-K")?.accession_number===annual.accession
     ?annual.context?.discussion??[]:[];
   const passages=report.annualChanged?[]:evidence.filter(e=>e.topic==="intro"||e.topic==="key_dependencies"||e.topic==="growth_focus").slice(0,5);
-  return {year,annualUSD:Object.fromEntries(history),currentRatios:Object.fromEntries(ratios),
+  return {year,...(!report.annualChanged?supplemental:{}),annualUSD:Object.fromEntries(history),currentRatios:Object.fromEntries(ratios),
     flags:report.red_flags.filter(f=>f.status==="watch"||f.status==="alert").map(f=>[f.id,f.status]),
     passages,discussion,risks:report.annualChanged?[]:evidence.filter(e=>e.topic==="risks").map(e=>e.line).slice(0,4)};
 }
@@ -46,6 +59,13 @@ function prose(value:unknown,lang:string,limit:number):value is string {
 
 export function validateReview(value:unknown,lang:string,profileOnly=false):Review|undefined {
   const {financial,overall}=(value??{}) as Partial<Review>;
+  function extend(review:Review){
+    for(const key of reviewKeys){
+      const part=(value as Review)[key];
+      if(prose(part,lang,850)&&!/[\d%$￥％{}…]|\.{3}/u.test(part)&&!Object.values(review).includes(part))review[key]=investorVoice(part);
+    }
+    return review;
+  }
   if(profileOnly){
     if(!prose(overall,lang,500)||/[\d%$￥％{}…]|\.{3}/u.test(overall))return;
     // Claims and loss ratios measure underwriting performance. They cannot
@@ -53,18 +73,13 @@ export function validateReview(value:unknown,lang:string,profileOnly=false):Revi
     const cleaned=overall.split(lang==="zh"?/(?<=[。！？；])\s*/u:/(?<=[.!?])\s+/u)
       .filter(line=>!(/赔付比|赔付率|loss ratio|claims ratio/i.test(line)&&/收入|营收|revenue/i.test(line)))
       .join(lang==="zh"?"":" ").replace(/；(?=[^；]*$)/u,"。").trim();
-    if(cleaned.length>=12)return {financial:"",overall:cleaned};
+    if(cleaned.length>=12)return extend({financial:"",overall:investorVoice(cleaned)});
     return;
   }
   if(!prose(financial,lang,1000)||!prose(overall,lang,1000)||financial===overall)return;
   // Figures are displayed directly from the report, never copied from generated prose.
   if([financial,overall].some(s=>s.length<12 || /[\d%$￥％{}]/u.test(s)))return;
-  const review:Review={financial,overall};
-  for(const key of ["drivers","exposure","monitor"] as const){
-    const part=(value as Review)[key];
-    if(prose(part,lang,600)&&!/[\d%$￥％{}…]|\.{3}/u.test(part)&&!Object.values(review).includes(part))review[key]=part;
-  }
-  return review;
+  return extend({financial:investorVoice(financial),overall:investorVoice(overall)});
 }
 
 // The Worker and browser reconstruct the same ordered batches independently.
@@ -87,8 +102,8 @@ export function translationBatches(data:Filings,known:Translations){
     for(const line of doc.topics.risks??[])add(line);
   }
   for(const line of data.detail?.risks??[])add(line);
-  for(const doc of docs)for(const line of doc.context?.discussion??[])add(line);
-  for(const doc of docs)for(const line of Object.values(doc.riskDetails??{}).flat())add(line);
+  for(const doc of docs)if(!doc.context?.research)for(const line of doc.context?.discussion??[])add(line);
+  for(const doc of docs)if(!doc.context?.research)for(const line of Object.values(doc.riskDetails??{}).flat())add(line);
   const batches:string[][]=[];
   let size=0;
   for(const line of lines){

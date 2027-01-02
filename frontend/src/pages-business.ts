@@ -4,7 +4,7 @@ import type { Filings } from "./pages-research";
 import type { Translations } from "./pages-review";
 
 type Topics=Record<string,string[]>;
-export type Narratives=Partial<Record<"10-K"|"10-Q",{accession:string;notes?:import("./pages-financial-notes").FinancialNotes;topics:Topics;context?:{business:string[];discussion:string[];shares?:string[];regions?:Record<string,string>};riskDetails?:Record<string,string[]>;groups?:import("./pages-contributions").ContributionGroup[]}>>;
+export type Narratives=Partial<Record<"10-K"|"10-Q",{accession:string;notes?:import("./pages-financial-notes").FinancialNotes;topics:Topics;context?:{research?:import("./pages-insights").Reading;business:string[];discussion:string[];shares?:string[];regions?:Record<string,string>};riskDetails?:Record<string,string[]>;groups?:import("./pages-contributions").ContributionGroup[]}>>;
 
 // Report retrieval tags are deliberately not display categories. Only validated
 // model rows can become bullets. Original sentences live behind disclosure controls.
@@ -27,6 +27,7 @@ export function businessProfile(data:Filings|undefined,language:"en"|"zh"|"mix",
       .replace(/核(?:电)?公用事业公司/g,"核电运营商").replace(/交易销售/g,"按次销售");
     // Dedicated describes commitment, not professional status.
     text=text.replace(/职业(?:与|及)业余高尔夫爱好者/g,"高尔夫爱好者");
+    if(/(?:golf|clubs?|drivers?)/i.test(line)&&/球杆|球道木/.test(text))text=text.replace(/驱动器/g,"开球木杆");
     if(/dedicated golfers?/i.test(line))text=text.replace(/职业导向的?|专注的/g,"").replace(/专职高尔夫球手|专业高尔夫球手|专注型高尔夫球手|专业球手|职业球手|专业球员/g,"高尔夫爱好者");
     if(/gross gaming revenue/i.test(line))text=text.replace("博彩净收入","博彩毛收入");
     if(/net revenue/i.test(line))text=text.replace("净收入","净营收");
@@ -54,7 +55,7 @@ export function businessProfile(data:Filings|undefined,language:"en"|"zh"|"mix",
     const names:Record<string,string>={Africa:"非洲",Asia:"亚洲",Europe:"欧洲","North America":"北美","South America":"南美","Latin America":"拉丁美洲",India:"印度",Singapore:"新加坡",China:"中国","Hong Kong":"中国香港",Indonesia:"印度尼西亚",Malaysia:"马来西亚"};
     const scope=region&&(zh?names[region]:region);
     const text=wording(row.text,src.line);
-    return [{text:scope&&!text.includes(scope)?scope+" · "+text:text,extra:row.extra?wording(row.extra,citation.line):undefined,original:src.line,detail:wording(detail,src.line),
+    return [{...(row.implication?{implication:row.implication}:{}),text:scope&&!text.includes(scope)?scope+" · "+text:text,extra:row.extra?wording(row.extra,citation.line):undefined,original:src.line,detail:wording(detail,src.line),
       label:(filing?.reportedForm??citation.form)+" · "+citation.date,url:url?url+"#:~:text="+encodeURIComponent(citation.line):undefined}];
   });
   const offerings=[...rows("products"),...rows("services")].filter((item,i,list)=>

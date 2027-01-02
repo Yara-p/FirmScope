@@ -1,3 +1,4 @@
+import {validNote} from "./pages-insights.ts";
 import {supplementReport} from "./pages-financial-notes.ts";
 import {addsDetail} from "./pages-mix.ts";
 import type {ProductShare} from "./pages-mix";
@@ -8,7 +9,7 @@ export const topics = ["intro", "revenue_model", "products", "services", "custom
   "sales", "earnings", "operations"] as const;
 export type Topic = typeof topics[number];
 export type Evidence = { form:"10-K"|"10-Q"; accession:string; date:string; topic:Topic; line:string };
-export type AiRow = { topic:Topic; id:number; text:string; extra?:string;extraId?:number };
+export type AiRow = { topic:Topic; id:number; text:string; extra?:string;extraId?:number;implication?:string };
 export type Summary = { rows:AiRow[]; evidence:Evidence[]; mix?:ProductShare[] };
 
 export function enrichRows(rows:AiRow[],raw:unknown,evidence:Evidence[],lang:string):AiRow[]{
@@ -22,7 +23,8 @@ export function enrichRows(rows:AiRow[],raw:unknown,evidence:Evidence[],lang:str
       !addsDetail(row.text,extra))return row;
     const numbers=(s:string):string[]=>s.match(/\d+(?:[.,]\d+)*%?/g)??[];
     if(numbers(extra).some(n=>!numbers(src.line).includes(n)))return row;
-    return {...row,extra,extraId:add.extraId};
+    const implication=add.implication;
+    return {...row,extra,extraId:add.extraId,...(validNote(implication,lang,"",340)&&addsDetail(extra,implication)?{implication}:{})};
   });
 }
 

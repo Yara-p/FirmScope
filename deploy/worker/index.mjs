@@ -1,7 +1,9 @@
+import {riskPrompt} from "./risks.mjs";
+import {riskBatches,validateRiskNotes} from "../../frontend/src/pages-insights.ts";
 import {detailPrompt,detailsFrom} from "./details.mjs";
 import { shareCandidates } from "../../frontend/src/pages-mix.ts";
 import { comparison, screenFacts, screenText } from "../../frontend/src/pages-screen.ts";
-import { compactPrompt, compactRows, editProfile, editedMix, editedRows, parse, prompt, contentOf, restoreAmounts, reviewPrompt, translationPrompt } from "./generation.mjs";
+import { compactPrompt, compactRows, editProfile, editedMix, editedRows, parse, prompt, contentOf, restoreAmounts, reviewContent, reviewPrompt, translationPrompt } from "./generation.mjs";
 import { refreshFilings } from "./filings.mjs";
 import { selectEvidence, fingerprint, withFilings } from "../../frontend/src/pages-evidence.ts";
 import { reviewInput, translationBatches, validateReview, validateTranslations } from "../../frontend/src/pages-review.ts";
@@ -12,7 +14,7 @@ const site = "https://yara-p.github.io";
 const model = "@cf/google/gemma-4-26b-a4b-it";
 const filingRoute=/^\/v3\/(\d{10})\/filings$/;
 const route = /^\/v1\/(\d{10})\/(en|zh)\/([a-f0-9]{64})$/;
-const reportRoute = /^\/v2\/(\d{10})\/(en|zh)\/([a-f0-9]{64})\/(screen-[pfx]{18}|review|details|lines-\d{1,3})$/;
+const reportRoute = /^\/v2\/(\d{10})\/(en|zh)\/([a-f0-9]{64})\/(screen-[pfx]{18}|review|details|risks-\d{1,2}|lines-\d{1,3})$/;
 function matchPath(path){
   const match=filingRoute.exec(path)??route.exec(path)??reportRoute.exec(path);
   return match?.[2]==="en" && match[4]?.startsWith("lines-")?null:match;
@@ -96,7 +98,7 @@ export class ProfileCache {
     const base=await this.loadReport(cik).catch(()=>undefined)??{filings:[]};
     const unchanged=base.filings.filter(d=>["10-K","10-Q"].includes(d.form)).every(d=>
       saved?.filings.some(f=>f.filing_date>=d.filing_date));
-    if(saved?.parser===8 && saved.annualEnds && Object.hasOwn(saved,'cash') && unchanged && Date.now()-saved.at<(saved.checked&&!saved.incomplete?300000:30000))return saved;
+    if(saved?.parser===9 && saved.annualEnds && Object.hasOwn(saved,'cash') && unchanged && Date.now()-saved.at<(saved.checked&&!saved.incomplete?300000:30000))return saved;
     const fresh=await refreshFilings(this.env,cik,base,saved);
     fresh.cash??=null;
     await this.storage.put("filings-v3",fresh);
@@ -114,12 +116,12 @@ export class ProfileCache {
     const screening=task.startsWith("screen-");
     const facts=screening?screenFacts(task.slice(7),lang):undefined;
     if(screening && (!facts || await fingerprint(facts)!==hash))return {status:409};
-    const version = screening?4:task==="details"?3:task==="profile"?versions[lang]:task==="review"?(lang==="zh"?7:8):2;
+    const version = screening?4:task.startsWith("risks-")?3:task==="details"?6:task==="profile"?versions[lang]:task==="review"?12:2;
     const slot=screening?"screen:"+lang:task==="profile"?lang:task+":"+lang;
     const retry="retry:"+version+slot;
     const saved = await this.storage.get(slot);
     const cached=saved?.version===version && saved.hash===hash;
-    if(cached&&!saved.partial){
+    if(cached&&!saved.partial&&(!task.startsWith("risks-")||saved.riskCount===Object.keys(saved.risks??{}).length&&saved.riskRules===2)){
       if(task!=="review"||saved.review?.financial!=="")return {status:200,data:saved};
       const review=checkedReview(saved.review,lang,true);
       if(review)return {status:200,data:{...saved,review}};
@@ -132,6 +134,7 @@ export class ProfileCache {
     if(!report)return {status:503};
     const evidence = selectEvidence(report);
     const input=screening?facts:(task==="profile"||task==="details")?evidence:task==="review"?reviewInput(report,evidence)
+      :task.startsWith("risks-")?riskBatches(report)[Number(task.slice(6))]
       :translationBatches(report,known)[Number(task.slice(6))];
     if(!input || input.length===0 || (!screening && await fingerprint(input)!==hash))return {status:409};
     if(!(await this.env.GENERATIONS.limit({key})).success)return {status:429};
@@ -148,6 +151,18 @@ export class ProfileCache {
       ],max_tokens:450,temperature:0.1,chat_template_kwargs:{enable_thinking:false},response_format:{type:"json_object"}});
       data.analysis=screenText(contentOf(result)?.analysis,lang);
       if(!data.analysis)return {status:503};
+    }else if(task.startsWith("risks-")){
+      const checked=cached?validateRiskNotes(saved.risks,input,lang):Object.create(null);
+      const missing=input.filter(item=>!checked[item.heading]);
+      if(missing.length){
+        const raw=contentOf(await run(riskPrompt(missing,lang)));
+        Object.assign(checked,validateRiskNotes(raw,missing,lang));
+      }
+      data.risks=Object.fromEntries(input.flatMap(({heading},i)=>checked[heading]?[["risk_"+i,checked[heading]]]:[]));
+      data.riskCount=input.length;
+      data.riskRules=2;
+      if(!Object.keys(data.risks).length)return {status:503};
+      data.partial=Object.keys(data.risks).length<input.length;
     }else if(task==="details"){
       const summary=await this.storage.get(lang);
       if(summary?.hash!==hash||!summary.rows?.length)return {status:409};
@@ -182,16 +197,29 @@ export class ProfileCache {
       if(split&&missing())data.partial=true;
     }else if(task==="review"){
       const options=reviewPrompt(input,lang);
+      let issue="validation";
       for(let attempt=0;attempt<(input.profileOnly?2:1)&&!data.review;attempt++){
         if(attempt){
           if(!(await this.env.GENERATIONS.limit({key})).success)break;
           options.messages[0].content+=" Use only two short sentences under fifty words in total. No digits, formulas, line breaks, lists, quotations or percentages. Spell out product names.";
         }
         try{
-          data.review=checkedReview(contentOf(await run(options)),lang,!!input.profileOnly);
-        }catch{/* Keep validation strict if the provider returns malformed JSON. */}
+          const obj=reviewContent(await run(options));
+          if(!input.profileOnly&&obj&&typeof obj==="object"){
+            // Retain qualitative sentences only. Attach reported figures in the
+            // browser to avoid currency, period or decimal drift in model prose.
+            for(const field of Object.keys(obj)){
+              if(typeof obj[field]!=="string")continue;
+              obj[field]=obj[field].replace(/\s+/g," ").replace(/\b(?:FY\s*)?20\d\d(?:年(?:度|财年)?)?\s*(?=[，,])/gi,"").trim()
+                .split(lang==="zh"?/(?<=[。！？])/u:/(?<=[.!?])\s+/u)
+                .filter(line=>!/[\d%$￥％{}…\[\]]/u.test(line)).join(lang==="zh"?"":" ").trim().replace(/^(?:与此同时|相比之下|此外|然而)?[，,]\s*/,"");
+            }
+            if(!obj.financial||!obj.overall)issue="missing-headline";
+          }
+          data.review=checkedReview(obj,lang,!!input.profileOnly);
+        }catch(e){issue=e instanceof SyntaxError?"format":"provider";}
       }
-      if(!data.review)return {status:503};
+      if(!data.review)return {status:503,data:{issue}};
     }else{
       const prior=validateTranslations(cached?saved.rows:[],input);
       const missing=input.filter(line=>!prior[line]);

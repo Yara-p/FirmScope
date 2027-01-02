@@ -1,3 +1,4 @@
+import {PeerSummary} from "./pages-peer-summary";
 import MetricInfo,{Term} from "./components/MetricInfo";
 import { companyName,aliases } from "./i18n/public-data";
 import { useLanguage,useTranslation } from "./i18n/language";
@@ -127,6 +128,8 @@ export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
         <td>{render(mid,i)}</td><td>{count}</td><td>{pct(rank)}</td></tr>})}</Fragment>)}</tbody></table></div>
       <p className={hint}>{t("Company and SIC peers use annual reports. Industry sources use separate classifications and periods. Revenue in the industry columns is an aggregate.","公司与 SIC 同行使用年报；行业来源的分类与期间不同。行业营收为合计值。")}</p>
     </Module>
+    <PeerSummary growthSample={peers.map(p=>profiles[p[2]]?.values?.[peerKeys.indexOf("revenue_yoy")]).filter((v):v is number=>v!=null&&Number.isFinite(v))} ticker={entry[0]} metrics={Object.fromEntries(peerKeys.map((key,i)=>[key,stats[i]]))} census={census||undefined}
+      trend={industry||undefined} quarter={b?.quarter} year={b?.year} size={peers.length} sameYear={year}/>
     <Module index={3} title={t("Industry members","行业成员")+" · "+peers.length} source="SEC SIC">
     <section className={panel+" space-y-3"}>
       <label className={hint}>{t("SEC industry (SIC)","SEC 行业分类 (SIC)")}

@@ -1,4 +1,4 @@
-import {useLatestFilings} from "./pages-ai";
+import {useInvestmentReview,useLatestFilings} from "./pages-ai";
 import {Term} from "./components/MetricInfo";
 import {Strategies} from "./pages-strategies";
 import { QuoteField, type QuoteState } from "./pages-quote";
@@ -88,6 +88,8 @@ export function Valuation({report:original,cik,ticker,benchmark,year,market,quot
     margin:parse(v.margin)/100,rate:parse(v.rate)/100,terminal:parse(v.terminal)/100};
   const result=dcf(model);
   const scenarios=useScenarios(model);
+  const [relative,setRelative]=useState("");
+  const review=useInvestmentReview(cik,latest,t("en","zh"));
   const [signals,setSignals]=useState("");
   const implied=impliedGrowth(model,price);
   const cap=price>0 && model.shares>0 ? price*model.shares : NaN;
@@ -110,7 +112,7 @@ export function Valuation({report:original,cik,ticker,benchmark,year,market,quot
       </div></details>
       <QuoteField state={quote}/>
       {!report?.financials&&<FilingPrices ticker={ticker} ends={latest?.annualEnds??[]}/>}
-      {report?.financials && <Multiples report={report} ticker={ticker} price={price} model={model} benchmark={benchmark} year={year}/>}
+      {report?.financials && <Multiples onRelative={setRelative} report={report} ticker={ticker} price={price} model={model} benchmark={benchmark} year={year}/>}
       {price>0 && <Stats items={[
         [t("Market cap","市值"),money(cap)],[t("Enterprise value","企业价值"),money(ev)],
       ]} ids={["market_cap","ev"]}/>}
@@ -185,10 +187,16 @@ export function Valuation({report:original,cik,ticker,benchmark,year,market,quot
         </> : <p className={hint}>{t("No solution between −90% and 200% under these assumptions.","按当前假设，在 −90% 至 200% 的增速区间内无解。")}</p>)}
       </div>
     </Module>
-    <Module index={6} title={t("Investment conclusion","投资结论")} source="DCF">
-    <ValuationSummary signals={signals} implied={implied} model={model} base={result} simulation={scenarios.result} price={price} stamp={quote.quote?.stamp}/>
+    <Module index={6} title={t("Investment conclusion","投资结论")} source={t("Filings · Screens · DCF","财报 · 策略 · 现金流折现")}>
+    <ValuationSummary report={report} review={review} relative={relative} signals={signals} implied={implied} model={model} base={result} simulation={scenarios.result} price={price} stamp={quote.quote?.stamp}/>
     </Module></>}
-    {!result&&!(needsCash&&checking)&&<Module index={6} title={t("Investment conclusion","投资结论")} source="DCF"><p className={panel}>{t("No rating or trading range. A positive cash margin, revenue, share count and valid discount rate are required. Check the financial inputs before using this model.","暂不判断是否值得买入，也不生成买卖区间。需先核对营收、净债务、股数、正的现金流率及有效折现率等参数。")}</p></Module>}
+    {!result&&!(needsCash&&checking)&&<Module index={6} title={t("Investment conclusion","投资结论")} source="DCF"><div className={panel+" space-y-3 text-sm leading-6"}>
+      <h4 className="font-semibold">{t("Insufficient evidence for a price range","暂缺可靠的估值区间")}</h4>
+      <p>{t("No rating or trading range. A positive cash margin, revenue, share count and valid discount rate are required. Check the financial inputs before using this model.","暂不判断是否值得买入，也不生成买卖区间。需先核对营收、净债务、股数、正的现金流率及有效折现率等参数。")}</p>
+      {review?.overall&&<p><b>{t("Operating evidence","经营表现")} · </b>{review.overall}</p>}
+      {review?.exposure&&<p><b>{t("Downside","风险传导")} · </b>{review.exposure}</p>}
+      {review?.monitor&&<p><b>{t("What to verify","下期验证")} · </b>{review.monitor}</p>}
+    </div></Module>}
   </div>;
 }
 

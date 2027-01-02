@@ -1,3 +1,4 @@
+import {riskBatches,validateRiskNotes,type RiskNotes} from "./pages-insights";
 import { productShares } from "./pages-mix";
 import { useEffect, useState } from "react";
 import type { Filings } from "./pages-research";
@@ -6,7 +7,7 @@ import { reviewInput, translationBatches, validateReview, validateTranslations, 
 
 import { workerOrigin as endpoint } from "./pages-worker-origin";
 type State = { data:Filings; lang:string; summary?:Summary; review?:Review; translations?:Translations;
-  detailing?:boolean;profiling:boolean; reviewing:boolean; translating:boolean; incomplete?:boolean };
+  riskNotes?:RiskNotes;readingRisks?:boolean;detailing?:boolean;profiling:boolean; reviewing:boolean; translating:boolean; incomplete?:boolean };
 // Switching tabs or languages should not discard an already translated report.
 const cache=new WeakMap<Filings,Map<string,State>>();
 
@@ -54,7 +55,7 @@ export function useReportAnalysis(cik:string, data:Filings|undefined, language:s
         controller.signal.addEventListener("abort",done,{once:true});
       });
     }
-    async function read(input:unknown,task?:string,retryLimit=true):Promise<{rows?:unknown;mix?:unknown;review?:unknown;partial?:boolean}|undefined>{
+    async function read(input:unknown,task?:string,retryLimit=true):Promise<{risks?:unknown;rows?:unknown;mix?:unknown;review?:unknown;partial?:boolean}|undefined>{
       if(!online || controller.signal.aborted)return;
       const hash=await fingerprint(input);
       const path=task?["v2",cik,lang,hash,task]:["v1",cik,lang,hash];
@@ -90,7 +91,27 @@ export function useReportAnalysis(cik:string, data:Filings|undefined, language:s
       }catch{/* A slow expansion must never hide the validated overview. */}
       finally{publish({detailing:false});}
     }
-    if(online)void addDetails();
+    async function readRisks(){
+      const batches=riskBatches(data!);
+      if(!batches.length)return;
+      publish({readingRisks:true});
+      const incomplete:number[]=[];
+      for(const [i,batch] of batches.entries()){
+        if(controller.signal.aborted)return;
+        if(batch.every(r=>draft.riskNotes?.[r.heading]))continue;
+        const result=await read(batch,"risks-"+i).catch(()=>undefined);
+        if(result?.partial)incomplete.push(i);
+        if(result?.risks)publish({riskNotes:{...draft.riskNotes,...validateRiskNotes(result.risks,batch,lang)}});
+      }
+      if(incomplete.length&&!controller.signal.aborted)await pause(15500);
+      for(const i of incomplete){
+        if(controller.signal.aborted)return;
+        const result=await read(batches[i],"risks-"+i).catch(()=>undefined);
+        if(result?.risks)publish({riskNotes:{...draft.riskNotes,...validateRiskNotes(result.risks,batches[i],lang)}});
+      }
+      publish({readingRisks:false});
+    }
+    if(online){void addDetails();void readRisks();}
     async function translate(report:Filings){
       const {known}=await import("./pages-translations");
       let translations=previous?.translations??known;
@@ -116,8 +137,6 @@ export function useReportAnalysis(cik:string, data:Filings|undefined, language:s
       }
       const visible=new Set([
         ...report.detail?.risks??[],...report.narratives?.["10-K"]?.topics.risks??[],
-        ...Object.values(report.narratives?.["10-K"]?.riskDetails??{}).flat(),
-        ...report.narratives?.["10-K"]?.context?.discussion??[],
         ...report.narratives?.["10-K"]?.groups?.flatMap(g=>g.rows.map(r=>r.name))??[]
       ]);
       const incomplete=batches.some(lines=>lines.some(line=>visible.has(line)&&!Object.hasOwn(translations,line)));
@@ -129,4 +148,28 @@ export function useReportAnalysis(cik:string, data:Filings|undefined, language:s
   const current=state && state.data===data && state.lang===lang?state:data&&cache.get(data)?.get(lang);
   return {...current,profiling:current?.profiling??!!data,reviewing:current?.reviewing??!!data,translating:current?.translating??(!!data && lang==="zh"),
     retry:()=>retry(n=>n+1)};
+}
+
+// Reuse the filing assessment in Valuation. User-edited assumptions stay local.
+export function useInvestmentReview(cik:string,data:Filings|undefined,lang:string){
+  const [state,save]=useState<{data:Filings;lang:string;review?:Review}>();
+  useEffect(()=>{
+    if(!data||!endpoint||!navigator.onLine)return;
+    const controller=new AbortController();
+    const current=data;
+    async function load(){
+      const input=reviewInput(current,selectEvidence(current));
+      if(!input)return;
+      const hash=await fingerprint(input);
+      const res=await fetch([endpoint,"v2",cik,lang,hash,"review"].join("/"),{
+        signal:AbortSignal.any([controller.signal,AbortSignal.timeout(90000)]),credentials:"omit",redirect:"error",referrerPolicy:"no-referrer"});
+      if(!res.ok)return;
+      const payload=await res.json();
+      if(!controller.signal.aborted&&payload.cik===cik&&payload.lang===lang&&payload.hash===hash)
+        save({data:current,lang,review:validateReview(payload.review,lang,"profileOnly" in input)});
+    }
+    void load().catch(()=>undefined);
+    return ()=>controller.abort();
+  },[cik,data,lang]);
+  return state&&state.data===data&&state.lang===lang?state.review:undefined;
 }

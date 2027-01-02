@@ -90,12 +90,12 @@ export function Research({entry,report:original,data:indexed,profile}:Props){
     </section>}
     </Module>
     <Module index={4} title={tr("财务小结")} source={"SEC · FY"+r.latest_fiscal_year}>
-      <ReportSummary report={r} text={ai.review?.financial} loading={checking||ai.reviewing} retry={ai.retry}/>
+      <ReportSummary report={r} review={ai.review} loading={checking||ai.reviewing} retry={ai.retry}/>
     </Module>
     </>}
     {(r||business)&&<>
     <Module index={r?5:3} title={tr("风险因素")} source={filing?form:"10-Q"}>
-      {risks?.length?<FilingRisks titles={business?.riskTitles} url={url} excerpts={business?.riskDetails} translations={ai.translations} loading={ai.translating} headings={risks} year={data?.annualChanged?null:r?.latest_fiscal_year??null} form={filing?form:"10-Q"}/>:
+      {risks?.length?<FilingRisks titles={business?.riskTitles} url={url} notes={ai.riskNotes} retry={ai.retry} loading={!!ai.readingRisks||checking} headings={risks} year={data?.annualChanged?null:r?.latest_fiscal_year??null} form={filing?form:"10-Q"}/>:
         <p className={hint}>{t("See the risk disclosures in the filing.","请查阅申报文件中的风险披露。")}</p>}
       {source}
     </Module>
@@ -115,7 +115,8 @@ export function Research({entry,report:original,data:indexed,profile}:Props){
         {business.sensitivity&&<p>{t("Holding other sales constant, a 10% decline in ","保持其他业务收入不变，若「")}{business.sensitivity[0].name}
           {t(" revenue would reduce total revenue by ","」收入下降 10%，总营收将下降 ")}<b>{pct(business.sensitivity[0].impact)}</b>
           {t(". The same decline in ","。如果换成「")}{business.sensitivity[1].name}{t(" would reduce it by ","」收入单独下降 10%，总营收将下降 ")}<b>{pct(business.sensitivity[1].impact)}</b>{t(". This is a sensitivity test.","。以上为假设情景。")}</p>}
-        {ai.review?<p><b>{t("Next report","下期验证")} · </b>{assessment}</p>:
+        {ai.review?<><p className="font-semibold">{assessment}</p>
+          {[[t("Revenue model","商业模式"),ai.review.business],[t("Execution","战略落地"),ai.review.strategy],[t("Downside","下行情景"),ai.review.exposure],[t("Next report","下期验证"),ai.review.monitor]].map(([title,copy])=>copy&&<p key={title}><b>{title} · </b>{copy}</p>)}</>:
           ai.reviewing?<p role="status">{t("Reading the annual report…","正在分析年报…")}</p>:
           <button className="text-good" onClick={ai.retry}>{t("Retry assessment","重新生成综合分析")}</button>}
         {source}

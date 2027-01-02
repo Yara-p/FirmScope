@@ -1,3 +1,4 @@
+import {researchPassages,riskSections} from "./reading.mjs";
 import {financialNotes} from "./financial-notes.mjs";
 import {annualSegments} from "./segments.mjs";
 // Retrieve only regulator-selected primary documents, never client-supplied URLs.
@@ -66,9 +67,11 @@ function select(lines,patterns,count=2){
   for(const re of patterns)for(const line of lines.filter(s=>re.test(s)).slice(0,count))out.add(line);
   return [...out];
 }
-export function extractDocument(html,doc,cik){
+export function extractDocument(html,doc,cik,preferred=[]){
   const blocks=[];
-  for(const line of plain(html)){
+  const marked=plain(html.replace(/<(?:b|strong)\b[^>]*>|<[^>]{0,800}font-(?:weight:\s*(?:[789]00|bold)|style:\s*italic)[^>]*>/gi,s=>s+"§"));
+  const raw=marked.map(s=>s.replaceAll("§","").trim()).filter(Boolean);
+  for(const line of raw){
     // Some issuers publish one positioned div for each printed line.
     const prior=blocks.at(-1);
     if(prior?.length>=45 && prior.length<900 && !/[.!?:]$/.test(prior) &&
@@ -85,13 +88,10 @@ export function extractDocument(html,doc,cik){
   if(doc.reportedForm==="40-F"&&!risks.length){
     risks.push(...sentences(blocks).filter(s=>/could (?:result|cause|adversely|impact|lead|affect)|may (?:result|not be able|be unable|adversely)|we are subject to/i.test(s)));
   }
-  const headings=select(risks.filter(s=>s.length<=320&&!/^any of (?:the|these) risk factors|^a number of risk factors/i.test(s)&&/\b(may|could|might|adverse|unable)\b/i.test(s)),
+  const candidates=select(risks.filter(s=>s.length<=320&&!/^any of (?:the|these) risk factors|^a number of risk factors/i.test(s)&&/\b(may|could|might|adverse|unable)\b/i.test(s)),
     [/compet|customer|demand/i,/supply|manufactur|depend/i,/security|privacy/i,/regulat|law/i,/financial|credit|liquidity/i,/operations/i],1);
-  const riskDetails=Object.fromEntries(headings.map(h=>{
-    const i=risks.indexOf(h),more=[];
-    for(const line of risks.slice(i+1,i+4)){if(headings.includes(line))break;more.push(line);}
-    return [h,more];
-  }));
+  const {headings,details:riskDetails}=riskSections(marked,preferred,candidates);
+  const research=researchPassages(raw,md,quarter);
   // A cross-reference in Item 4 is not a description of operations.
   // Financial statement notes often give the actual customer contract.
   const all=sentences(blocks).filter(s=>!/\b(?:our website|committee|this (?:annual )?report|directors?|shareholder meeting|pension plan|non-gaap|audit fees|voting rights)\b/i.test(s)).filter(s=>!/(incorporated (?:herein )?by reference|refer to (?:point|item)|^its strategy|see chapter|starting on page|significant accounting policies)/i.test(s));
@@ -137,7 +137,7 @@ export function extractDocument(html,doc,cik){
     }
   }
   return {accession:doc.accession_number,groups:!quarter&&cik?annualSegments(html,cik,doc).map(g=>({...g,source:doc.document})):[],topics:{intro:business.slice(0,1),risks:headings},riskDetails,
-    context:{business,discussion,shares,...(Object.keys(regions).length?{regions}:{})}};
+    context:{business,discussion,research,shares,...(Object.keys(regions).length?{regions}:{})}};
 }
 
 async function get(env,url,json=false){
@@ -170,7 +170,7 @@ export function exhibitLinks(index,doc,narrative=false){
     return /^[\w.-]+\.html?$/i.test(file)?[base.href+file]:[];
   }).slice(0,3);
 }
-async function readFiling(env,doc,cik,ends){
+async function readFiling(env,doc,cik,ends,preferred){
   const primary=doc.primary??doc.document;
   const html=await get(env,primary);
   const canadian=doc.reportedForm==="40-F";
@@ -189,14 +189,14 @@ async function readFiling(env,doc,cik,ends){
           doc.narrativeDocument=info;
         }
       }
-      const item=extractDocument(narrative,doc);
+      const item=extractDocument(narrative,doc,undefined,preferred);
       item.groups=annualSegments(html+exhibit,cik,doc).map(g=>({...g,source:url}));
       doc.accountsDocument=url;
       doc.document=doc.narrativeDocument??(canadian?url:primary);
       return item;
     }
   }
-  const item=extractDocument(html,doc,cik);
+  const item=extractDocument(html,doc,cik,preferred);
   if(doc.reportedForm==="10-K")item.notes=financialNotes(html,cik,doc,ends);
   return item;
 }
@@ -215,18 +215,19 @@ export async function refreshFilings(env,cik,base,prior){
   let incomplete=false;
   for(const doc of filings){
     const kind=doc.form;
-    const saved=[!prior?.issues?.[kind]&&prior?.parser===8?prior?.narratives?.[kind]:undefined,base.narratives?.[kind]].find(x=>x?.accession===doc.accession_number);
-    if((doc.reportedForm!=="10-K"||saved?.notes)&&saved?.context?.business?.length&&saved.context.shares&&(!prior||prior.parser===8)){
+    const saved=[!prior?.issues?.[kind]&&prior?.parser===9?prior?.narratives?.[kind]:undefined,base.narratives?.[kind]].find(x=>x?.accession===doc.accession_number);
+    if((doc.reportedForm!=="10-K"||saved?.notes)&&saved?.context?.business?.length&&saved.context.research&&saved.context.shares&&(!prior||prior.parser===9)){
       narratives[kind]=saved;
       const cachedDoc=prior?.filings?.find(x=>x.accession_number===doc.accession_number);
       if(cachedDoc?.primary===doc.primary)Object.assign(doc,{document:cachedDoc.document,accountsDocument:cachedDoc.accountsDocument});
       continue;
     }
     try{
-      const item=env.extractSEC&&doc.form===doc.reportedForm?await env.extractSEC(cik,doc,base.detail?.accession===doc.accession_number?base.detail.risks:null):await readFiling(env,doc,cik,ends);
+      const item=env.extractSEC&&doc.form===doc.reportedForm?await env.extractSEC(cik,doc,base.detail?.accession===doc.accession_number?base.detail.risks:null):await readFiling(env,doc,cik,ends,
+        kind==="10-K"?(base.detail?.accession===doc.accession_number&&base.detail?.risks?.length?base.detail.risks:saved?.topics?.risks):[]);
       if(!item.context.business.length&&!item.context.discussion.length&&!Object.values(item.topics).some(rows=>rows.length))throw Error("Missing evidence");
-      narratives[kind]=saved?{...saved,...item,groups:item.groups?.length?item.groups:saved.groups,context:item.context,riskDetails:saved.riskDetails??item.riskDetails,
-        topics:{...item.topics,...saved.topics}}:item;
+      narratives[kind]=saved?{...saved,...item,groups:item.groups?.length?item.groups:saved.groups,context:item.context,riskDetails:{...saved.riskDetails,...item.riskDetails},
+        topics:{...item.topics,...saved.topics,risks:item.topics.risks?.length?item.topics.risks:saved.topics.risks}}:item;
     }catch(e){
       issues[kind]=reason(e);
       incomplete=true;
@@ -257,5 +258,5 @@ export async function refreshFilings(env,cik,base,prior){
       }
     }catch{/* No estimate for a year without evidence. */}
   }
-  return {cik,parser:8,annualEnds:ends,filings,narratives,cash,issues,checked:!!recent,incomplete,at:Date.now()};
+  return {cik,parser:9,annualEnds:ends,filings,narratives,cash,issues,checked:!!recent,incomplete,at:Date.now()};
 }
