@@ -59,7 +59,9 @@ export function useReportAnalysis(cik:string, data:Filings|undefined, language:s
       if(!online || controller.signal.aborted)return;
       const hash=await fingerprint(input);
       const path=task?["v2",cik,lang,hash,task]:["v1",cik,lang,hash];
-      const response=await fetch([endpoint,...path].join("/"),{
+      // The Worker versions its prompts independently of a filing's content hash.
+      // Revalidate with that shared cache when reopening a report.
+      const response=await fetch([endpoint,...path].join("/"),{cache:"no-store",
         signal:AbortSignal.any([controller.signal,AbortSignal.timeout(90000)]),
         credentials:"omit",referrerPolicy:"no-referrer",redirect:"error"
       });
@@ -161,7 +163,7 @@ export function useInvestmentReview(cik:string,data:Filings|undefined,lang:strin
       const input=reviewInput(current,selectEvidence(current));
       if(!input)return;
       const hash=await fingerprint(input);
-      const res=await fetch([endpoint,"v2",cik,lang,hash,"review"].join("/"),{
+      const res=await fetch([endpoint,"v2",cik,lang,hash,"review"].join("/"),{cache:"no-store",
         signal:AbortSignal.any([controller.signal,AbortSignal.timeout(90000)]),credentials:"omit",redirect:"error",referrerPolicy:"no-referrer"});
       if(!res.ok)return;
       const payload=await res.json();
