@@ -8,6 +8,12 @@ Choose **English** (default), **中文** or **Mix** from the top-right menu. Mix
 
 For Android with your computer off, use the [GitHub Pages edition](https://yara-p.github.io/FirmScope/#TSLA). Use the magnifying glass or the FirmScope logo to search by ticker, company name or SEC CIK. The site runs in your browser and needs no server account.
 
+## Reading the public report
+
+- Expand individual company profile points to see additional evidence from the annual filing. The summary loads first. The detail pass checks the source passage, language, numeric values and duplication before adding a disclosure link.
+- Under **Overview → Key financials**, the annual reconciliation distinguishes reported EBITDA, an operating-profit-plus-D&A estimate and issuer-adjusted EBITDA. Only the first two feed ratios. The live supplement uses matching US 10-K periods and consolidated USD balances. It leaves quarterly and trailing figures alone. Missing or unsupported disclosures can still leave gaps.
+- Under **Valuation → Investment strategies**, each strategy guide relates current results to editable limits. Its worked stress case uses hypothetical figures. The six guides also explain the default thresholds, suitable businesses and filing checks.
+
 ## Which edition should I use?
 
 | | Public website | Full local app |

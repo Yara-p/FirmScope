@@ -4,7 +4,7 @@ import type { Filings } from "./pages-research";
 import type { Translations } from "./pages-review";
 
 type Topics=Record<string,string[]>;
-export type Narratives=Partial<Record<"10-K"|"10-Q",{accession:string;topics:Topics;context?:{business:string[];discussion:string[];shares?:string[];regions?:Record<string,string>};riskDetails?:Record<string,string[]>;groups?:import("./pages-contributions").ContributionGroup[]}>>;
+export type Narratives=Partial<Record<"10-K"|"10-Q",{accession:string;notes?:import("./pages-financial-notes").FinancialNotes;topics:Topics;context?:{business:string[];discussion:string[];shares?:string[];regions?:Record<string,string>};riskDetails?:Record<string,string[]>;groups?:import("./pages-contributions").ContributionGroup[]}>>;
 
 // Report retrieval tags are deliberately not display categories. Only validated
 // model rows can become bullets. Original sentences live behind disclosure controls.
@@ -45,15 +45,17 @@ export function businessProfile(data:Filings|undefined,language:"en"|"zh"|"mix",
     if((topic==="products"||topic==="services")&&defined.some(m=>m.id===row.id&&m.basis)
       &&summary!.rows.some(r=>r.topic===topic&&r.id!==row.id))return [];
     if(row.topic!==topic||!src||current(src.form)?.accession!==src.accession)return [];
-    const filing=data?.filings.find(f=>f.accession_number===src.accession);
+    const citation=row.extraId?summary!.evidence[row.extraId-1]:src;
+    if(!citation||current(citation.form)?.accession!==citation.accession)return [];
+    const filing=data?.filings.find(f=>f.accession_number===citation.accession);
     const url=filing?.document||filing?.url;
     const detail=local(src.line)??(translating?"正在翻译申报内容":"请查阅申报文件中的原文。");
     const region=src.form==="10-K"?annual?.context?.regions?.[src.line]:undefined;
     const names:Record<string,string>={Africa:"非洲",Asia:"亚洲",Europe:"欧洲","North America":"北美","South America":"南美","Latin America":"拉丁美洲",India:"印度",Singapore:"新加坡",China:"中国","Hong Kong":"中国香港",Indonesia:"印度尼西亚",Malaysia:"马来西亚"};
     const scope=region&&(zh?names[region]:region);
     const text=wording(row.text,src.line);
-    return [{text:scope&&!text.includes(scope)?scope+" · "+text:text,extra:row.extra?wording(row.extra,src.line):undefined,original:src.line,detail:wording(detail,src.line),
-      label:(filing?.reportedForm??src.form)+" · "+src.date,url:url?url+"#:~:text="+encodeURIComponent(src.line):undefined}];
+    return [{text:scope&&!text.includes(scope)?scope+" · "+text:text,extra:row.extra?wording(row.extra,citation.line):undefined,original:src.line,detail:wording(detail,src.line),
+      label:(filing?.reportedForm??citation.form)+" · "+citation.date,url:url?url+"#:~:text="+encodeURIComponent(citation.line):undefined}];
   });
   const offerings=[...rows("products"),...rows("services")].filter((item,i,list)=>
     !list.slice(0,i).some(other=>other.original===item.original||other.text===item.text));

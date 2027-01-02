@@ -1,3 +1,4 @@
+import {FinancialBridge} from "./pages-financial-bridge";
 import MetricInfo from "./components/MetricInfo";
 import { useReportAnalysis, useLatestFilings } from "./pages-ai";
 import { useState } from "react";
@@ -19,10 +20,11 @@ import { FilingRisks, ReportSummary } from "./pages-summaries";
 
 
 type Props={entry:Entry;report?:Report;data?:Filings;profile?:NonNullable<Directory["profiles"]>[string]};
-export function Research({entry,report:r,data:indexed,profile}:Props){
+export function Research({entry,report:original,data:indexed,profile}:Props){
   const tr=useTranslation(),t=useLabels(),language=useLanguage();
   const [symbol,,cik]=entry;
   const {data,checking,retry:checkAgain}=useLatestFilings(cik,indexed);
+  const r=data&&"cards" in data?data as Report:original;
   const detail=data?.detail;
   const annual=data?.filings.filter(f=>f.form==="10-K")??[];
   const filing=annual[0];
@@ -50,6 +52,7 @@ export function Research({entry,report:r,data:indexed,profile}:Props){
         <BusinessBrief brief={business} loading={ai.profiling} retry={ai.retry}/>
         <div className={"flex flex-wrap items-center gap-x-3 "+hint}>
           {(!data?.checked||data.incomplete) && <button className="text-good" onClick={checkAgain}>{t("Using available filing excerpts · Retry live check","使用可用财报资料 · 重新核对最新申报")}</button>}
+          {ai.detailing&&<span role="status">{t("Checking additional details against the filing…","正在核对可展开的年报细节…")}</span>}
           {ai.translating && <span role="status">正在翻译申报内容</span>}
           {ai.incomplete && <button type="button" className="text-good" onClick={ai.retry}>部分译文暂不可用，点击重试</button>}
           {filing&&<a className="text-good hover:underline" href={url} target="_blank" rel="noreferrer">{form} · {filing.filing_date} ↗</a>}
@@ -78,6 +81,7 @@ export function Research({entry,report:r,data:indexed,profile}:Props){
       <div className="flex justify-between"><h3 className="text-sm font-bold">{tr("三年核心财务")}</h3>
         <button className="text-xs text-good" onClick={()=>csv(symbol+"-statements",[
           [t("Item","科目"),t("Unit","单位"),...table.years],...table.rows.map(row=>[tr(row.name_en),tr(row.unit),...row.cells.map(c=>c.value)])])}>{t("Export CSV","导出 CSV")} ↓</button></div>
+      <FinancialBridge report={r} url={url}/>
       <FinancialTable data={table} sources={r.sources}/>
       <details className="text-sm"><summary className="cursor-pointer font-medium">{tr("数据复核")}</summary>
         <p className={hint+" mt-2"}>{t("Assets less liabilities and equity","资产减负债及权益")}<MetricInfo id="reconciliation" label={tr("数据复核")}/> · {Number.isFinite(gap)?formatValue(gap,"USD"):"—"}</p>

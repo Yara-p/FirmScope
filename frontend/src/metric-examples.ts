@@ -27,6 +27,7 @@ const examples:Record<string,[string,string]>={
   revolver_capacity:["A credit line of 100 with 65 used leaves at most 35 before guarantees and covenants. Check the renewal date.","循环信贷额度 100，已借 65，扣除担保等占用前最多还能用 35。还要核对续约时间和提款条件。"],
   revolver_available:["A facility of 100 less 65 drawn and 10 in letters of credit leaves 25. Drawing it raises both cash and debt.","额度 100，已借 65，信用证占用 10，可动用 25。提款会同时增加现金和债务，也会产生利息。"],
   maturity_due:["If 30 matures next year and usable cash is 20, a gap of 10 remains before operating inflows. Compare the due dates with expected collections.","明年到期本金 30，可用现金 20，暂差 10。要看经营回款能否赶在还款日前到账，另查利息支出。"],
+  adjusted_ebitda:["EBITDA of 80 plus a 10 restructuring charge excluded by management gives adjusted EBITDA of 90. If restructuring happens every year, use 80 to test debt capacity.","EBITDA 为 80，管理层将 10 元重组费加回，调整后为 90。若重组年年发生，可以用 80 测算偿债能力，观察结论是否改变。"],
   ebitda:["Operating income 12 plus depreciation and amortization 8 gives 20. If equipment replacement costs 9, the full 20 is unavailable for debt payments.","营业利润 12，加回折旧摊销 8，得到 20。若更换设备需 9，实际可用于还债的资金会更少，还需扣税及周转资金。"],
   market_cap:["At $30 per share and 20 million shares, equity costs $600 million. Recheck the share count after a split, offering or large repurchase.","股价 30 美元、股数 2,000 万，市值为 6 亿美元。拆股、增发或大额回购后要核对股数，避免股价与股本口径错配。"],
   ev:["Market cap 600 plus debt 180 less cash 80 gives 700. Two firms with equal market caps can cost very different amounts to acquire.","市值 600，加债务 180，减现金 80，企业价值为 700。比较市值相同的两家公司，负债较重的一家往往需要付出更高的整体收购成本。"],

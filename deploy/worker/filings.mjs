@@ -1,4 +1,5 @@
-import {annualSegments,cashBridge} from "./segments.mjs";
+import {financialNotes} from "./financial-notes.mjs";
+import {annualSegments} from "./segments.mjs";
 // Retrieve only regulator-selected primary documents, never client-supplied URLs.
 const annual=new Set(["10-K","20-F","40-F"]);
 // Even without a normalized statement table, use actual annual reporting
@@ -169,7 +170,7 @@ export function exhibitLinks(index,doc,narrative=false){
     return /^[\w.-]+\.html?$/i.test(file)?[base.href+file]:[];
   }).slice(0,3);
 }
-async function readFiling(env,doc,cik){
+async function readFiling(env,doc,cik,ends){
   const primary=doc.primary??doc.document;
   const html=await get(env,primary);
   const canadian=doc.reportedForm==="40-F";
@@ -195,7 +196,9 @@ async function readFiling(env,doc,cik){
       return item;
     }
   }
-  return extractDocument(html,doc,cik);
+  const item=extractDocument(html,doc,cik);
+  if(doc.reportedForm==="10-K")item.notes=financialNotes(html,cik,doc,ends);
+  return item;
 }
 
 export async function refreshFilings(env,cik,base,prior){
@@ -207,19 +210,20 @@ export async function refreshFilings(env,cik,base,prior){
     if(Number(sub.cik)===Number(cik))recent=sub.filings.recent;
   }catch(e){issues.submissions=reason(e);}
   const filings=latestDocuments(cik,recent,[...base.filings,...prior?.filings??[]]);
+  const ends=recent?fiscalPeriods(recent):prior?.annualEnds??[];
   const narratives={};
   let incomplete=false;
   for(const doc of filings){
     const kind=doc.form;
-    const saved=[!prior?.issues?.[kind]&&prior?.parser===6?prior?.narratives?.[kind]:undefined,base.narratives?.[kind]].find(x=>x?.accession===doc.accession_number);
-    if(saved?.context?.business?.length&&saved.context.shares&&(!prior||prior.parser===6)){
+    const saved=[!prior?.issues?.[kind]&&prior?.parser===8?prior?.narratives?.[kind]:undefined,base.narratives?.[kind]].find(x=>x?.accession===doc.accession_number);
+    if((doc.reportedForm!=="10-K"||saved?.notes)&&saved?.context?.business?.length&&saved.context.shares&&(!prior||prior.parser===8)){
       narratives[kind]=saved;
       const cachedDoc=prior?.filings?.find(x=>x.accession_number===doc.accession_number);
       if(cachedDoc?.primary===doc.primary)Object.assign(doc,{document:cachedDoc.document,accountsDocument:cachedDoc.accountsDocument});
       continue;
     }
     try{
-      const item=env.extractSEC&&doc.form===doc.reportedForm?await env.extractSEC(cik,doc,base.detail?.accession===doc.accession_number?base.detail.risks:null):await readFiling(env,doc,cik);
+      const item=env.extractSEC&&doc.form===doc.reportedForm?await env.extractSEC(cik,doc,base.detail?.accession===doc.accession_number?base.detail.risks:null):await readFiling(env,doc,cik,ends);
       if(!item.context.business.length&&!item.context.discussion.length&&!Object.values(item.topics).some(rows=>rows.length))throw Error("Missing evidence");
       narratives[kind]=saved?{...saved,...item,groups:item.groups?.length?item.groups:saved.groups,context:item.context,riskDetails:saved.riskDetails??item.riskDetails,
         topics:{...item.topics,...saved.topics}}:item;
@@ -231,15 +235,27 @@ export async function refreshFilings(env,cik,base,prior){
     }
   }
   const annualDoc=filings.find(d=>d.reportedForm==="10-K");
-  const last=id=>base.financials?.rows.find(row=>row.metric_id===id)?.cells.at(-1);
-  const debt=last("total_debt");
+  const notes=narratives["10-K"]?.notes;
+  const snapshot=notes?.years?.[annualDoc?.period];
   let cash;
-  if(debt?.value!=null&&last("net_debt")?.value==null&&annualDoc?.period&&annualDoc.period===debt.period_end){
-    cash=prior?.cash?.accession===annualDoc.accession_number?prior.cash:undefined;
-    if(!cash)try{
-      const parts=cashBridge(await get(env,annualDoc.document),cik,annualDoc.period);
-      if(parts)cash={...parts,accession:annualDoc.accession_number};
-    }catch{/* Keep the net debt field empty without both reported values. */}
+  if(snapshot?.combined>=snapshot?.restricted)cash={period:annualDoc.period,accession:notes.accession,combined:snapshot.combined,restricted:snapshot.restricted};
+  // Most balance sheets have two columns. Only fetch the preceding annual
+  // filing when the oldest displayed year is missing a balance.
+  const oldest=ends[0];
+  if(notes&&recent&&ends.length===3&&!notes.comparative&&base.financials?.rows.some(r=>
+    ["total_debt","net_debt","cash_and_short_term_investments"].includes(r.metric_id)&&
+    r.cells.some(c=>c.period_end===oldest&&c.value==null))){
+    const previous=latestDocuments(cik,{...recent,form:recent.form.map((f,i)=>recent.reportDate?.[i]===ends[1]?f:"")})
+      .find(d=>d.reportedForm==="10-K");
+    if(previous)try{
+      const priorNotes=financialNotes(await get(env,previous.document),cik,previous,ends);
+      const more=priorNotes?.years[oldest];
+      if(more){
+        const primaryValues=notes.years[oldest]??{};
+        notes.years[oldest]={...more,...primaryValues};
+        notes.comparative={fields:Object.keys(more).filter(k=>!Object.hasOwn(primaryValues,k)),end:oldest,document:previous.document,accession:previous.accession_number};
+      }
+    }catch{/* No estimate for a year without evidence. */}
   }
-  return {cik,parser:6,annualEnds:recent?fiscalPeriods(recent):prior?.annualEnds??[],filings,narratives,cash,issues,checked:!!recent,incomplete,at:Date.now()};
+  return {cik,parser:8,annualEnds:ends,filings,narratives,cash,issues,checked:!!recent,incomplete,at:Date.now()};
 }

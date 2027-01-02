@@ -1,3 +1,5 @@
+import {guide} from "../metric-guide";
+import {useLanguage} from "../i18n/language";
 import MetricInfo from "./MetricInfo";
 import { useTranslation } from "../i18n/language";
 import { Fragment, useState } from "react";
@@ -10,6 +12,7 @@ type Financials = NonNullable<CompanyInfo["financials"]>;
 
 export default function FinancialTable({ data, sources }: { data: Financials; sources: Record<string, SourceFiling> }) {
   const tr = useTranslation();
+  const en = useLanguage()==="en";
   const [openRow, setOpenRow] = useState<string | null>(null);
   // 金额行统一用表头的单位；EPS、股数这类非金额行按自己的单位显示（如 $13.64、7.47B shares）
   const scale = moneyScale(data.rows.filter((r) => r.unit === "USD").flatMap((r) => r.cells.map((c) => c.value)));
@@ -82,7 +85,7 @@ export default function FinancialTable({ data, sources }: { data: Financials; so
                   <td colSpan={data.years.length + 1} className="px-4 py-3">
                     <div className="mb-2 text-xs">
                       <span className="text-muted">{tr("公式：")}</span>
-                      {tr(row.formula)}{tr("；同比 = 本期 / 上年 − 1（上年 ≤ 0 时不计算）")}
+                      {row.metric_id==="ebitda"?guide.ebitda[en?0:1]:tr(row.formula)}{tr("；同比 = 本期 / 上年 − 1（上年 ≤ 0 时不计算）")}
                     </div>
                     <div className="grid gap-4 md:grid-cols-3">
                       {row.cells.map((c) => (

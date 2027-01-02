@@ -1,3 +1,4 @@
+import {detailPrompt,detailsFrom} from "./details.mjs";
 import { shareCandidates } from "../../frontend/src/pages-mix.ts";
 import { comparison, screenFacts, screenText } from "../../frontend/src/pages-screen.ts";
 import { compactPrompt, compactRows, editProfile, editedMix, editedRows, parse, prompt, contentOf, restoreAmounts, reviewPrompt, translationPrompt } from "./generation.mjs";
@@ -11,7 +12,7 @@ const site = "https://yara-p.github.io";
 const model = "@cf/google/gemma-4-26b-a4b-it";
 const filingRoute=/^\/v3\/(\d{10})\/filings$/;
 const route = /^\/v1\/(\d{10})\/(en|zh)\/([a-f0-9]{64})$/;
-const reportRoute = /^\/v2\/(\d{10})\/(en|zh)\/([a-f0-9]{64})\/(screen-[pfx]{18}|review|lines-\d{1,3})$/;
+const reportRoute = /^\/v2\/(\d{10})\/(en|zh)\/([a-f0-9]{64})\/(screen-[pfx]{18}|review|details|lines-\d{1,3})$/;
 function matchPath(path){
   const match=filingRoute.exec(path)??route.exec(path)??reportRoute.exec(path);
   return match?.[2]==="en" && match[4]?.startsWith("lines-")?null:match;
@@ -95,7 +96,7 @@ export class ProfileCache {
     const base=await this.loadReport(cik).catch(()=>undefined)??{filings:[]};
     const unchanged=base.filings.filter(d=>["10-K","10-Q"].includes(d.form)).every(d=>
       saved?.filings.some(f=>f.filing_date>=d.filing_date));
-    if(saved?.parser===6 && saved.annualEnds && Object.hasOwn(saved,'cash') && unchanged && Date.now()-saved.at<(saved.checked&&!saved.incomplete?300000:30000))return saved;
+    if(saved?.parser===8 && saved.annualEnds && Object.hasOwn(saved,'cash') && unchanged && Date.now()-saved.at<(saved.checked&&!saved.incomplete?300000:30000))return saved;
     const fresh=await refreshFilings(this.env,cik,base,saved);
     fresh.cash??=null;
     await this.storage.put("filings-v3",fresh);
@@ -113,7 +114,7 @@ export class ProfileCache {
     const screening=task.startsWith("screen-");
     const facts=screening?screenFacts(task.slice(7),lang):undefined;
     if(screening && (!facts || await fingerprint(facts)!==hash))return {status:409};
-    const version = screening?4:task==="profile"?versions[lang]:task==="review"?(lang==="zh"?7:8):2;
+    const version = screening?4:task==="details"?3:task==="profile"?versions[lang]:task==="review"?(lang==="zh"?7:8):2;
     const slot=screening?"screen:"+lang:task==="profile"?lang:task+":"+lang;
     const retry="retry:"+version+slot;
     const saved = await this.storage.get(slot);
@@ -130,7 +131,7 @@ export class ProfileCache {
     const report=live?withFilings(base,live):base;
     if(!report)return {status:503};
     const evidence = selectEvidence(report);
-    const input=screening?facts:task==="profile"?evidence:task==="review"?reviewInput(report,evidence)
+    const input=screening?facts:(task==="profile"||task==="details")?evidence:task==="review"?reviewInput(report,evidence)
       :translationBatches(report,known)[Number(task.slice(6))];
     if(!input || input.length===0 || (!screening && await fingerprint(input)!==hash))return {status:409};
     if(!(await this.env.GENERATIONS.limit({key})).success)return {status:429};
@@ -147,6 +148,14 @@ export class ProfileCache {
       ],max_tokens:450,temperature:0.1,chat_template_kwargs:{enable_thinking:false},response_format:{type:"json_object"}});
       data.analysis=screenText(contentOf(result)?.analysis,lang);
       if(!data.analysis)return {status:503};
+    }else if(task==="details"){
+      const summary=await this.storage.get(lang);
+      if(summary?.hash!==hash||!summary.rows?.length)return {status:409};
+      let answer;
+      try{answer=contentOf(await run(detailPrompt(summary.rows,input,lang)));}
+      catch(e){return {status:503,data:{issue:e instanceof SyntaxError?"format":"provider"}};}
+      data.rows=detailsFrom(answer,summary.rows,input,lang);
+      if(!data.rows.length)return {status:503,data:{issue:"validation",count:Object.values(answer??{}).filter(a=>a?.id>0).length}};
     }else if(task==="profile"){
       const split=input.length>=8;
       data.rows=[];

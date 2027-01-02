@@ -1,12 +1,12 @@
 import { productShares } from "./pages-mix";
 import { useEffect, useState } from "react";
 import type { Filings } from "./pages-research";
-import { fingerprint, selectEvidence, validatedRows, withFilings, type Summary } from "./pages-evidence";
+import { enrichRows, fingerprint, selectEvidence, validatedRows, withFilings, type Summary } from "./pages-evidence";
 import { reviewInput, translationBatches, validateReview, validateTranslations, type Review, type Translations } from "./pages-review";
 
 import { workerOrigin as endpoint } from "./pages-worker-origin";
 type State = { data:Filings; lang:string; summary?:Summary; review?:Review; translations?:Translations;
-  profiling:boolean; reviewing:boolean; translating:boolean; incomplete?:boolean };
+  detailing?:boolean;profiling:boolean; reviewing:boolean; translating:boolean; incomplete?:boolean };
 // Switching tabs or languages should not discard an already translated report.
 const cache=new WeakMap<Filings,Map<string,State>>();
 
@@ -79,6 +79,18 @@ export function useReportAnalysis(cik:string, data:Filings|undefined, language:s
       const rows=validatedRows(payload?.rows,evidence,lang);
       if(rows.length)publish({summary:{rows,evidence,mix:productShares(payload?.mix,evidence,lang)}});
     }).catch(()=>{}).finally(()=>publish({profiling:false})):publish({profiling:false});
+    async function addDetails(){
+      await profileJob;
+      const summary=draft.summary;
+      if(!summary?.rows.length||controller.signal.aborted||summary.rows.some(r=>r.extraId)&&!attempt)return;
+      publish({detailing:true});
+      try{
+        const result=await read(evidence,"details");
+        if(result?.rows)publish({summary:{...summary,rows:enrichRows(summary.rows,result.rows,evidence,lang)}});
+      }catch{/* A slow expansion must never hide the validated overview. */}
+      finally{publish({detailing:false});}
+    }
+    if(online)void addDetails();
     async function translate(report:Filings){
       const {known}=await import("./pages-translations");
       let translations=previous?.translations??known;

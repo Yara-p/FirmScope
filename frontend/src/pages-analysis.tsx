@@ -60,13 +60,14 @@ function CapitalCost({apply,market,benchmark,year}:Assumptions & {apply:(rate:st
   </details>;
 }
 
-export function Valuation({report,cik,ticker,benchmark,year,market,quote}:Assumptions & {cik:string;quote:QuoteState;report?:Report;ticker:string}) {
+export function Valuation({report:original,cik,ticker,benchmark,year,market,quote}:Assumptions & {cik:string;quote:QuoteState;report?:Report;ticker:string}) {
   const t=useLabels(),tr=useTranslation();
+  const {data:latest,checking}=useLatestFilings(cik,original);
+  const report=latest&&"cards" in latest?latest as Report:original;
   const metric=(id:string)=>report?.cards.find(c=>c.metric_id===id);
   const mm=(id:string)=>amount(report,id)/1e6;
   const debtCell=report?.financials?.rows.find(row=>row.metric_id==="total_debt")?.cells.at(-1);
   const needsCash=!Number.isFinite(mm("net_debt"))&&debtCell?.value!=null;
-  const {data:latest,checking}=useLatestFilings(cik,report,needsCash||!report?.financials);
   const bridge=latest?.cash;
   const cash=needsCash&&bridge&&bridge.period===debtCell?.period_end&&bridge.accession===latest?.filings.find(d=>d.form==="10-K")?.accession_number
     &&bridge.combined>=bridge.restricted&&bridge.restricted>=0?bridge:undefined;

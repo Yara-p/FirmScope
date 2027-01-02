@@ -1,3 +1,4 @@
+import {lessons,reasons} from "./strategy-playbook";
 import {strategyGuide} from "./strategy-guide";
 import {useEffect,useState} from "react";
 import {useLanguage} from "./i18n/language";
@@ -81,22 +82,27 @@ export function Strategies({report,cik,price,cap,ev,onSignals}:{onSignals:(code:
     </div>
     <div className="grid gap-3 lg:grid-cols-2">
       {strategies.map(([en,zh,explain,cn],i)=>{
-        const tips=[
-          t("Compare with peers and a full cycle. If earnings double for one year, P/E halves at the same price. Check whether free cash flow confirms the apparent bargain and whether debt raises enterprise value.","先和同行及完整周期比较。若利润暂时翻倍，股价不动也会让市盈率减半。再看自由现金流是否同步改善，以及计入债务后的企业价值是否仍然便宜。"),
-          t("Compare ROIC to the cost of capital for several years. If margins rise while collections fall behind, check receivables and inventory before assuming the business has pricing power.","看多年投入资本回报率能否持续超过资金成本。如果利润率上升、经营现金流却跟不上利润，先查应收账款和库存，判断提价后是否真的收到了钱。"),
-          t("At 20× earnings and 20% annual EPS growth, PEG is 1. If growth slows to 10%, it becomes 2. Look for sales growth to support EPS and separate buybacks from actual expansion.","市盈率 20 倍、每股收益年增 20%，则 PEG 为 1。若增速降到 10%，同样的估值对应 PEG 为 2。对照营收增速，判断增长来自业务扩张还是回购减少了股数。"),
-          t("If the price halves, yield doubles until the dividend changes. Compare several years of payouts with earnings and cash after investment. Borrowing to pay dividends raises the risk of a cut.","股价腰斩而股息不变，股息率就会翻倍。结合多年利润与投资后剩余现金，判断分红是否可持续。若靠借款维持分红，未来削减股息的风险更大。"),
-          t("For every 100 of sales, 10 of free cash means a 10% margin. Compare this cash with the price paid and debt due. Check several years to catch one-off inventory reductions and postponed investment.","每 100 元销售留下 10 元自由现金，自由现金流率为 10%。再看买入价格对应的现金回报及偿债能力。对照多年数据，剔除去库存或推迟设备更新造成的短期改善。"),
-          t("If operating earnings halve while interest stays fixed, 4× interest cover drops to 2×. Check near-term debt maturities and whether current assets can be sold or collected in time.","假设营业利润减半、利息不变，原来能覆盖利息 4 次就只剩 2 次。对照未来一年到期债务，检查流动资产中有多少是能及时收回的应收款或容易变现的存货。")
-        ];
         const rows=checks.slice(i*3,i*3+3);
         const [approach,method,disagreement,conflict]=strategyGuide[rows[0].id];
+        const lesson=lessons[rows[0].id];
         const count=rows.filter(x=>x.status!=="x").length;
         const n=rows.filter(x=>x.status==="p").length;
         return <article className="rounded-xl border border-line bg-card p-4" key={en}>
           <header className="mb-2 flex items-start gap-2"><h3 className="mr-auto text-sm font-semibold">{t(en,zh)}</h3>
             <span className="num text-xs text-muted">{count?n+" / "+count+" "+t("passed","达标"):"—"}</span>
-            <MetricInfo label={t(en,zh)} description={t(explain,cn)} tip={tips[i]} steps={t(approach,method)} conflict={t(disagreement,conflict)} checks={rows.map(explainCheck)}/></header>
+            <MetricInfo label={t(en,zh)} description={t(explain,cn)} lesson={<>
+              <section><h4 className="font-semibold">{t("Where this approach works","哪些公司适用")}</h4>{t(...lesson.fit)}</section>
+              <section className="space-y-2">
+                <h4 className="font-semibold">{t("Why these starting thresholds?","默认门槛怎么理解")}</h4>
+                <p className={hint}>{t("These examples use the original settings. Your edited limits apply to the results above.","以下例子沿用初始门槛。上方的实际结果按你当前设置的门槛计算。")}</p>
+                {rows.map(({id,label,unit,higher,status})=><div key={id} className="border-l-2 border-line pl-3">
+                  <div className="font-medium">{label} {higher?"≥":"≤"} {tests[id][2]}{unit}
+                    {status!=="p"&&<span className="ml-2 text-xs text-muted">{status==="x"?t("Check data first","需先核实数据"):t("Misses your limit","未达当前门槛")}</span>}</div>
+                  <p>{t(...reasons[id])}</p></div>)}
+              </section>
+              <section className="rounded-lg bg-page p-3"><h4 className="font-semibold">{t("Stress test · hypothetical figures","情景演算 · 假设数据")}</h4>{t(...lesson.example)}</section>
+              <section><h4 className="font-semibold">{t("What could change the conclusion?","查哪张表，什么情况需要重新判断")}</h4>{t(...lesson.review)}</section>
+            </>} steps={t(approach,method)} conflict={t(disagreement,conflict)} checks={rows.map(explainCheck)}/></header>
           {rows.map(({id,i,label,unit,higher,status,value})=><div key={id} className="flex items-start gap-2 border-t border-line py-2 text-xs">
             <div className="mr-auto min-w-0"><span>{label}</span><b className="num mt-1 block">{Number.isFinite(value)?fmt(value)+unit:"—"}</b></div>
             <div className="flex items-center gap-1 self-center">{higher?"≥":"≤"}
@@ -104,7 +110,7 @@ export function Strategies({report,cik,price,cap,ev,onSignals}:{onSignals:(code:
                 value={limits[i]} onChange={e=>set(limits.map((x,j)=>i===j?e.target.value:x))}/>{unit==="×"?t("x","倍"):unit}
               <b className={"w-5 text-center text-base "+(status==="p"?"text-up":status==="f"?"text-down":"text-muted")}>{status==="p"?"✓":status==="f"?"✗":"—"}</b>
             </div>
-            <MetricInfo label={label} id={id} tip={t(en,zh)+" · "+explainCheck(checks[i])}/>
+            <MetricInfo label={label} id={id} tip={t(en,zh)+" · "+explainCheck(checks[i])+" · "+t("Default rationale · ","默认门槛依据 · ")+t(...reasons[id])}/>
           </div>)}
         </article>;
       })}

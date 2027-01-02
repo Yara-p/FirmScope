@@ -1,3 +1,4 @@
+import {supplementReport} from "./pages-financial-notes.ts";
 import {addsDetail} from "./pages-mix.ts";
 import type {ProductShare} from "./pages-mix";
 import type { Filings } from "./pages-research";
@@ -7,8 +8,23 @@ export const topics = ["intro", "revenue_model", "products", "services", "custom
   "sales", "earnings", "operations"] as const;
 export type Topic = typeof topics[number];
 export type Evidence = { form:"10-K"|"10-Q"; accession:string; date:string; topic:Topic; line:string };
-export type AiRow = { topic:Topic; id:number; text:string; extra?:string };
+export type AiRow = { topic:Topic; id:number; text:string; extra?:string;extraId?:number };
 export type Summary = { rows:AiRow[]; evidence:Evidence[]; mix?:ProductShare[] };
+
+export function enrichRows(rows:AiRow[],raw:unknown,evidence:Evidence[],lang:string):AiRow[]{
+  if(!Array.isArray(raw))return rows;
+  return rows.map(row=>{
+    const add=raw.find(x=>x?.id===row.id&&x?.topic===row.topic);
+    if(!add||!Number.isInteger(add.extraId)||typeof add.extra!=="string")return row;
+    const src=evidence[add.extraId-1],extra=add.extra.trim();
+    if(!src||src.form!=="10-K"||src.topic==="risks"||extra.length>320||extra===src.line||
+      (lang==="zh")!==/\p{Script=Han}/u.test(extra)||/[<>…\p{Cc}]|\.\.\.|https?:|www\./iu.test(extra)||
+      !addsDetail(row.text,extra))return row;
+    const numbers=(s:string):string[]=>s.match(/\d+(?:[.,]\d+)*%?/g)??[];
+    if(numbers(extra).some(n=>!numbers(src.line).includes(n)))return row;
+    return {...row,extra,extraId:add.extraId};
+  });
+}
 
 export function withFilings(base:Filings|undefined,update:Filings):Filings{
   const annual=update.filings.find(f=>f.form==="10-K");
@@ -16,8 +32,8 @@ export function withFilings(base:Filings|undefined,update:Filings):Filings{
   const changed=!!annual && annual.accession_number!==prior?.accession_number;
   if(!update.filings.length || (prior?.filing_date && (!annual?.filing_date || annual.filing_date<prior.filing_date)))
     return {...base,through:base?.through??"",filings:base?.filings??[],checked:false};
-  return {...base,annualEnds:update.annualEnds,cash:update.cash,through:base?.through??"",filings:update.filings,narratives:update.narratives,
-    checked:update.checked,incomplete:update.incomplete,annualChanged:changed,detail:changed?undefined:base?.detail};
+  return supplementReport({...base,annualEnds:update.annualEnds,cash:update.cash,through:base?.through??"",filings:update.filings,narratives:update.narratives,
+    checked:update.checked,incomplete:update.incomplete,annualChanged:changed,detail:changed?undefined:base?.detail},update.narratives?.["10-K"]?.notes);
 }
 
 // Identical selection and ordering in the browser and the Worker. Limit the
