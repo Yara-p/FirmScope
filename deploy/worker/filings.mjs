@@ -69,7 +69,10 @@ export function extractDocument(html,doc,cik){
   let lines=quarter?md:section(blocks,foreign?/^item\s*4\b/i:/^item\s*1\b/i,foreign?/^item\s*(4a|5)\b/i:/^item\s*(1a|2)\b/i);
   if(!lines.length)lines=sentences(blocks).filter(s=>/\b(?:we (?:are|develop|sell|produce|operate|provide|market|offer)|our (?:business|products?|customers|services)|reportable segments|the company (?:is|designs|provides|offers|operates))\b/i.test(s));
   const risks=section(blocks,foreign?/^(item\s*3\b|(?:d\.\s*)?risk factors)/i:/^item\s*1a\b/i,foreign?/^item\s*4\b/i:/^item\s*(1b|1c|2)\b/i);
-  const headings=select(risks.filter(s=>s.length<=320&&/\b(may|could|might|adverse|unable)\b/i.test(s)),
+  if(doc.reportedForm==="40-F"&&!risks.length){
+    risks.push(...sentences(blocks).filter(s=>/could (?:result|cause|adversely|impact|lead|affect)|may (?:result|not be able|be unable|adversely)|we are subject to/i.test(s)));
+  }
+  const headings=select(risks.filter(s=>s.length<=320&&!/^any of (?:the|these) risk factors|^a number of risk factors/i.test(s)&&/\b(may|could|might|adverse|unable)\b/i.test(s)),
     [/compet|customer|demand/i,/supply|manufactur|depend/i,/security|privacy/i,/regulat|law/i,/financial|credit|liquidity/i,/operations/i],1);
   const riskDetails=Object.fromEntries(headings.map(h=>{
     const i=risks.indexOf(h),more=[];
@@ -78,7 +81,15 @@ export function extractDocument(html,doc,cik){
   }));
   // A cross-reference in Item 4 is not a description of operations.
   // Financial statement notes often give the actual customer contract.
-  const all=sentences(blocks).filter(s=>!/(incorporated (?:herein )?by reference|refer to (?:point|item)|^its strategy|see chapter|starting on page|significant accounting policies)/i.test(s));
+  const all=sentences(blocks).filter(s=>!/\b(?:our website|committee|this (?:annual )?report|directors?|shareholder meeting|pension plan|non-gaap|audit fees|voting rights)\b/i.test(s)).filter(s=>!/(incorporated (?:herein )?by reference|refer to (?:point|item)|^its strategy|see chapter|starting on page|significant accounting policies)/i.test(s));
+  const businessFacts=select(all,[
+    /(?:provides?|offer(?:ing|s)?|sells?|deliver(?:s|ing)?) .{0,50}(?:life insurance|insurance and|asset management|health (?:and|insurance)|financial protection|analytics and decision|electricity|nuclear fuel)|(?:leading|largest|global) (?:provider|producer|supplier) of/i,
+    /(?:customers? (?:are|include|in |across|through|with )|(?:serves?|protects?|helps?) .{0,40}(?:customers|businesses|families)|individuals and families|policyholders|dedicated golfer|target customers|professional and business customers|(?:nuclear|electric) utilities)/i,
+    /(?:distribution (?:partners|channels|network)|bancassurance (?:partners|distribution|channel)|through (?:our )?(?:agents|banks|a network)|agency (?:force|channel)|long.term (?:contracts?|sales)|online platforms?|provided almost exclusively|direct sales force|direct and indirect distribution)/i,
+    /(?:earn|generate|receive|derive|collect|charge).{0,65}(?:management fees|subscriptions|sales of|premiums)|(?:revenue|sales) .{0,50}(?:subscription|contract|commission)|under (?:long.term|supply) contracts/i,
+    /(?:our strategy is|we (?:intend|plan|aim) to|our strategic priorities|expand(?:ing)? (?:our|the|distribution|bancassurance)|we (?:continue to )?invest in|we (?:are )?(?:rely|depend|dependent))\b/i,
+    /(?:depend(?:ent|s)? (?:upon|on)|rely on|reliance on|supply of|supply disruptions|partnerships with|access to (?:data|supplies)|retention of agents)/i
+  ],4).filter(s=>!/(?:receivable|deferred tax|employee benefits|sensitivity analysis|contractual service margin|provision for|credit loss|compensation|remuneration|share.based|adoption by most|subsidiaries of|references to|annual general meeting)/i.test(s));
   const contracts=select(all,[
     /(?:we|the company|the group) (?:generate|derive|earn)(?:s)? (?:the majority of (?:our |its )?)?(?:revenues?|net sales) from|principal source of (?:our )?revenues?|production and sale of|gross gaming revenue \(|total wagers less payouts/i,
     /segment (?:covering|including|includes|comprises|encompasses)|products and services (?:are|include)|revenues? (?:consist|aris|are derived|is derived)|our business consists/i,
@@ -99,16 +110,18 @@ export function extractDocument(html,doc,cik){
   const discussion=select(md.filter(s=>/due to|driven by|because|offset by|reflecting|resulted from/i.test(s)),
     [/cash flows?|operating activities/i,/sales|revenue/i,/operating (income|expenses)|margin/i,/volume|pricing/i,/capital expenditures/i],1);
   const shares=[...new Set([...lines,...md])].filter(s=>!/^(these|those|this|such|they)\b|expenses|doubtful accounts/i.test(s)&&/\d\s*%/.test(s)&&/revenues?|net sales|total sales/i.test(s)&&/represent|account|contribut|compris/i.test(s)).slice(0,8);
-  const business=[...new Set([...core,...contracts,...sample,...lines.slice(0,10)])].filter(s=>!/accounting firm|critical audit|registered with the public|^according to|starting on pages?|incorporated (?:herein )?by reference|see also|general and administrative expenses/i.test(s)).slice(0,38);
-  return {accession:doc.accession_number,groups:!quarter&&cik?annualSegments(html,cik,doc):[],topics:{intro:business.slice(0,1),risks:headings},riskDetails,
+  const fees=select(all,[/\b(?:we|our businesses|the group) (?:receive|collect)s? premiums and pay claims/i,/\b(?:we|the group) (?:also )?receives? (?:asset )?management fees|fee income is linked to the market value of funds under management/i],1);
+  const business=[...new Set([...fees,...businessFacts.slice(0,14),...core.slice(0,8),...businessFacts.slice(14),...core,...contracts,...sample,...lines.slice(0,10)])].filter(s=>!/website (?:or|is)|report may include|terms of reference|shareholders on|shareholder value|accounting firm|critical audit|registered with the public|^according to|starting on pages?|incorporated (?:herein )?by reference|see also|general and administrative expenses/i.test(s)).slice(0,38);
+  return {accession:doc.accession_number,groups:!quarter&&cik?annualSegments(html,cik,doc).map(g=>({...g,source:doc.document})):[],topics:{intro:business.slice(0,1),risks:headings},riskDetails,
     context:{business,discussion,shares}};
 }
 
 async function get(env,url,json=false){
   if(env.readSEC)return env.readSEC(url,json);
-  if(!env.SEC_USER_AGENT)throw Error("SEC contact not configured");
-  const res=await fetch(url,{headers:{"User-Agent":env.SEC_USER_AGENT},redirect:"error",signal:AbortSignal.timeout(10000)});
-  if(!res.ok||!res.body)throw Error("SEC unavailable");
+  const agent=env.SEC_USER_AGENT?.trim();
+  if(!agent||!/^[\x20-\x7e]+$/.test(agent))throw Object.assign(Error(),{reason:"contact"});
+  const res=await fetch(url,{headers:{"User-Agent":agent},redirect:"manual",signal:AbortSignal.timeout(10000)});
+  if(!res.ok||!res.body)throw Object.assign(Error(),{reason:"http-"+res.status});
   const reader=res.body.getReader(),decoder=new TextDecoder();
   let bytes=0,text="";
   for(;;){
@@ -123,10 +136,10 @@ async function get(env,url,json=false){
 
 // 40-F commonly has only the inline contexts in the cover document and
 // the actual accounts in a 99-series exhibit. Restrict to the same accession.
-export function exhibitLinks(index,doc){
+export function exhibitLinks(index,doc,narrative=false){
   const base=new URL(".",doc.primary??doc.document);
   return [...index.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].flatMap(([,row])=>{
-    if(!/EX-99\.\d+/i.test(row)||!/iXBRL/i.test(row))return [];
+    if(narrative?!/EX-99\.1\b/i.test(row)||/iXBRL/i.test(row):!/EX-(?:99|15)\.\d+/i.test(row)||!/iXBRL/i.test(row))return [];
     const href=row.match(/href="([^"]+\.htm[l]?)"/i)?.[1]?.replace(/^\/ix\?doc=/,"");
     if(!href||!href.startsWith(base.pathname))return [];
     const file=href.slice(base.pathname.length);
@@ -136,14 +149,26 @@ export function exhibitLinks(index,doc){
 async function readFiling(env,doc,cik){
   const primary=doc.primary??doc.document;
   const html=await get(env,primary);
-  if(doc.reportedForm==="40-F"){
+  const canadian=doc.reportedForm==="40-F";
+  if(canadian||doc.reportedForm==="20-F"&&!/name=["'](?:ifrs-full:Revenue|us-gaap:Revenue)/i.test(html)&&/Exhibit(?:\s|&#160;|&nbsp;)+15\./i.test(html)){
     const index=await get(env,new URL(doc.accession_number+"-index.htm",primary).href);
     for(const url of exhibitLinks(index,doc)){
       const exhibit=await get(env,url);
       if(!/name=["'](?:ifrs-full:Revenue|us-gaap:Revenue)/i.test(exhibit))continue;
-      const item=extractDocument(exhibit,doc);
-      item.groups=annualSegments(html+exhibit,cik,doc);
-      doc.document=url;
+      let narrative=canadian?exhibit:html;
+      // Canadian annual information forms often hold the operating discussion.
+      const info=canadian&&exhibitLinks(index,doc,true)[0];
+      if(info){
+        const supplement=await get(env,info).catch(()=>"");
+        if(/annual information form/i.test(supplement)){
+          narrative=supplement;
+          doc.narrativeDocument=info;
+        }
+      }
+      const item=extractDocument(narrative,doc);
+      item.groups=annualSegments(html+exhibit,cik,doc).map(g=>({...g,source:url}));
+      doc.accountsDocument=url;
+      doc.document=doc.narrativeDocument??(canadian?url:primary);
       return item;
     }
   }
@@ -151,31 +176,35 @@ async function readFiling(env,doc,cik){
 }
 
 export async function refreshFilings(env,cik,base,prior){
+  const issues={};
+  const reason=e=>/^http-\d{3}$|^contact$/.test(e?.reason)?e.reason:e instanceof SyntaxError?"format":e?.name==="TimeoutError"?"timeout":"request";
   let recent;
   try{
     const sub=await get(env,"https://data.sec.gov/submissions/CIK"+cik+".json",true);
     if(Number(sub.cik)===Number(cik))recent=sub.filings.recent;
-  }catch{/* Indexed documents remain usable during SEC outages. */}
+  }catch(e){issues.submissions=reason(e);}
   const filings=latestDocuments(cik,recent,[...base.filings,...prior?.filings??[]]);
   const narratives={};
   let incomplete=false;
   for(const doc of filings){
     const kind=doc.form;
-    const saved=[prior?.narratives?.[kind],base.narratives?.[kind]].find(x=>x?.accession===doc.accession_number);
-    if(saved?.context?.business?.length&&saved.context.shares){
+    const saved=[!prior?.issues?.[kind]&&prior?.parser===5?prior?.narratives?.[kind]:undefined,base.narratives?.[kind]].find(x=>x?.accession===doc.accession_number);
+    if(saved?.context?.business?.length&&saved.context.shares&&(!prior||prior.parser===5)){
       narratives[kind]=saved;
       const cachedDoc=prior?.filings?.find(x=>x.accession_number===doc.accession_number);
-      if(cachedDoc?.primary===doc.primary)doc.document=cachedDoc.document;
+      if(cachedDoc?.primary===doc.primary)Object.assign(doc,{document:cachedDoc.document,accountsDocument:cachedDoc.accountsDocument});
       continue;
     }
     try{
       const item=env.extractSEC&&doc.form===doc.reportedForm?await env.extractSEC(cik,doc,base.detail?.accession===doc.accession_number?base.detail.risks:null):await readFiling(env,doc,cik);
       if(!item.context.business.length&&!item.context.discussion.length&&!Object.values(item.topics).some(rows=>rows.length))throw Error("Missing evidence");
-      narratives[kind]=saved?{...item,...saved,groups:saved.groups?.length?saved.groups:item.groups,context:{...item.context,...saved.context},riskDetails:saved.riskDetails??item.riskDetails,
+      narratives[kind]=saved?{...saved,...item,groups:item.groups?.length?item.groups:saved.groups,context:item.context,riskDetails:saved.riskDetails??item.riskDetails,
         topics:{...item.topics,...saved.topics}}:item;
-    }catch{
+    }catch(e){
+      issues[kind]=reason(e);
       incomplete=true;
-      if(saved)narratives[kind]=saved;
+      const fallback=saved??prior?.narratives?.[kind];
+      if(fallback?.accession===doc.accession_number)narratives[kind]=fallback;
     }
   }
   const annualDoc=filings.find(d=>d.reportedForm==="10-K");
@@ -189,5 +218,5 @@ export async function refreshFilings(env,cik,base,prior){
       if(parts)cash={...parts,accession:annualDoc.accession_number};
     }catch{/* Keep the net debt field empty without both reported values. */}
   }
-  return {cik,filings,narratives,cash,checked:!!recent,incomplete,at:Date.now()};
+  return {cik,parser:5,filings,narratives,cash,issues,checked:!!recent,incomplete,at:Date.now()};
 }

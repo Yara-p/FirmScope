@@ -16,13 +16,15 @@ export function annualSegments(html,cik,doc){
     const days=(Date.parse(end)-Date.parse(start))/86400000,lag=(Date.parse(doc.filing_date)-Date.parse(end))/86400000;
     if(!(days>=345&&days<=378&&lag>=0&&lag<300)||doc.period&&end!==doc.period)continue;
     const dims=[...body.matchAll(/<xbrldi:explicitmember\s([^>]+)>\s*([^<\s]+)/gi)].map(([,t,m])=>[attr(t,"dimension"),m]);
-    const rest=dims.filter(([d,m])=>d!=="srt:ConsolidationItemsAxis"||m!=="us-gaap:OperatingSegmentsMember");
+    const rest=dims.filter(([d,m])=>!(
+      d==="srt:ConsolidationItemsAxis"&&m==="us-gaap:OperatingSegmentsMember"||
+      d==="ifrs-full:SegmentConsolidationItemsAxis"&&m==="ifrs-full:OperatingSegmentsMember"));
     const [axis,member]=rest[0]??[];
     const kind=!dims.length?"company":rest.length!==1?null:["srt:ProductOrServiceAxis","ifrs-full:ProductsAndServicesAxis"].includes(axis)?"product":
       ["us-gaap:StatementBusinessSegmentsAxis","ifrs-full:SegmentsAxis"].includes(axis)||axis==="srt:ConsolidationItemsAxis"&&member==="us-gaap:CorporateNonSegmentMember"?"segment":null;
     if(kind)contexts.set(attr(tag,"id"),{period:end+"/"+start,kind,member:member??""});
   }
-  const periods=new Map();
+  const periods=new Map(),contracts=new Map();
   for(const [,tag,raw] of html.matchAll(/<ix:nonfraction\s([^>]+)>([\s\S]*?)<\/ix:nonfraction>/gi)){
     const field=attr(tag,"name");
     if(!/^(?:ifrs-full:(?:Revenue|RevenueFromContractsWithCustomers|RevenueFromRenderingOfTelecommunicationServices)|us-gaap:(?:Revenues|RevenueFromContractWithCustomer(?:Excluding|Including)AssessedTax|SalesRevenueNet|OperatingIncomeLoss))$/.test(field))continue;
@@ -34,6 +36,14 @@ export function annualSegments(html,cik,doc){
     const value=Number(n)*10**scale*(sign?-1:1);
     if(Math.abs(value)>=1e16)continue;
     const bucket=ctx.period+"/"+currency;
+    // Some equity-method businesses are shown gross with an offset in the
+    // management table. Preserve the separate external contract-sales series.
+    if(field==="ifrs-full:RevenueFromContractsWithCustomers"&&ctx.kind==="segment"){
+      const series=contracts.get(bucket)??new Map();
+      const prev=series.get(ctx.member);
+      series.set(ctx.member,{...ctx,currency,revenue:prev&&prev.revenue!==value?NaN:value});
+      contracts.set(bucket,series);
+    }
     const rows=periods.get(bucket)??new Map(),key=ctx.kind+"/"+ctx.member;
     const row=rows.get(key)??{...ctx,currency},measure=field==="us-gaap:OperatingIncomeLoss"?"profit":"revenue";
     row[measure]=row[measure]===undefined||row[measure]===value?value:NaN;
@@ -45,7 +55,12 @@ export function annualSegments(html,cik,doc){
   const company=data?.get("company/"),sales=company?.revenue;
   if(!(sales>0))return [];
   return ["segment","product"].flatMap(axis=>{
-    let rows=[...data.values()].filter(r=>r.kind===axis&&r.revenue>=0).sort((a,b)=>b.revenue-a.revenue);
+    let rows=[...data.values()].filter(r=>r.kind===axis&&r.member!=="ifrs-full:ReportableSegmentsMember"&&r.revenue>=0).sort((a,b)=>b.revenue-a.revenue);
+    const contractsForPeriod=contracts.get(period);
+    if(axis==="segment"&&contractsForPeriod?.get("ifrs-full:ReportableSegmentsMember")?.revenue===sales){
+      const parts=[...contractsForPeriod.values()].filter(r=>r.member!=="ifrs-full:ReportableSegmentsMember");
+      if(parts.length>=2&&parts.every(r=>r.revenue>=0)&&parts.reduce((sum,r)=>sum+r.revenue,0)===sales)rows=parts;
+    }
     // A product subtotal may also be disaggregated in a separate note.
     // Keep the largest complete set from one actual table. Never search
     // arbitrary numeric subsets that coincidentally sum to the total.
@@ -79,7 +94,7 @@ export function annualSegments(html,cik,doc){
     const profit=Number.isFinite(company.profit)&&rows.every(r=>Number.isFinite(r.profit));
     return [{axis,currency:company.currency,end:period.slice(0,10),measure:profit?"operating":"revenue",sales,total:profit?company.profit:sales,
       rows:rows.map(r=>({member:r.member,revenue:r.revenue,...(profit?{profit:r.profit}:{}),
-        name:r.member==="us-gaap:CorporateNonSegmentMember"?"Other and unallocated":r.member.split(":").pop()
+        name:r.member==="us-gaap:CorporateNonSegmentMember"?"Other and unallocated":/^country:[A-Z]{2}$/.test(r.member)?new Intl.DisplayNames("en",{type:"region"}).of(r.member.slice(8)):r.member.split(":").pop()
           .replace(/(?:Segment|ProductLine)?Member$/,"").replace(/([a-z0-9])([A-Z])/g,"$1 $2").replace(/^Footjoy /,"FootJoy ")}))}];
   });
 }

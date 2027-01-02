@@ -1,6 +1,8 @@
 # Company Overview summaries
 
-The GitHub Pages site shows the saved report immediately. Opening Company Overview requests a financial summary and an overall assessment in a single model call for reports with annual data. Profiles are generated from the current disclosure for every covered company. Larger inputs use separate business and outlook passes followed by an editorial check against the cited passages. Each pass counts against the generation limit. Chinese and Mix use saved translations plus requests for missing profile and risk passages. No visitor account, Claude credentials, or API key is required.
+The GitHub Pages site shows the saved report immediately. Opening Company Overview requests a financial summary and an overall assessment in a single model call for reports with annual data. Profiles are generated from the current disclosure for every covered company. Larger inputs use a compact structured response with one citation per answer. The Worker checks quoted text against the filing and can retry an incomplete response once. A separate edit can recover missing fields or label product percentages. Explicit premium receipts and direct sales disclosures can supply cited gaps. Each pass counts against the generation limit. Chinese and Mix use saved translations plus requests for missing profile and risk passages. No visitor account, Claude credentials, or API key is required.
+
+The live parser checks SEC submissions for 10-K, 10-Q, 20-F and 40-F reports. It can follow inline financial statements in 15-series and 99-series exhibits in the same accession and use the annual information form for Canadian business disclosures. The profile and charts link to the respective source documents. Revenue groups must reconcile to the annual consolidated figure in the reported currency. The parser keeps external customer sales separate from gross amounts for equity-accounted investments.
 
 ## Data and cost
 

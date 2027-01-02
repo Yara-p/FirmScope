@@ -101,7 +101,7 @@ export function validatedRows(input:unknown, evidence:Evidence[], lang:"en"|"zh"
   for(const row of input.slice(0,24)){
     if(!row || !Number.isInteger(row.id) || !topics.includes(row.topic) || typeof row.text!=="string")continue;
     const source=evidence[row.id-1];
-    const text=row.text.trim().replace(/\s*[|｜]\s*/g,lang==="zh"?"，":", ").replace(/^AI\s*[·•]\s*/i,"");
+    const text=row.text.replace(/\s*[,，|｜]?\s*(?:source|quote|citation|出处|原文|来源)\s*[:：].*$/i,"").trim().replace(/\s*[|｜]\s*/g,lang==="zh"?"，":", ").replace(/^AI\s*[·•]\s*/i,"");
     if(!source || text.length<3 || text.length>280 || /…|\.{3}|[<>\n\r]|https?:|www\.|\p{Cc}/u.test(text))continue;
     if((lang==="zh")!==/\p{Script=Han}/u.test(text))continue;
     const numbers=(s:string):string[]=>s.match(/\d+(?:[.,]\d+)*%?/g)??[];
@@ -115,6 +115,11 @@ export function validatedRows(input:unknown, evidence:Evidence[], lang:"en"|"zh"
     if(row.topic==="key_dependencies"&&/segment (?:covering|including)/i.test(source.line)&&!/depend|rely|relies|supplie[rs]/i.test(source.line))continue;
     if(row.topic==="channels"&&!supportsChannel(text,source.line))continue;
     if(row.topic==="key_dependencies"&&/政治和主权风险|税收立法|销售额下降|sales (?:fell|declined)|sovereign risk/i.test(text))continue;
+    // An affiliate's own customers are not necessarily the issuer's.
+    if(row.topic==="customers"&&/^[A-Z][\w.-]+[’']s (?:core )?business (?:relies|depends)/.test(source.line)
+      &&evidence.some(e=>/\bwe (?:sell|supply) .{1,110}\bto (?:[\w-]+ ){0,3}(?:utilities|customers|consumers|manufacturers|retailers|businesses)/i.test(e.line)))continue;
+    if(row.topic==="customers"&&/professional success|adoption by most|brand ambassador|endorsement deal|sponsorship agreement/i.test(source.line))continue;
+    if(row.topic==="customers"&&/dedicated golfers?/i.test(source.line)&&!/professional golfers?/i.test(source.line)&&/职业|专职|professional golfers?/i.test(text))continue;
     if(row.topic==="customers"&&(/\d+%|会员年费|membership fee (?:is|of)|\$\d+/.test(text)))continue;
     if(row.topic==="revenue_model"&&/营收增长|收入增长|增幅|grew by|revenue (?:increased|decreased)/i.test(text))continue;
     if(row.topic==="key_dependencies"&&rows.some(r=>r.id===row.id&&r.topic==="customers")&&!/depend|rel(?:y|ies)|concentrat|require|provided by/i.test(source.line))continue;

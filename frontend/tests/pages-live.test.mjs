@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {latestDocuments,refreshFilings} from "../../deploy/worker/filings.mjs";
+import {compactRows} from "../../deploy/worker/generation.mjs";
+import {exhibitLinks,latestDocuments,refreshFilings} from "../../deploy/worker/filings.mjs";
 import {annualSegments,cashBridge} from "../../deploy/worker/segments.mjs";
 import {ProfileCache} from "../../deploy/worker/index.mjs";
 import {withFilings,selectEvidence,validatedRows,fingerprint} from "../src/pages-evidence.ts";
@@ -131,4 +132,68 @@ test("Restricted cash is subtracted only with same-date undimensioned USD figure
   assert.equal(cashBridge(html,cik,period),undefined);
   assert.equal(cashBridge(html+restricted,cik,"2024-12-31"),undefined);
   assert.equal(cashBridge(html+restricted+restricted.replace("1.4","2.4"),cik,period),undefined);
+});
+
+test("20-F inline statements and 40-F narrative stay in the original accession",()=>{
+  const base="https://www.sec.gov/Archives/edgar/data/1/000000000126000003/";
+  const doc={document:base+"cover.htm"};
+  const entry=(form,file)=>'<tr><td>'+form+'</td><td><a href="'+file+'">Document</a></td></tr>';
+  const bundle=entry("EX-15.2 iXBRL","/ix?doc="+new URL(base).pathname+"accounts.htm")
+    +entry("EX-99.1",new URL(base).pathname+"annual.htm")
+    +entry("EX-99.2 iXBRL","/Archives/edgar/data/1/another/invalid.htm");
+  assert.deepEqual(exhibitLinks(bundle,doc),[base+"accounts.htm"]);
+  assert.deepEqual(exhibitLinks(bundle,doc,true),[base+"annual.htm"]);
+});
+
+test("External sales reconcile without gross affiliate revenue or a second copy of the subtotal",()=>{
+  let src='<xbrli:unit id="cad"><xbrli:measure>iso4217:CAD</xbrli:measure></xbrli:unit>';
+  for(const [name,amount] of [["",100],["ex:FuelMember",70],["ex:OtherMember",30],["ex:InvesteeMember",42],["ifrs-full:ReportableSegmentsMember",100]]){
+    const id=name||"company";
+    const axes=name?'<xbrldi:explicitMember dimension="ifrs-full:SegmentsAxis">'+name+'</xbrldi:explicitMember><xbrldi:explicitMember dimension="ifrs-full:SegmentConsolidationItemsAxis">ifrs-full:OperatingSegmentsMember</xbrldi:explicitMember>':"";
+    src+='<xbrli:context id="'+id+'"><xbrli:identifier>1</xbrli:identifier>'+axes+'<xbrli:startDate>2025-01-01</xbrli:startDate><xbrli:endDate>2025-12-31</xbrli:endDate></xbrli:context>';
+    const field=!name||name==="ex:InvesteeMember"?"Revenue":"RevenueFromContractsWithCustomers";
+    src+='<ix:nonFraction name="ifrs-full:'+field+'" unitRef="cad" contextRef="'+id+'">'+amount+'</ix:nonFraction>';
+  }
+  const read=s=>annualSegments(s,cik,{reportedForm:"40-F",filing_date:"2026-03-18"});
+  assert.deepEqual(read(src)[0].rows.map(r=>r.revenue),[70,30]);
+  assert.deepEqual(read(src.replace(">70<",">80<")),[]);
+});
+
+test("Compact profile separates direct buyers, endorsements and affiliates and strips inline citations",()=>{
+  const src=["Example’s core business relies on utility customers in 54 countries.",
+    "We sell fuel products to nuclear utilities in 16 countries.",
+    "A brand ambassador represents our dedicated golfers.",
+    "We derive revenue from subscriptions and transactional sales."].flatMap(evidence);
+  const rows=compactRows({response:{
+    customers:{id:1,quote:"Example’s core business relies on utility",text:"客户遍布 54 个国家。"},
+    revenue_model:{id:4,quote:"We derive revenue from subscriptions and",text:"通过订阅和按次销售获得收入。，source:We derive revenue"}
+  }},src,"zh");
+  assert.deepEqual(rows.map(r=>r.id),[4,2]);
+  assert.equal(rows[0].text,"通过订阅和按次销售获得收入。");
+  assert.match(rows[1].text,/16 个国家/);
+  assert.deepEqual(validatedRows([{topic:"customers",id:3,text:"职业高尔夫球手"}],src,"zh"),[]);
+});
+
+test("Premium collections and fees need explicit supporting passages",()=>{
+  const src=["Our businesses receive premiums and pay claims in local currencies.",
+    "For some funds, fee income is linked to the market value of funds under management."].flatMap(evidence);
+  const rows=compactRows({response:{}},src,"zh");
+  assert.deepEqual(rows.map(r=>r.id),[1,2]);
+  assert.deepEqual(compactRows({response:{}},src.slice(1),"zh"),[]);
+});
+
+test("A filing-only review retries invalid prose once and caches the validated result",async()=>{
+  const store=new Map();
+  let calls=0;
+  const obj=new ProfileCache({storage:{get:k=>store.get(k),put:(k,v)=>store.set(k,v),delete:k=>store.delete(k)}},{
+    GENERATIONS:{limit:async()=>({success:true})},AI:{run:async()=>({response:{overall:++calls===1?"Revenue rose by 40%.":"Compare the volume of fuel sold and its realized price."}})}
+  });
+  const line="We sell fuel to industrial customers under supply contracts.";
+  obj.loadReport=async()=>({filings:[{form:"10-K",filing_date:"2026-02-01",accession_number:acc}],
+    narratives:{"10-K":{accession:acc,topics:{intro:[line]},context:{business:[line]}}}});
+  const hash=await fingerprint({profileOnly:true,passages:[line]});
+  const get=()=>obj.fetch(new Request("https://example.com/v2/"+cik+"/en/"+hash+"/review"));
+  assert.equal((await get()).status,200);
+  assert.match((await (await get()).json()).review.overall,/volume of fuel/);
+  assert.equal(calls,2);
 });

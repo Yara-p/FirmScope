@@ -1,5 +1,6 @@
+import { shareCandidates } from "../../frontend/src/pages-mix.ts";
 import { comparison, screenFacts, screenText } from "../../frontend/src/pages-screen.ts";
-import { editProfile, editedMix, editedRows, parse, prompt, contentOf, restoreAmounts, reviewPrompt, translationPrompt } from "./generation.mjs";
+import { compactPrompt, compactRows, editProfile, editedMix, editedRows, parse, prompt, contentOf, restoreAmounts, reviewPrompt, translationPrompt } from "./generation.mjs";
 import { refreshFilings } from "./filings.mjs";
 import { selectEvidence, fingerprint, withFilings } from "../../frontend/src/pages-evidence.ts";
 import { reviewInput, translationBatches, validateReview, validateTranslations } from "../../frontend/src/pages-review.ts";
@@ -15,7 +16,7 @@ function matchPath(path){
   const match=filingRoute.exec(path)??route.exec(path)??reportRoute.exec(path);
   return match?.[2]==="en" && match[4]?.startsWith("lines-")?null:match;
 }
-const versions = {en:18,zh:18};
+const versions = {en:20,zh:20};
 
 function reply(status, data = {}) {
   return Response.json(data, {status, headers:{
@@ -74,7 +75,7 @@ export class ProfileCache {
     const base=await this.loadReport(cik).catch(()=>undefined)??{filings:[]};
     const unchanged=base.filings.filter(d=>["10-K","10-Q"].includes(d.form)).every(d=>
       saved?.filings.some(f=>f.filing_date>=d.filing_date));
-    if(saved && Object.hasOwn(saved,'cash') && unchanged && Date.now()-saved.at<(saved.checked&&!saved.incomplete?300000:30000))return saved;
+    if(saved?.parser===5 && Object.hasOwn(saved,'cash') && unchanged && Date.now()-saved.at<(saved.checked&&!saved.incomplete?300000:30000))return saved;
     const fresh=await refreshFilings(this.env,cik,base,saved);
     fresh.cash??=null;
     await this.storage.put("filings-v3",fresh);
@@ -111,7 +112,7 @@ export class ProfileCache {
     if(!(await this.env.GENERATIONS.limit({key})).success)return {status:429};
 
     // Throttle failed/empty model responses as well as successful generations.
-    await this.storage.put(retry, {hash,until:Date.now()+120000});
+    await this.storage.put(retry, {hash,until:Date.now()+30000});
     const data = {version,cik,hash,lang};
     const run=options=>this.env.AI.run(model,options);
     if(screening){
@@ -124,25 +125,39 @@ export class ProfileCache {
       if(!data.analysis)return {status:503};
     }else if(task==="profile"){
       const split=input.length>=8;
-      data.rows=parse(await run(prompt(input,lang,split?"business":"all")),input,lang);
-      if(split)data.partial=true;
-      if(split && (await this.env.GENERATIONS.limit({key})).success){
+      data.rows=[];
+      if(!split)data.rows=parse(await run(prompt(input,lang)),input,lang);
+      const missing=()=>["revenue_model","customers","channels","key_dependencies","growth_focus"].some(k=>!data.rows.some(r=>r.topic===k))||!data.rows.some(r=>["products","services"].includes(r.topic));
+      for(let attempt=0;split&&attempt<2&&missing();attempt++){
+        if(attempt&&!(await this.env.GENERATIONS.limit({key})).success)break;
         try{
-          const outlook=parse(await run(prompt(input,lang,"outlook")),input,lang);
-          data.rows.push(...outlook.filter(r=>["growth_focus","key_dependencies","risks"].includes(r.topic)));
-          if(outlook.length)delete data.partial;
-        }catch{ /* The validated business answers remain usable. */ }
+          const next=compactRows(await run(compactPrompt(input,lang,!!attempt)),input,lang);
+          const seen=new Set(data.rows.map(r=>r.topic));
+          data.rows.push(...next.filter(row=>!seen.has(row.topic)));
+        }catch{/* A malformed or interrupted response gets one bounded retry. */}
       }
-      if(!data.rows.length)return {status:503};
-      if(split && (await this.env.GENERATIONS.limit({key})).success){
+      if(!data.rows.some(row=>!["risks","growth_focus","key_dependencies"].includes(row.topic)))return {status:503};
+      if(split && (missing()||shareCandidates(input).length) && (await this.env.GENERATIONS.limit({key})).success){
         try{
           const edited=await run(editProfile(data.rows,input,lang));
-          data.rows=editedRows(edited,data.rows,input,lang);
-            data.mix=editedMix(edited,input,lang);
+          const polished=editedRows(edited,data.rows,input,lang);
+          const topics=new Set(polished.map(r=>r.topic));
+          data.rows=[...polished,...data.rows.filter(r=>!topics.has(r.topic))];
+          data.mix=editedMix(edited,input,lang);
         }catch{ /* Keep the cited first pass if editorial review is unavailable. */ }
       }
+      if(split&&missing())data.partial=true;
     }else if(task==="review"){
-      data.review=validateReview(contentOf(await run(reviewPrompt(input,lang))),lang,!!input.profileOnly);
+      const options=reviewPrompt(input,lang);
+      for(let attempt=0;attempt<(input.profileOnly?2:1)&&!data.review;attempt++){
+        if(attempt){
+          if(!(await this.env.GENERATIONS.limit({key})).success)break;
+          options.messages[0].content+=" Use only two short sentences under fifty words in total. No digits, formulas, line breaks, lists, quotations or percentages. Spell out product names.";
+        }
+        try{
+          data.review=validateReview(contentOf(await run(options)),lang,!!input.profileOnly);
+        }catch{/* Keep validation strict if the provider returns malformed JSON. */}
+      }
       if(!data.review)return {status:503};
     }else{
       const prior=validateTranslations(cached?saved.rows:[],input);

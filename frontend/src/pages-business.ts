@@ -23,6 +23,8 @@ export function businessProfile(data:Filings|undefined,language:"en"|"zh"|"mix",
   }))});
   function wording(text:string,line:string){
     if(!zh)return text;
+    text=text.replace(/^我们的/,"公司").replace(/^我们/,"公司").replace(/单位链接产品/g,"投连险产品")
+      .replace(/核(?:电)?公用事业公司/g,"核电运营商").replace(/交易销售/g,"按次销售");
     // Dedicated describes commitment, not professional status.
     text=text.replace(/职业(?:与|及)业余高尔夫爱好者/g,"高尔夫爱好者");
     if(/dedicated golfers?/i.test(line))text=text.replace(/职业导向的?|专注的/g,"").replace(/专职高尔夫球手|专业高尔夫球手|专注型高尔夫球手|专业球手|职业球手|专业球员/g,"高尔夫爱好者");
@@ -53,6 +55,13 @@ export function businessProfile(data:Filings|undefined,language:"en"|"zh"|"mix",
     !list.slice(0,i).some(other=>other.original===item.original||other.text===item.text));
   let model=rows("revenue_model").filter(r=>!/确认.*收入|收入确认|recogniz\w* (?:when|upon)|recorded (?:upon|when)/i.test(r.text));
   let intro: (typeof model)[number]|undefined=rows("intro")[0];
+  // A digital subscription is one line of business for a hardware vendor.
+  // Keep the cited device sale in the model when the summary only names fees.
+  if(intro&&model.length&&/manufactur|designs? and sells?/i.test(intro.original)
+    &&/销售|出售|\bsells?\b/i.test(intro.text)&&model.every(r=>/订阅|subscription/i.test(r.text)&&!/硬件|设备|devices?|hardware/i.test(r.text))){
+    model=[intro,...model];
+    intro=undefined;
+  }
   if(!model.length&&intro&&/销售|收费|收取|赚取|\bsells?\b|\bcharges?\b/i.test(intro.text)){
     model=[intro];
     intro=undefined;

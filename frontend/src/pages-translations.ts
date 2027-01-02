@@ -4,6 +4,9 @@ import type { Translations } from "./pages-review";
 
 export const known:Translations={
   ...risks,...segments,
+  "Hong Kong SAR China":"中国香港","Hong Kong":"中国香港","Singapore":"新加坡","Growth Markets And Other":"增长市场及其他","Indonesia":"印度尼西亚","Malaysia":"马来西亚","Eastspring":"瀚亚投资（Eastspring）",
+  "Risk":"风险分析","Scientific Technical And Medical":"科学、技术与医学","Legal":"法律信息","Exhibitions":"展览","Print And Print Related Activities":"印刷及相关业务",
+  "Electronic":"电子渠道","Face To Face":"线下活动","Print":"印刷","Uranium":"铀业务","Fuel Services":"核燃料服务",
   "Betway":"Betway","Spin":"Spin","Online Casino":"线上赌场","Sports Betting":"体育博彩","Brand Licensing":"品牌授权","Other":"其他",
   "Sale Of Goods":"商品销售","Services":"服务","Gold":"黄金","Copper":"铜","Other Products":"其他产品",
   "Security Subscriptions":"安全订阅","Software Updates And Maintenance":"软件更新与维护","Product And Licensing":"产品及许可",
