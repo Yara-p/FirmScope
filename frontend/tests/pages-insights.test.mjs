@@ -1,3 +1,4 @@
+import {detailPrompt,detailsFrom} from "../../deploy/worker/details.mjs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {annualReading} from "../src/pages-annual-reading.ts";
@@ -65,4 +66,21 @@ test("Annual bridges reconcile operating expenses, cash and cash returns without
   assert.match(out.balance,/缺口为 6/);
   rows.pop();
   assert.equal(annualReading(report,false).balance,"");
+});
+
+test("Channel and execution details prefer evidence beyond the summary and reject unrelated dependencies",()=>{
+  const evidence=[
+    "Retailers distribute our products in Europe.",
+    "We provide product education and in-shop merchandising to dealers.",
+    "We intend to expand the product range.",
+    "We plan to demonstrate new products at dealer events.",
+    "We depend on retailers and distributors for product support.",
+    "An interruption in the cloud network could stop shipments."
+  ].map(line=>({line,form:"10-K",topic:"products"}));
+  const rows=[{id:1,topic:"channels",text:"Products reach dealers."},{id:3,topic:"growth_focus",text:"Broaden the range."},{id:5,topic:"key_dependencies",text:"Retailers support sales."}];
+  const prompt=detailPrompt(rows,evidence,"en");
+  const {questions}=JSON.parse(prompt.messages[1].content);
+  assert.ok(questions[0].preferredIds.includes(2));
+  assert.ok(questions[1].preferredIds.includes(4));
+  assert.deepEqual(detailsFrom({item_2:{id:6,quote:"An interruption in the cloud network",detail:"Network failure can delay shipping."}},rows,evidence,"en"),[]);
 });

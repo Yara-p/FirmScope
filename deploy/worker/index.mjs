@@ -116,7 +116,7 @@ export class ProfileCache {
     const screening=task.startsWith("screen-");
     const facts=screening?screenFacts(task.slice(7),lang):undefined;
     if(screening && (!facts || await fingerprint(facts)!==hash))return {status:409};
-    const version = screening?4:task.startsWith("risks-")?3:task==="details"?6:task==="profile"?versions[lang]:task==="review"?12:2;
+    const version = screening?4:task.startsWith("risks-")?3:task==="details"?8:task==="profile"?versions[lang]:task==="review"?12:2;
     const slot=screening?"screen:"+lang:task==="profile"?lang:task+":"+lang;
     const retry="retry:"+version+slot;
     const saved = await this.storage.get(slot);
@@ -166,10 +166,22 @@ export class ProfileCache {
     }else if(task==="details"){
       const summary=await this.storage.get(lang);
       if(summary?.hash!==hash||!summary.rows?.length)return {status:409};
+      const prior=saved?.version===7&&saved.hash===hash?saved.rows??[]:[];
+      const used=new Set();
+      const retained=[],pending=[];
+      for(const row of summary.rows){
+        const addition=prior.find(r=>r.id===row.id&&r.topic===row.topic);
+        if(addition&&!used.has(addition.extraId)){
+          used.add(addition.extraId);
+          retained.push(addition);
+        }else if(!["risks","intro"].includes(row.topic))pending.push(row);
+      }
+      const options=detailPrompt(pending,input,lang);
+      if(used.size)options.messages[0].content+=" These source ids are already used in other expanded points. Do not use them again: "+[...used].join(", ")+".";
       let answer;
-      try{answer=contentOf(await run(detailPrompt(summary.rows,input,lang)));}
+      try{answer=pending.length?contentOf(await run(options)):{};}
       catch(e){return {status:503,data:{issue:e instanceof SyntaxError?"format":"provider"}};}
-      data.rows=detailsFrom(answer,summary.rows,input,lang);
+      data.rows=[...retained,...detailsFrom(answer,pending,input,lang).filter(row=>!used.has(row.extraId))];
       if(!data.rows.length)return {status:503,data:{issue:"validation",count:Object.values(answer??{}).filter(a=>a?.id>0).length}};
     }else if(task==="profile"){
       const split=input.length>=8;
