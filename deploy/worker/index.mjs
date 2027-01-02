@@ -75,7 +75,7 @@ export class ProfileCache {
     const base=await this.loadReport(cik).catch(()=>undefined)??{filings:[]};
     const unchanged=base.filings.filter(d=>["10-K","10-Q"].includes(d.form)).every(d=>
       saved?.filings.some(f=>f.filing_date>=d.filing_date));
-    if(saved?.parser===5 && Object.hasOwn(saved,'cash') && unchanged && Date.now()-saved.at<(saved.checked&&!saved.incomplete?300000:30000))return saved;
+    if(saved?.parser===6 && Object.hasOwn(saved,'cash') && unchanged && Date.now()-saved.at<(saved.checked&&!saved.incomplete?300000:30000))return saved;
     const fresh=await refreshFilings(this.env,cik,base,saved);
     fresh.cash??=null;
     await this.storage.put("filings-v3",fresh);

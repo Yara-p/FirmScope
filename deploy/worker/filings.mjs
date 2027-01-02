@@ -112,8 +112,19 @@ export function extractDocument(html,doc,cik){
   const shares=[...new Set([...lines,...md])].filter(s=>!/^(these|those|this|such|they)\b|expenses|doubtful accounts/i.test(s)&&/\d\s*%/.test(s)&&/revenues?|net sales|total sales/i.test(s)&&/represent|account|contribut|compris/i.test(s)).slice(0,8);
   const fees=select(all,[/\b(?:we|our businesses|the group) (?:receive|collect)s? premiums and pay claims/i,/\b(?:we|the group) (?:also )?receives? (?:asset )?management fees|fee income is linked to the market value of funds under management/i],1);
   const business=[...new Set([...fees,...businessFacts.slice(0,14),...core.slice(0,8),...businessFacts.slice(14),...core,...contracts,...sample,...lines.slice(0,10)])].filter(s=>!/website (?:or|is)|report may include|terms of reference|shareholders on|shareholder value|accounting firm|critical audit|registered with the public|^according to|starting on pages?|incorporated (?:herein )?by reference|see also|general and administrative expenses/i.test(s)).slice(0,38);
+  // Retain the geographic qualifier on bullets in regional strategy panels.
+  // Stop at the next heading and never carry a region across the document.
+  const regions={};
+  for(const [i,line] of blocks.entries()){
+    if(!/^(?:Africa|Asia|Europe|North America|South America|Latin America|India|Singapore|China|Hong Kong|Indonesia|Malaysia)$/.test(line)||
+      !/^(?:Demand drivers|Market overview|Growth drivers)$/i.test(blocks[i+1]))continue;
+    for(const bullet of blocks.slice(i+2,i+15)){
+      if(!/^[–•—-]/.test(bullet)&&!/^Our (?:strategy|platform to execute)$/i.test(bullet))break;
+      if(business.includes(bullet))regions[bullet]=line;
+    }
+  }
   return {accession:doc.accession_number,groups:!quarter&&cik?annualSegments(html,cik,doc).map(g=>({...g,source:doc.document})):[],topics:{intro:business.slice(0,1),risks:headings},riskDetails,
-    context:{business,discussion,shares}};
+    context:{business,discussion,shares,...(Object.keys(regions).length?{regions}:{})}};
 }
 
 async function get(env,url,json=false){
@@ -188,8 +199,8 @@ export async function refreshFilings(env,cik,base,prior){
   let incomplete=false;
   for(const doc of filings){
     const kind=doc.form;
-    const saved=[!prior?.issues?.[kind]&&prior?.parser===5?prior?.narratives?.[kind]:undefined,base.narratives?.[kind]].find(x=>x?.accession===doc.accession_number);
-    if(saved?.context?.business?.length&&saved.context.shares&&(!prior||prior.parser===5)){
+    const saved=[!prior?.issues?.[kind]&&prior?.parser===6?prior?.narratives?.[kind]:undefined,base.narratives?.[kind]].find(x=>x?.accession===doc.accession_number);
+    if(saved?.context?.business?.length&&saved.context.shares&&(!prior||prior.parser===6)){
       narratives[kind]=saved;
       const cachedDoc=prior?.filings?.find(x=>x.accession_number===doc.accession_number);
       if(cachedDoc?.primary===doc.primary)Object.assign(doc,{document:cachedDoc.document,accountsDocument:cachedDoc.accountsDocument});
@@ -218,5 +229,5 @@ export async function refreshFilings(env,cik,base,prior){
       if(parts)cash={...parts,accession:annualDoc.accession_number};
     }catch{/* Keep the net debt field empty without both reported values. */}
   }
-  return {cik,parser:5,filings,narratives,cash,issues,checked:!!recent,incomplete,at:Date.now()};
+  return {cik,parser:6,filings,narratives,cash,issues,checked:!!recent,incomplete,at:Date.now()};
 }

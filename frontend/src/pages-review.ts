@@ -9,7 +9,7 @@ export function reviewInput(data:Filings, evidence:Evidence[]) {
   if(!("cards" in data)){
     const annual=data.narratives?.["10-K"];
     if(!annual || data.filings.find(f=>f.form==="10-K")?.accession_number!==annual.accession)return;
-    const passages=evidence.filter(e=>e.accession===annual.accession&&e.topic!=="risks" && /\b(?:sale[s]? of|sell|sold|revenue[s]? from|payment[s]?|subscrip\w*|services? to|fees?|we (?:offer|provide|market)|distribution of|segment (?:covering|includ\w*))\b/i.test(e.line)).slice(0,12).map(e=>e.line);
+    const passages=evidence.filter(e=>e.accession===annual.accession&&e.topic!=="risks" && /\b(?:premiums and pay claims|fee income is linked|sale[s]? of|sell|sold|revenue[s]? from|payment[s]?|subscrip\w*|services? to|fees?|we (?:offer|provide|market)|distribution of|segment (?:covering|includ\w*))\b/i.test(e.line)).slice(0,12).map(e=>e.line);
     if(!passages.length&&!annual.groups?.length)return;
     const group=annual.groups?.find(g=>g.axis==="product")??annual.groups?.[0];
     return {profileOnly:true,passages,linesOfBusiness:group?.rows.slice().sort((a,b)=>b.revenue-a.revenue).slice(0,4).map(r=>r.name)};
@@ -47,7 +47,13 @@ function prose(value:unknown,lang:string,limit:number):value is string {
 export function validateReview(value:unknown,lang:string,profileOnly=false):Review|undefined {
   const {financial,overall}=(value??{}) as Partial<Review>;
   if(profileOnly){
-    if(prose(overall,lang,500)&&overall.length>=12&&!/[\d%$￥％{}…]|\.{3}/u.test(overall))return {financial:"",overall};
+    if(!prose(overall,lang,500)||/[\d%$￥％{}…]|\.{3}/u.test(overall))return;
+    // Claims and loss ratios measure underwriting performance. They cannot
+    // serve as a proxy for the change in reported insurance revenue.
+    const cleaned=overall.split(lang==="zh"?/(?<=[。！？；])\s*/u:/(?<=[.!?])\s+/u)
+      .filter(line=>!(/赔付比|赔付率|loss ratio|claims ratio/i.test(line)&&/收入|营收|revenue/i.test(line)))
+      .join(lang==="zh"?"":" ").replace(/；(?=[^；]*$)/u,"。").trim();
+    if(cleaned.length>=12)return {financial:"",overall:cleaned};
     return;
   }
   if(!prose(financial,lang,1000)||!prose(overall,lang,1000)||financial===overall)return;

@@ -4,7 +4,7 @@ import type { Filings } from "./pages-research";
 import type { Translations } from "./pages-review";
 
 type Topics=Record<string,string[]>;
-export type Narratives=Partial<Record<"10-K"|"10-Q",{accession:string;topics:Topics;context?:{business:string[];discussion:string[];shares?:string[]};riskDetails?:Record<string,string[]>;groups?:import("./pages-contributions").ContributionGroup[]}>>;
+export type Narratives=Partial<Record<"10-K"|"10-Q",{accession:string;topics:Topics;context?:{business:string[];discussion:string[];shares?:string[];regions?:Record<string,string>};riskDetails?:Record<string,string[]>;groups?:import("./pages-contributions").ContributionGroup[]}>>;
 
 // Report retrieval tags are deliberately not display categories. Only validated
 // model rows can become bullets. Original sentences live behind disclosure controls.
@@ -48,7 +48,11 @@ export function businessProfile(data:Filings|undefined,language:"en"|"zh"|"mix",
     const filing=data?.filings.find(f=>f.accession_number===src.accession);
     const url=filing?.document||filing?.url;
     const detail=local(src.line)??(translating?"正在翻译申报内容":"请查阅申报文件中的原文。");
-    return [{text:wording(row.text,src.line),extra:row.extra?wording(row.extra,src.line):undefined,original:src.line,detail:wording(detail,src.line),
+    const region=src.form==="10-K"?annual?.context?.regions?.[src.line]:undefined;
+    const names:Record<string,string>={Africa:"非洲",Asia:"亚洲",Europe:"欧洲","North America":"北美","South America":"南美","Latin America":"拉丁美洲",India:"印度",Singapore:"新加坡",China:"中国","Hong Kong":"中国香港",Indonesia:"印度尼西亚",Malaysia:"马来西亚"};
+    const scope=region&&(zh?names[region]:region);
+    const text=wording(row.text,src.line);
+    return [{text:scope&&!text.includes(scope)?scope+" · "+text:text,extra:row.extra?wording(row.extra,src.line):undefined,original:src.line,detail:wording(detail,src.line),
       label:(filing?.reportedForm??src.form)+" · "+src.date,url:url?url+"#:~:text="+encodeURIComponent(src.line):undefined}];
   });
   const offerings=[...rows("products"),...rows("services")].filter((item,i,list)=>

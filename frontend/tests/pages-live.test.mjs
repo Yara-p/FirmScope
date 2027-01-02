@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {compactRows} from "../../deploy/worker/generation.mjs";
-import {exhibitLinks,latestDocuments,refreshFilings} from "../../deploy/worker/filings.mjs";
+import {extractDocument,exhibitLinks,latestDocuments,refreshFilings} from "../../deploy/worker/filings.mjs";
 import {annualSegments,cashBridge} from "../../deploy/worker/segments.mjs";
 import {ProfileCache} from "../../deploy/worker/index.mjs";
 import {withFilings,selectEvidence,validatedRows,fingerprint} from "../src/pages-evidence.ts";
 import {definedMix,productShares,addsDetail} from "../src/pages-mix.ts";
+import {validateReview} from "../src/pages-review.ts";
 import {known} from "../src/pages-translations.ts";
 
 const cik="0000000001",acc="0000000001-26-000003";
@@ -196,4 +197,18 @@ test("A filing-only review retries invalid prose once and caches the validated r
   assert.equal((await get()).status,200);
   assert.match((await (await get()).json()).review.overall,/volume of fuel/);
   assert.equal(calls,2);
+});
+
+test("A regional distribution initiative keeps its geography without affecting other disclosures",()=>{
+  const bullet="–Expansion of bancassurance distribution through regional banks and agents.";
+  const unrelated="–Expansion of distribution through online platforms and new partners.";
+  const contents=["Item 4. Information on the Company","Africa","Demand drivers","–Limited penetration.",
+    "Our platform to execute",bullet,"India","Market background",unrelated,"Item 5."];
+  const item=extractDocument(contents.map(s=>"<p>"+s+"</p>").join(""),{reportedForm:"20-F",form:"10-K",accession_number:acc});
+  assert.deepEqual(item.context.regions,{[bullet]:"Africa"});
+});
+
+test("An insurer's loss ratio is not a measure of revenue growth",()=>{
+  const overall="保险收入增长可通过赔付比例衡量。下一期应分别比较各市场的保险收入及资管费变化。";
+  assert.equal(validateReview({overall},"zh",true).overall,"下一期应分别比较各市场的保险收入及资管费变化。");
 });
