@@ -18,6 +18,16 @@ function matchPath(path){
 }
 const versions = {en:20,zh:20};
 
+// Re-check filing-only reviews on cache hits as well as new generations.
+function checkedReview(value,lang,profileOnly){
+  if(profileOnly&&lang==="en"&&typeof value?.overall==="string"){
+    const overall=value.overall.split(/(?<=[.!?])\s+/).filter(sentence=>
+      !/insurance revenue.{0,55}(?:based on|driven by|depends on|determined by).{0,60}\bclaims\b/i.test(sentence)).join(" ");
+    value={...value,overall};
+  }
+  return validateReview(value,lang,profileOnly);
+}
+
 function reply(status, data = {}) {
   return Response.json(data, {status, headers:{
     "Access-Control-Allow-Origin":site,
@@ -98,7 +108,11 @@ export class ProfileCache {
     const retry="retry:"+version+slot;
     const saved = await this.storage.get(slot);
     const cached=saved?.version===version && saved.hash===hash;
-    if(cached&&!saved.partial)return {status:200,data:saved};
+    if(cached&&!saved.partial){
+      if(task!=="review"||saved.review?.financial!=="")return {status:200,data:saved};
+      const review=checkedReview(saved.review,lang,true);
+      if(review)return {status:200,data:{...saved,review}};
+    }
     const blocked=await this.storage.get(retry);
     if(blocked?.hash===hash && blocked.until>Date.now())return cached?{status:200,data:saved}:{status:429};
     const base=screening?{filings:[]}:await this.loadReport(cik).catch(()=>undefined);
@@ -155,7 +169,7 @@ export class ProfileCache {
           options.messages[0].content+=" Use only two short sentences under fifty words in total. No digits, formulas, line breaks, lists, quotations or percentages. Spell out product names.";
         }
         try{
-          data.review=validateReview(contentOf(await run(options)),lang,!!input.profileOnly);
+          data.review=checkedReview(contentOf(await run(options)),lang,!!input.profileOnly);
         }catch{/* Keep validation strict if the provider returns malformed JSON. */}
       }
       if(!data.review)return {status:503};

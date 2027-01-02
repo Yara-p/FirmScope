@@ -197,6 +197,10 @@ test("A filing-only review retries invalid prose once and caches the validated r
   assert.equal((await get()).status,200);
   assert.match((await (await get()).json()).review.overall,/volume of fuel/);
   assert.equal(calls,2);
+  const entry=store.get("review:en");
+  entry.review.overall="Insurance revenue is driven by claims. Check insurance revenue by region.";
+  assert.equal((await (await get()).json()).review.overall,"Check insurance revenue by region.");
+  assert.equal(calls,2);
 });
 
 test("A regional distribution initiative keeps its geography without affecting other disclosures",()=>{
