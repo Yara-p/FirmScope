@@ -1,6 +1,7 @@
 import type {Review} from "./pages-review";
 import {Walkthrough} from "./pages-dcf-walkthrough";
-import {screenFacts} from "./pages-screen";
+import {assess,screenFacts} from "./pages-screen";
+import {Points,type PointRow} from "./pages-points";
 import MetricInfo,{Term} from "./components/MetricInfo";
 import {relativeSignal} from "./pages-screen";
 import { useTranslation } from "./i18n/language";
@@ -28,7 +29,9 @@ export function Simulations({price,scenarios}:{price:number;scenarios:ReturnType
     {result?<><Walkthrough run={result} price={price}/>
     <div className={panel+" space-y-2"}>
       <Term id="dist" label={t("What if the inputs move together?","如果多个假设同时变化呢？")}/>
-      <p className="text-sm leading-6">{t("The midpoint of 10,000 simulated values is ","一万次模拟的每股估值中位数为 ")}<b>{usd(result.dist.p50)}</b>
+      {quote&&<p className="text-[15px] font-semibold leading-7">{result.dist.p50<quote*.95?t("Even when the assumptions vary, most results stay below today’s price.","就算假设有高有低，多数结果仍低于现在的股价。"):
+        result.dist.p50>quote*1.05?t("Even when the assumptions vary, most results stay above today’s price.","就算假设有高有低，多数结果仍高于现在的股价。"):t("When the assumptions vary, results fall about evenly on both sides of today’s price.","假设有高有低时，结果大致平均分布在股价两边。")}</p>}
+      <p className={hint}>{t("The midpoint of 10,000 simulated values is ","一万次模拟的每股估值中位数为 ")}<b>{usd(result.dist.p50)}</b>
         {t(". The middle 80% range from ","，中间 80% 的结果落在 ")}{usd(result.dist.p10)} – {usd(result.dist.p90)}{t(". These describe the inputs you chose and cannot predict market prices.","。这个范围只反映假设的不确定性，不能据此推断股价有八成概率落在区间内。")}</p>
     </div>
     <div className="grid gap-3 md:grid-cols-2">
@@ -110,58 +113,95 @@ export function Multiples({report,ticker,price,model,benchmark,year,onRelative}:
   const display=(n:number,i:number)=>!Number.isFinite(n)?"—":i===6||i>=8?pct(n):fmt(n)+"×";
   return <div className="space-y-3">
     <PriceRow years={table.years} result={history}/>
-    <details><summary className="cursor-pointer text-xs text-good">{t("Historical multiples and price source","历年估值倍数与行情来源")}</summary>
-      <HistorySource ticker={ticker} prices={prices}/>
-      <div className="overflow-x-auto"><table className="fs-data">
-        <thead><tr><th>{t("Metric","指标")}</th>{table.years.map(y=><th key={y}>FY{y}</th>)}</tr></thead>
-        <tbody>{names.map((name,i)=><tr key={name}><th><Term id={ids[i]} label={tr(name)}/></th>
-          {past.map((row,j)=><td key={j}>{display(row[i],i)}</td>)}</tr>)}</tbody>
-      </table></div>
-    </details>
-    <p className={hint}>{t("Green supports buying on this metric, red does not. Multiples must be at or below the positive historical median, yields at or above it. When fewer than two years qualify or the median is nonpositive, a positive industry reference is used if available. Gray is unrated.","绿字表示该指标支持买入，红字表示不支持，灰字表示无法判断。倍数不高于历史中位数、收益率不低于历史中位数时达标。可用历史不足两年或中位数非正时，改用可用的正行业基准。单项信号仅供参考。")}</p>
+    {!loading&&<p className="text-[15px] font-semibold leading-7" data-testid="multiple-trend">{multipleTrend(past,current,t)}</p>}
+    <HistorySource ticker={ticker} prices={prices}/>
     <div className="overflow-x-auto rounded-xl border border-line bg-card">
-      <table className="fs-data min-w-[540px] [&_td]:px-3 [&_th]:px-3">
+      <table className="fs-data min-w-[720px] [&_td]:!px-3 [&_th]:!px-3">
         {[
-          {title:t("Earnings multiples","盈利倍数"),indices:[0,8,10]},
-          {title:t("Enterprise value multiples","企业价值倍数"),indices:[7,3,4]},
-          {title:t("Cash flow and assets","现金流与资产"),indices:[6,5,9,1,2]}
-        ].map(({title,indices})=><tbody key={indices[0]}>
-          <tr className="bg-neutral-soft text-xs text-muted"><th>{title}</th><th>{t("Current","当前")}</th>
-            <th className="w-[39%] text-left">{t("Company history","公司历史")} · {table.years.length} {t("years","年")}</th>
-            <th className="text-left">{t("Industry comparison","行业对比")}{benchmark?" · "+year:""}</th></tr>
+          {title:t("Price against profit","相对利润"),indices:[0,8,10]},
+          {title:t("Whole company, debt included","整家公司（含债务）"),indices:[7,3,4]},
+          {title:t("Price against cash and assets","相对现金与资产"),indices:[6,5,9,1,2]}
+        ].map(({title,indices},group)=><tbody key={indices[0]}>
+          <tr className="bg-neutral-soft text-xs text-muted"><th>{title}</th>{table.years.map(y=><th key={y}>FY{y}</th>)}<th>{t("Current","当前")}</th>
+            <th>{t("Change over 3 years","近三年变化")}</th><th>{t("Reference","参考值")}</th></tr>
           {indices.map(i=>{
             const name=names[i];
-            const xs=past.map(row=>row[i]).filter(Number.isFinite);
-            const lo=Math.min(...xs),hi=Math.max(...xs),mid=median(xs);
-            const position=(v:number)=>Math.min(100,Math.max(0,hi>lo?(v-lo)/(hi-lo)*100:50))+"%";
+            const series=past.map(row=>row[i]),xs=series.filter(Number.isFinite),mid=median(xs);
             const peer=benchmark?.[["pe","ps","pb","ev_ebitda","ev_ebit","","","ev_sales",""][i]];
-            const higher=i===6||i>=8;
+            const higher=isYield(i);
             const historyValid=xs.length>=2&&mid!=null&&mid>0;
             const ref=historyValid?mid:peer;
             const signal=relativeSignal(current[i],xs.length>=2?mid:null,peer,higher);
             const explanation=signal==null?
-              t("No signal. Check the price, a valid denominator and a positive benchmark. A single year cannot set the historical reference.","本项暂未评级。请检查股价、分母和正值基准是否可用。只有一个有效年份时不能建立历史基准。"):
-              t("Current ","当前 ")+display(current[i],i)+" · "+(historyValid?t("Company median","公司历史中位数"):t("Industry reference","行业基准"))+" "+display(ref!,i)+t(".","。")+
-              (higher?t(" A yield must match or exceed the reference.","收益率达到或高于基准才达标。"):t(" A positive multiple must be at or below the reference.","正估值倍数低于或等于基准才达标。"))+
-              (signal?t(" This test passes.","本项达标。"):t(" This test misses.","本项未达标。"));
+              t("Cannot be compared. The price, a positive profit or cash figure, or a reference is missing.","无法比较。缺少股价、为正的利润或现金，或者缺少参考值。"):
+              display(current[i],i)+t(" now vs. "," 对 ")+(historyValid?t("company median ","公司历史中位数 "):t("industry ","行业参考 "))+display(ref!,i)+t(". ","。")+
+              (signal?t("Cheaper than or equal to the reference on this measure.","按这个指标，现在不比参考值贵。"):t("More expensive than the reference on this measure.","按这个指标，现在比参考值贵。"));
             const tone=signal==null?"text-muted":signal?"text-up":"text-down";
-            return <tr key={i}><th><Term id={ids[i]} label={tr(name)} tip={explanation}/></th><td className={"font-bold whitespace-nowrap "+tone}>
-              <span className="text-base">{display(current[i],i)}</span>
-              <span className="block text-[11px]">{signal==null?t("Unrated","未评级"):signal?t("Buy signal","支持买入"):t("No buy","不支持买入")}</span>
-            </td>
-              <td className="text-left text-[11px] text-muted">{xs.length>=2?<>
-                <div className="relative my-1 h-1 rounded bg-neutral-soft">
-                  <span className="absolute -top-1 h-3 w-px bg-muted" style={{left:position(mid!)}}/>
-                  {Number.isFinite(current[i]) && <span className={"absolute -top-1 size-3 -translate-x-1/2 rounded-full bg-current "+tone} style={{left:position(current[i])}}/>}
-                </div>
-                <div className="flex justify-between gap-2"><span>{t("Min","最低")} {display(lo,i)}</span><span>{t("Median","中位数")} {display(mid!,i)}</span><span>{t("Max","最高")} {display(hi,i)}</span></div>
-              </>:loading?"…":xs.length===1?t("One year available","仅一年可用")+" · "+display(xs[0],i):"—"}</td>
-              <td className="text-left">{peer!=null?"Damodaran "+display(peer,i):"—"}</td>
+            const first=series.findIndex(Number.isFinite);
+            return <tr key={i}><th><Term id={ids[i]} label={tr(name)} tip={explanation}/></th>
+              {series.map((v,j)=><td key={j}><span className="block">{loading?"…":display(v,i)}</span><Move from={series[j-1]} to={v} rate={higher}/></td>)}
+              <td className={"whitespace-nowrap font-bold "+tone}><span className="block text-base">{display(current[i],i)}</span><Move from={series.at(-1)} to={current[i]} rate={higher}/></td>
+              <td>{first<0?"—":<><b className="block"><Move from={series[first]} to={current[i]} rate={higher} large/></b><span className="block text-[11px] text-muted">{t("since FY","自 FY")}{table.years[first]}</span></>}</td>
+              <td className="text-[11px] text-muted">{historyValid&&<span className="block">{t("Own median","自身中位数")} {display(mid!,i)}</span>}{peer!=null&&<span className="block">{t("Industry","行业")} {display(peer,i)}</span>}{!historyValid&&peer==null&&"—"}</td>
             </tr>;
           })}
+          {group===2&&<tr><td colSpan={table.years.length+4} className="!text-left text-[11px] leading-5 text-muted">{t("Small figures show the change from the column before. Multiples change in percent, yields in percentage points. Green means no more expensive than the reference, red means more expensive, gray cannot be compared. The reference is the company’s own median, or the industry when its history is too short.",
+            "小字为相对前一列的变化，倍数用百分比，收益率用百分点。绿色表示不比参考值贵，红色表示更贵，灰色无法比较。参考值优先用公司自身中位数，历史不足时用行业水平。")}{benchmark?" Damodaran "+year:""}</td></tr>}
         </tbody>)}
       </table>
     </div>
+  </div>;
+}
+
+const isYield=(i:number)=>i===6||i>=8;
+function Move({from,to,rate,large=false}:{from?:number;to:number;rate:boolean;large?:boolean}){
+  const t=useLabels();
+  if(from==null||!Number.isFinite(from)||!Number.isFinite(to)||(!rate&&from<=0))return large?<>—</>:null;
+  const d=Math.round((rate?to-from:to/from-1)*1000)/10;
+  return <span className={large?"num":"num block text-[11px] font-normal text-muted"}>{d>0?"+":d<0?"−":""}{fmt(Math.abs(d),1)}{rate?t(" pp"," 个百分点"):"%"}</span>;
+}
+
+// One sentence on where the multiples went, using only measures with a valid start and end.
+export function multipleTrend(past:number[][],current:number[],t:(en:string,zh:string)=>string){
+  const moves=current.flatMap((now,i)=>{
+    const start=past.map(row=>row[i]).find(Number.isFinite);
+    return start!=null&&start>0&&Number.isFinite(now)?[(isYield(i)?start/now:now/start)-1]:[];
+  }).filter(Number.isFinite);
+  if(moves.length<3)return t("There is too little history to say how the valuation has moved.","历史数据不足，暂时看不出估值的变化方向。");
+  const up=moves.filter(v=>v>.05).length,down=moves.filter(v=>v<-.05).length;
+  return up>moves.length*.6?t("The shares have become more expensive over three years. The price rose faster than profit, cash or assets.","近三年股票变贵了：股价涨得比利润、现金和资产都快。"):
+    down>moves.length*.6?t("The shares have become cheaper over three years. Profit, cash or assets grew faster than the price.","近三年股票变便宜了：利润、现金和资产的增长跑赢了股价。"):
+    up&&down?t("The measures disagree. Profit, cash and assets moved at different speeds, so check which one the business depends on.","各指标方向不一致：利润、现金和资产的变化快慢不同，要看哪一个对这门生意最关键。"):
+      t("The valuation is close to where it was three years ago. The price roughly followed the business.","估值和三年前差不多，股价大体跟着业绩走。");
+}
+
+// What the market price asks for, compared with the growth entered by the reader.
+export function ImpliedGrowth({implied,base,value,price,history}:{implied:number|null;base:number;value:number;price:number;history?:number}){
+  const t=useLabels();
+  if(!(price>0))return <p className={hint}>{t("A share price is needed.","需要先取得股价。")}</p>;
+  if(implied==null)return <div className={panel+" text-sm leading-7"}>{t("No growth rate between −90% and 200% explains today’s price with these assumptions. Check the cash margin and discount rate first.",
+    "在 −90% 到 200% 之间，找不到能解释现在股价的增速。先检查现金流率和折现率是否合理。")}</div>;
+  const d=implied-base,near=Math.abs(d)<.01,high=d>0;
+  return <div className={panel+" space-y-4"} data-testid="implied-growth">
+    <div><div className="text-xs text-muted"><Term id="implied" label={t("Implied annual growth","隐含年均增速")}/></div><strong className="num text-2xl">{pct(implied)}</strong></div>
+    <Points rows={[
+      {label:t("What is it?","这是什么"),claim:t("It is the growth the market is already paying for.","它是现在的股价里，已经包含的增长要求。"),
+        why:t("A DCF normally starts with growth and ends with a value. Here it runs backwards: start from today’s price and ask how fast sales must grow each year for five years to justify it. Everything else stays as you set it.",
+          "DCF 平时是先假设增速，再算出值多少钱。这里倒过来：从现在的股价出发，反问未来五年收入每年要涨多快，这个价格才算合理。其他假设都不变。")},
+      {label:t("Compared with your base growth","和基准增速比"),
+        claim:near?t("The market and your base case expect about the same growth.","市场的要求和你的基准假设差不多。"):high?t("The market asks for more growth than your base case.","市场要求的增长，比你的基准假设更高。"):t("The market asks for less growth than your base case.","市场要求的增长，比你的基准假设更低。"),
+        why:near?t("The price already reflects the base case. A good return needs the company to do better than you assumed.","股价基本反映了基准情况。想赚得更多，公司要做得比你假设的更好。"):
+          high?t("Good news is already in the price. If growth only reaches the base case, the shares look too expensive. Either the market is too hopeful or your assumption is too cautious, so look for evidence of faster growth.",
+            "好消息已经提前算进股价。如果增长只达到基准水平，股价就偏贵。要么是市场太乐观，要么是你的假设太保守，关键是找到增长能更快的证据。"):
+          t("Expectations are low. If growth merely reaches the base case, the shares look too cheap. Before calling it a bargain, find out what the market is worried about.",
+            "市场的期待不高。只要增长达到基准水平，股价就显得便宜。但先别急着当成捡便宜，要弄清市场在担心什么。"),
+        data:[t("Implied ","隐含 ")+pct(implied),t("Base ","基准 ")+pct(base),t("Gap ","相差 ")+fmt(d*100,1)+t(" pp"," 个百分点"),history!=null&&t("Last three years ","过去三年实际 ")+pct(history)].filter(Boolean).join(" · ")},
+      {label:t("Effect on the DCF value","对 DCF 估值的影响"),
+        claim:near?t("The DCF value and the price are close.","DCF 估值和股价接近。"):high?t("This is why the DCF value is below the price.","这就是 DCF 估值低于股价的原因。"):t("This is why the DCF value is above the price.","这就是 DCF 估值高于股价的原因。"),
+        why:t("Faster growth means more cash in every later year, so the value rises. Raise the base growth to the implied rate and the DCF value equals the price. The wider the gap between the two rates, the further the value sits from the price. A small change in margin or discount rate also moves the implied rate, so read it as a range, not a precise forecast.",
+          "增速越高，以后每一年的现金都越多，估值就越高。把基准增速调到隐含增速，DCF 估值就正好等于股价。两个增速差得越多，估值和股价就离得越远。现金流率或折现率稍微一变，隐含增速也会跟着变，所以把它当作大致范围，不要当成精确预测。"),
+        data:t("Base value ","基准估值 ")+usd(value)+" · "+t("Share price ","股价 ")+usd(price)}
+    ]}/>
   </div>;
 }
 
@@ -178,7 +218,6 @@ export function ValuationSummary({model,base,simulation,price,stamp,signals,impl
   const zones=[t("Buy zone","买入参考区"),t("Watch zone","观望区"),t("Sell zone","卖出参考区")];
   const facts=screenFacts(signals,t("en","zh"));
   const passed=facts?.filter(f=>f.checks.every(([,s])=>s==="pass")).map(f=>f.style)??[];
-  const failed=facts?.flatMap(f=>f.checks.filter(([,s])=>s==="fail").map(([name])=>name))??[];
   const risk=facts?.at(-1)?.checks.filter(([,s])=>s==="fail").map(([name])=>name)??[];
   const defensiveMissing=!facts||facts.at(-1)?.checks.some(([,s])=>s==="missing");
   const mults=["P/E","EV/EBITDA","P/FCF"];
@@ -192,42 +231,47 @@ export function ValuationSummary({model,base,simulation,price,stamp,signals,impl
     (caution?t("Discount reached · wait for confirmation","已进入折价区，仍需验证基本面"):t("Discount and operating screens align","达到折价要求，基本面筛选支持进一步研究")):
     bands.zone===1?t("Watch · wait for a larger discount","观望，等待更有吸引力的价格"):t("Above the sell threshold · avoid adding","达到卖出参考线，暂不宜追买");
   const gap=dist && quoted?dist.p50/price-1:null;
+  const join=(...parts:(string|false|null|undefined)[])=>parts.filter(Boolean).join(" · ");
+  const comma=t(", ","、");
+  const reading=assess(signals,t("en","zh"));
+  const ask=implied==null?null:implied-model.growth;
+  // Each point closes one question, so the headline can be traced back to its parts.
+  const reasons:PointRow[]=[
+    {label:t("Is it a good business?","生意好不好"),claim:review?.overall,why:review?.drivers?.why,
+      data:report&&join("FY"+report.latest_fiscal_year,t("Revenue growth ","营收同比 ")+pct(observed("revenue_yoy")),t("Operating margin ","营业利润率 ")+pct(observed("operating_margin")),t("FCF margin ","自由现金流率 ")+pct(margin))},
+    {label:t("Is the price attractive?","价格合不合适"),
+      claim:gap==null?undefined:bands?.zone===0?t("The price leaves a margin of safety against the estimated value.","现在的价格低于估值，留出了安全边际。"):
+        bands?.zone===2?t("The price is above even the optimistic end of the estimates.","现在的价格已经高过偏乐观的估值。"):
+        gap>=0?t("The price is a little below the estimated value, but the cushion is too thin.","价格略低于估值，但安全垫还不够厚。"):t("The price is above the estimated value, though still within a normal range.","价格高于估值，但还在合理范围内。"),
+      why:cheap.length&&!rich.length?t("Common multiples agree that it costs no more than usual.","常用倍数也显示，它不比平时贵。"):
+        rich.length&&!cheap.length?(bands?.zone===0?t("Common multiples disagree and look expensive, so check whether the assumed cash margin is too generous.","但常用倍数偏贵，和估值结果矛盾，先查现金流率是不是假设得太高。"):t("Common multiples also look more expensive than usual.","常用倍数也比平时贵。")):
+        cheap.length?t("Against its own history the multiples are split: "+cheap.join(comma)+" look fine, "+rich.join(comma)+" look expensive. Trust the one closest to cash.","和自己的历史比，倍数之间有分歧："+cheap.join(comma)+" 不贵，"+rich.join(comma)+" 偏贵。更该相信贴近现金的那个。"):undefined,
+      data:dist&&quoted?join(t("Price ","股价 ")+usd(price),t("DCF median ","DCF 中位数 ")+usd(dist.p50),t("Bear / bull ","悲观 / 乐观 ")+usd(simulation!.bear)+" / "+usd(simulation!.bull)):undefined},
+    {label:t("What does the price assume?","股价要求什么"),
+      claim:ask==null?undefined:Math.abs(ask)<.01?t("The price assumes about what the base case assumes.","股价的要求和基准假设差不多。"):ask>0?t("The price needs faster growth than the base case, so disappointment would hurt.","股价要求比基准更快的增长，一旦达不到，容易下跌。"):
+        t("The price needs less growth than the base case, so the bar is low.","股价要求的增长低于基准，门槛不高。"),
+      why:ask==null?undefined:growth!=null&&implied!>growth+.01?t("It is also faster than the company managed in the last three years. Something new has to drive it.","而且比公司过去三年做到的还快，必须有新的增长来源。"):
+        growth!=null?t("The company has grown at least that fast in the last three years. The question is whether it can keep going.","公司过去三年达到过这个速度，关键是能不能继续。"):undefined,
+      data:ask==null?undefined:join(t("Required ","要求 ")+pct(implied),t("Base ","基准 ")+pct(model.growth),growth!=null&&t("Last three years ","过去三年 ")+pct(growth))},
+    {label:t("Which strategy does it fit?","适合哪种策略"),claim:reading?.conclusion,why:reading?.points.find(p=>p.label===t("What does this teach?","对投资的启示"))?.claim},
+    {label:t("What could go wrong?","最大的风险"),claim:review?.exposure?.claim??(risk.length?t("Debt and liquidity checks need attention first.","首先要留意偿债和流动性。"):undefined),
+      why:join(review?.exposure?.why)||undefined,
+      data:join(risk.length>0&&t("Missed debt checks: ","未达标的偿债指标：")+risk.join(comma),defensiveMissing&&t("Some debt data is missing","部分偿债数据缺失"),alerts.length>0&&t("Warning checks to review: ","待核实预警：")+alerts.length)||undefined},
+    {label:t("What would change this view?","什么会改变结论"),
+      claim:bands?.zone===0?t("The view weakens if cash flow turns out to be temporary.","如果现金流只是暂时的，这个结论就不成立。"):
+        bands?.zone===2?t("The view improves if growth proves faster than assumed or the price falls.","如果增长被证明更快，或者股价回落，结论就会变好。"):t("A lower price or stronger cash flow would make it attractive.","价格更低，或者现金流更强，才会变得有吸引力。"),
+      why:review?.monitor?.claim,
+      data:bands&&quoted&&bands.zone===1?t("Buy zone starts at ","买入参考线 ")+usd(bands.buy)+t(", "+pct(1-bands.buy/price)+" below the price","，比股价低 "+pct(1-bands.buy/price)):undefined}
+  ];
   return <section className={panel+" space-y-4"}>
     <div className="space-y-2 border-b border-line pb-4" aria-live="polite">
       <h3 className={"text-lg font-bold "+(bands?.zone===2?"text-down":bands?.zone===0&&!caution?"text-up":"")}>{decision}</h3>
-      {bands&&quoted&&<p className="text-sm leading-6">{t("Close ","收盘价 ")}<b>{usd(price)}</b> · {t("Base value ","基准估值 ")}{usd(base.value)}
-        {bands.zone===1&&t(". A decline of "+pct(1-bands.buy/price)+" would reach the buy threshold.","。股价还需回落 "+pct(1-bands.buy/price)+" 才达到买入参考线。")}
-        {bands.zone===2&&t(". If already invested, reassess the growth assumptions and consider reducing exposure.","。已有持仓可复核增长预期，若基本面不足以支撑当前价格，可考虑减仓。")}
-        {bands.zone===0&&t(". The discount meets the margin-of-safety rule. Check whether cash flow is sustainable before acting.","。当前折价符合安全边际要求，买入前仍需确认现金流能否持续。")}</p>}
+      {bands?.zone!=null&&<p className="text-sm leading-7">{
+        bands.zone===0?(caution?t("The price is low enough, but some evidence is still weak. Settle the points marked below before acting.","价格够低了，但有些依据还不够扎实。先把下面的疑点查清楚，再做决定。"):t("The price is low enough and the business checks support it. Confirm that cash flow can last.","价格够低，经营指标也支持。最后确认现金流能不能持续。")):
+        bands.zone===1?t("The price is neither cheap nor extreme. Waiting costs little, and a lower price would give you room for error.","价格不算便宜，也不算离谱。等一等代价不大，更低的价格能给你留出犯错的空间。"):
+          t("The price already counts on a very good outcome. If you own it, recheck the growth you are relying on. If you do not, there is no need to hurry.","股价已经把很好的结果算进去了。已经持有的，重新检查增长是否靠得住；还没买的，不用着急。")}</p>}
     </div>
-    <div className="space-y-3 text-sm leading-6" data-testid="investment-reasoning">
-      <h4 className="font-semibold">{t("Business evidence","经营依据")}</h4>
-      {review?.overall&&<p>{review.overall}</p>}
-      {review?.drivers&&<p>{review.drivers}</p>}
-      {report&&<p>FY{report.latest_fiscal_year} · {t("Revenue growth","营收同比")} {pct(observed("revenue_yoy"))} · {t("Operating margin","营业利润率")} {pct(observed("operating_margin"))} · {t("FCF margin","自由现金流率")} {pct(margin)} · {t("Net debt / EBITDA","净债务 / EBITDA")} {observed("net_debt_to_ebitda")!=null?fmt(observed("net_debt_to_ebitda"))+"×":"—"}</p>}
-      <h4 className="border-t border-line pt-3 font-semibold">{t("Relative valuation and screens","相对估值与策略验证")}</h4>
-      {relative&&<p>{cheap.length>0&&t("At or below the reference · ","不高于参考倍数 · ")+cheap.join("、")}{rich.length>0&&t(" Above the reference · "," 高于参考倍数 · ")+rich.join("、")}
-        {cheap.length+rich.length>0?t(". The reference is the historical median when usable, otherwise the industry benchmark. ","。优先与历史中位数比较，历史不足时参考行业基准。"):t("No comparable positive multiples.","缺少有效可比倍数。")}
-        {bands?.zone===0&&rich.length>=2&&t("The DCF discount conflicts with the multiples. Recheck the assumed cash margin.","折现估值显示折价，但多数可比倍数偏高，应先复核现金流率假设。")}
-        {bands?.zone===2&&cheap.length>=2&&t("Low multiples alone cannot bridge the gap to cash value.","相对倍数虽低，现金流估值仍不足以支持现价。")}</p>}
-      {facts&&<p className="text-sm leading-6">{passed.length?t("All three checks pass in ","三项指标全部达标的策略有 ")+passed.join(t(", ","、"))+t(". ","。"):t("No strategy passes all three checks. ","没有策略同时满足三项筛选条件。")}
-        {failed.length>0&&t("Recheck ","重点复核 ")+[...new Set([...risk,...failed])].slice(0,3).join(t(", ","、"))+t(".","。")}
-        {defensiveMissing&&t(" Some debt checks are missing.","偿债指标存在缺项。")}
-        {t(" Screens add context. Only DCF sets the price bands.","筛选结果用于检查风险，价格区间仅由 DCF 模拟得出。")}</p>}
-      <h4 className="border-t border-line pt-3 font-semibold">{t("What the price requires","现价需要怎样的增长")}</h4>
-      {implied==null&&<p>{t("No implied growth solution for these inputs.","当前参数下无法反推隐含增速。")}</p>}
-      {implied!=null&&<p>{t("The close implies annual sales growth of ","当前收盘价隐含的前五年营收年均增速为 ")}{pct(implied)}{t(" for five years vs. ","，基准假设为 ")}{pct(model.growth)}{t(". Monitor sales growth and cash margins together.","。后续重点看营收增速和自由现金流率能否同时达到假设。")}</p>}
-      <p>{growth!=null&&<>{t("Historical three-year sales CAGR","历史营收三年复合增速")} {pct(growth)} · </>}{t("Assumed FCF margin","假设自由现金流率")} {pct(model.margin)}
-        {stretched&&t(". The price requires faster growth than the base case or the model relies on a higher cash margin than reported. Recheck both assumptions.","。隐含增速超过基准，或模型采用了高于最近财年的现金流率。应验证销量、售价及资本开支能否支持这些假设。")}</p>
-      {review?.interim&&<p><b>{t("Latest interim filing","最新季报")} · </b>{review.interim}</p>}
-      <h4 className="border-t border-line pt-3 font-semibold">{t("Risks and decision triggers","风险与判断调整条件")}</h4>
-      {review?.exposure&&<p>{review.exposure}</p>}
-      {alerts.length>0&&<p>{t("Annual warning checks to review","年报预警待核实")} · {alerts.length}</p>}
-      {review?.monitor&&<p>{review.monitor}</p>}
-      <p>{risk.length||defensiveMissing?t("Verify cash, interest costs and maturities before relying on a valuation discount.","先核对可动用现金、利息和到期债务，再判断估值折价能否覆盖风险。"):
-        t("If growth slows while cash margins weaken, lower both assumptions and recalculate the bands.","若营收放缓且现金流率走弱，需同步调低两项假设，再重算价格区间。")}</p>
-      {simulation&&quoted&&<p className={hint}>{t("Bear case","悲观情景")} {usd(simulation.bear)} ({pct(simulation.bear/price-1)}) · {t("Bull case","乐观情景")} {usd(simulation.bull)} ({pct(simulation.bull/price-1)}) {t("relative to close","相对收盘价")}</p>}
-    </div>
+    <div data-testid="investment-reasoning"><Points rows={reasons}/></div>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="text-sm font-semibold">{t("12-month base value · unchanged assumptions","12 个月后每股估值 · 假设不变")} <MetricInfo id="forecast" label={t("12-month estimate","十二个月估值")}/></h3>
       {quoted && <span className={hint}>{stamp} · {t("Close","收盘价")} {usd(price)}</span>}
@@ -239,12 +283,13 @@ export function ValuationSummary({model,base,simulation,price,stamp,signals,impl
       </span>}
     </div>
     {bands && dist ? <>
-      <p className="text-sm leading-6">
+      {bands.zone!=null&&<p className="text-[15px] font-semibold leading-7">{t("Today’s price sits in the "+zones[bands.zone].toLowerCase()+".","现在的股价处在"+zones[bands.zone]+"。")}</p>}
+      <p className={hint}>
         {t("The current DCF median is ","当前 DCF 每股估值中位数为 ")}<b>{usd(dist.p50)}</b>
         {t(". The middle 80% of simulations span ","，中间 80% 的模拟结果落在 ")}{usd(dist.p10)} – {usd(dist.p90)}{t(".","。")}
         {gap!=null && bands.zone!=null && t(
-          " The median is "+pct(Math.abs(gap))+(gap>=0?" above":" below")+" the close, which falls in the "+zones[bands.zone].toLowerCase()+".",
-          "中位数较收盘价"+(gap>=0?"高 ":"低 ")+pct(Math.abs(gap))+"，当前股价位于"+zones[bands.zone]+"。")}
+          " The median is "+pct(Math.abs(gap))+(gap>=0?" above":" below")+" the close.",
+          "中位数较收盘价"+(gap>=0?"高 ":"低 ")+pct(Math.abs(gap))+"。")}
       </p>
       <div className="grid gap-2 sm:grid-cols-3">
         {["≤ "+usd(bands.buy),"> "+usd(bands.buy)+" "+t("and","且")+" < "+usd(bands.sell),"≥ "+usd(bands.sell)].map((range,i)=>

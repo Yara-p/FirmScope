@@ -3,9 +3,9 @@ import {investorVoice} from "./pages-insights";
 import {ExpandScope,Expandable} from "./components/research/Expand";
 import {hint,panel,pct,useLabels} from "./pages-common";
 import type {Brief} from "./pages-business";
-import type {Review,Translations} from "./pages-review";
+import type {Review} from "./pages-review";
 import type {Report} from "./pages-research";
-import MetricInfo from "./components/MetricInfo";
+import {Points,type PointRow} from "./pages-points";
 
 type Answer=Brief["strategy"][number];
 function Disclosure({item}:{item:Answer}){
@@ -14,6 +14,7 @@ function Disclosure({item}:{item:Answer}){
   return <Expandable head={()=><span className="leading-6">{investorVoice(item.text)}</span>}
     body={<div className="my-2 space-y-1 border-l-2 border-line pl-3">
       <p>{investorVoice(item.extra)}</p>
+      {item.points?.map(([label,copy])=><p key={label} className="leading-6"><b className="mr-2 text-xs text-good">{label}</b>{copy}</p>)}
       {item.implication&&<p className="text-sm leading-6"><b className="mr-2 text-xs text-muted">{t("Investor check","投资观察")}</b>{investorVoice(item.implication)}</p>}
       {item.url?<a href={item.url} target="_blank" rel="noreferrer" className="text-xs text-good hover:underline">{item.label} ↗</a>:item.label}
     </div>}/>;
@@ -39,15 +40,15 @@ export function BusinessBrief({brief,loading,retry,strategy=false}:{
     </div>
     {strategy?<ol className="divide-y divide-line">
       {brief.strategy.map((item,i)=><li key={item.original} className="flex items-start gap-3 py-3">
-        <span className="num rounded-md bg-good-soft px-2 py-1 text-xs font-semibold text-good">0{i+1}</span>
+        <span className="num rounded-md bg-good-soft px-2 py-1 text-xs font-semibold text-good">{i+1}</span>
         <div className="min-w-0 flex-1"><Disclosure item={item}/></div>
       </li>)}
     </ol>:<dl className="divide-y divide-line">
       {brief.fields.map(([heading,items])=><div key={heading} className="grid items-start gap-1.5 py-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
         <dt className="pt-0.5 text-xs font-semibold leading-5 text-muted">{heading}</dt>
-        <dd className="min-w-0 space-y-1">
-          {items.map(item=><div key={item.original+item.text} className="flex gap-2">{!item.extra&&<span aria-hidden="true" className="leading-6 text-good">•</span>}<Disclosure item={item}/></div>)}
-        </dd>
+        <dd className="min-w-0"><ol className="space-y-1">
+          {items.map((item,i)=><li key={item.original+item.text} className="flex gap-2"><span className="num w-4 shrink-0 text-right font-semibold leading-6 text-good">{i+1}</span><div className="min-w-0 flex-1"><Disclosure item={item}/></div></li>)}
+        </ol></dd>
       </div>)}
     </dl>}
   </div>}</ExpandScope>;
@@ -73,44 +74,29 @@ export function annualSignals(report:Report){
 }
 
 export function Assessment({report,review,brief,url,loading,retry}:{
-  report:Report;review?:Review;brief?:Brief;translations?:Translations;url:string;loading:boolean;retry:()=>void
+  report:Report;review?:Review;brief?:Brief;url:string;loading:boolean;retry:()=>void
 }){
-  const t=useLabels(),fy=report.latest_fiscal_year;
-  const names:Record<string,string>={revenue_yoy:t("Revenue growth","营收同比"),operating_margin:t("Operating margin","营业利润率"),
+  const t=useLabels();
+  const names:Record<string,string>={revenue_yoy:t("Revenue","营收"),operating_margin:t("Operating margin","营业利润率"),
     net_margin:t("Net margin","净利率"),fcf_margin:t("FCF margin","自由现金流率")};
-  const signals=annualSignals(report);
+  const moves=annualSignals(report).map(({id,delta})=>names[id]+" "+(delta>0?"+":"")+delta.toFixed(1)+(id==="revenue_yoy"?"%":t(" pp"," 个百分点"))).join(" · ");
   const {quality}=annualReading(report,t("en","zh")==="en");
   const lead=!report.annualChanged?brief?.sensitivity?.[0]:undefined;
-  const concentration=lead&&lead.impact<=.1?t(lead.name+" contributes "+pct(lead.impact*10)+" of sales. A 10% drop in this line alone would reduce total sales by "+pct(lead.impact)+". ",
-    lead.name+" 占营收 "+pct(lead.impact*10)+"。若该业务收入下降 10%，其他业务不变，总营收将减少 "+pct(lead.impact)+"。"):"";
-  const sections=[
-    [t("Business and demand","商业模式与需求"),concentration+(review?.business??"")],
-    [t("What drove the results","业绩驱动"),review?.drivers],
-    [t("Earnings quality and warning signs","盈利质量与预警"),quality],
-    [t("Execution and reinvestment","战略落地与再投入"),review?.strategy],
-    [t("Downside scenario","下行情景"),review?.exposure],
-    [t("Interim update","最新季报追踪"),review?.interim],
-    [t("What would change the assessment","下期验证"),review?.monitor??(review?t("Compare the next period’s operating and free cash flow margins. If operating margin improves while cash margin slips, inspect receivables and capital spending before assuming a durable recovery.","下期将营业利润率与自由现金流率对照。若前者改善、后者下滑，先查应收账款和资本开支，再判断盈利修复能否持续。"):undefined)]
+  const share=lead&&lead.impact<=.1?t("Largest line: "+lead.name+", "+pct(lead.impact*10)+" of sales","最大业务："+lead.name+"，占营收 "+pct(lead.impact*10)):undefined;
+  const rows:PointRow[]=[
+    {label:t("How good is the business?","这门生意怎么样"),...review?.business,data:share},
+    {label:t("What moved the results?","业绩为什么变化"),...review?.drivers,data:moves},
+    {label:t("Can the profit be trusted?","利润可不可靠"),claim:quality.claim||review?.quality?.claim,why:review?.quality?.why,data:quality.data},
+    {label:t("Will the strategy work?","战略能不能兑现"),...review?.strategy},
+    {label:t("What could go wrong?","最大的风险在哪"),...review?.exposure},
+    {label:t("What does the latest quarter say?","最新季度有什么变化"),...review?.interim},
+    {label:t("What should I watch next?","接下来盯什么"),...review?.monitor}
   ];
-
   return <div className={panel+" space-y-4"} data-testid="overall-review">
-    {review?<p className="text-[15px] font-semibold leading-7">{review.overall}</p>:
+    {review?<p className="text-base font-bold leading-7">{review.overall}</p>:
       <p role="status" className={hint}>{loading?t("Assessing the results…","正在分析经营表现…"):t("Assessment unavailable.","综合分析暂不可用。")}
       {!loading&&<button className="ml-2 text-good" onClick={retry}>{t("Retry","重试")}</button>}</p>}
-    {!!signals.length&&fy&&<div className="space-y-2">
-      <p className={hint}>FY{fy} {t("vs.","较")} FY{fy-1} · {t("Change","变动")}</p>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        {signals.map(({id,delta})=><div key={id} className="rounded-lg bg-page p-3">
-          <div className="flex items-start justify-between gap-1 text-xs text-muted">{names[id]}<MetricInfo label={names[id]} id={id}/></div>
-          <b className={"num text-lg "+(delta>0?"text-up":delta<0?"text-down":"")}>{delta>0?"+":""}{delta.toFixed(2)}
-            <span className="text-xs">{id==="revenue_yoy"?"%":t(" pp"," 个百分点")}</span></b>
-        </div>)}
-      </div>
-    </div>}
-    {sections.map(([label,text])=>text&&<div key={label} className="grid items-start gap-1 sm:grid-cols-[8rem_minmax(0,1fr)]">
-      <h4 className="text-xs font-semibold leading-7 text-muted">{label}</h4>
-      <p className="text-sm leading-7">{text}</p>
-    </div>)}
+    <Points rows={review?rows:rows.slice(2,3)}/>
     <div className={"flex flex-wrap gap-4 border-t border-line pt-3 "+hint}>
       <a href={url} target="_blank" rel="noreferrer" className="text-good">{t("Annual filing","年报依据")} ↗</a>
       {review?.interim&&report.filings.filter(f=>f.form==="10-Q").map(f=><a key={f.accession_number} href={f.document??f.url} target="_blank" rel="noreferrer" className="text-good">10-Q · {f.filing_date} ↗</a>)}

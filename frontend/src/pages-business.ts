@@ -1,15 +1,16 @@
 import {definedMix} from "./pages-mix.ts";
 import type { Summary, Topic } from "./pages-evidence";
+import type { Primer, PrimerKey } from "./pages-primer";
 import type { Filings } from "./pages-research";
 import type { Translations } from "./pages-review";
 
 type Topics=Record<string,string[]>;
-export type Narratives=Partial<Record<"10-K"|"10-Q",{accession:string;notes?:import("./pages-financial-notes").FinancialNotes;topics:Topics;context?:{research?:import("./pages-insights").Reading;business:string[];discussion:string[];shares?:string[];regions?:Record<string,string>};riskDetails?:Record<string,string[]>;groups?:import("./pages-contributions").ContributionGroup[]}>>;
+export type Narratives=Partial<Record<"10-K"|"10-Q",{accession:string;notes?:import("./pages-financial-notes").FinancialNotes;topics:Topics;context?:{primer?:import("./pages-primer").Passage[];research?:import("./pages-insights").Reading;business:string[];discussion:string[];shares?:string[];regions?:Record<string,string>};riskDetails?:Record<string,string[]>;groups?:import("./pages-contributions").ContributionGroup[]}>>;
 
 // Report retrieval tags are deliberately not display categories. Only validated
 // model rows can become bullets. Original sentences live behind disclosure controls.
 export function businessProfile(data:Filings|undefined,language:"en"|"zh"|"mix",summary?:Summary,
-  translations:Translations={},translating=false){
+  translations:Translations={},translating=false,primer?:Primer){
   const zh=language!=="en";
   const local=(line:string)=>!zh?line:Object.hasOwn(translations,line)?translations[line]:undefined;
   function current(form:"10-K"|"10-Q"){
@@ -92,16 +93,37 @@ export function businessProfile(data:Filings|undefined,language:"en"|"zh"|"mix",
     if(zh&&dep.text.includes(supplier[1])&&supplier[2]==="casino games")
       dep.text="线上赌场有相当一部分游戏由 "+supplier[1]+" 提供。";
   }
-  const fields=[
-    [zh?"商业模型":"Business model",model],
-    [zh?"产品与服务":"Products and services",offerings],
-    [zh?"客户群体":"Customers",rows("customers")],
-    [zh?"销售渠道":"Sales channels",channels],
-    [zh?"关键依赖":"Key dependencies",dependencies]
-  ] as const;
+  // Items written from the full business section replace the excerpt answers part by part.
+  const filing=data?.filings.find(f=>f.form==="10-K");
+  const passages=annual?.context?.primer??[];
+  type Row=(typeof model)[number]&{points?:[string,string][]};
+  const read=(key:PrimerKey,fallback:Row[]=[]):Row[]=>{
+    const items=primer?.[key];
+    if(!items?.length||!filing)return fallback;
+    return items.map(item=>{
+      const source=passages[item.ids[0]-1]?.[1]??"";
+      const document=filing.document||filing.url;
+      // A short verbatim opening is enough for the browser to find the paragraph.
+      const quote=source.split(" • ")[0].split(" ").slice(0,14).join(" ");
+      const points:[string,string][]=[];
+      if(item.effect)points.push([key==="strategy"?(zh?"怎么起作用":"How it should pay off"):(zh?"一旦出问题":"If it fails"),item.effect]);
+      if(item.check)points.push([zh?"怎么验证":"How to check",item.check]);
+      return {text:wording(item.title,source),extra:wording(item.detail,source),...(points.length?{points}:{}),original:key+item.title,detail:"",
+        label:(filing.reportedForm??"10-K")+" · "+filing.filing_date,url:document?document+(quote?"#:~:text="+encodeURIComponent(quote):""):undefined};
+    });
+  };
+  if(primer?.summary&&primer.model)intro={text:primer.summary,extra:undefined,original:"summary",detail:"",label:"",url:undefined};
+  const fields=([
+    [zh?"商业模型":"Business model",read("model",model)],
+    [zh?"产品与服务":"Products and services",read("products",offerings)],
+    [zh?"客户群体":"Customers",read("customers",rows("customers"))],
+    [zh?"销售渠道":"Sales channels",read("channels",channels)],
+    [zh?"竞争格局":"Competition",read("competition")],
+    [zh?"关键依赖":"Key dependencies",read("dependencies",dependencies)]
+  ] as [string,Row[]][]);
   const mix=(defined.length?defined:summary?.mix??[]).filter(m=>mixEvidence[m.id-1]?.accession===annual?.accession);
   const mixSource=mix.length?mixEvidence[mix[0].id-1]?.line:undefined;
-  return {mix,mixSource,intro,sensitivity,fields:fields.filter(([,items])=>items.length),strategy:rows("growth_focus"),
+  return {mix,mixSource,intro,sensitivity,fields:fields.filter(([,items])=>items.length),strategy:read("strategy",rows("growth_focus")),
     riskTitles:new Map(rows("risks").map(r=>[r.original,r.text])),groups,
     risks:annual?.topics.risks??quarter?.topics.risks,riskDetails:annual?.riskDetails,
     discussion:data?.annualChanged?[]:annual?.context?.discussion??[],hasQuarterText:!!quarter};

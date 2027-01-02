@@ -1,3 +1,4 @@
+import {strategyGuide,styleLesson} from "./strategy-guide.ts";
 // All numerical screening stays in the browser. The model receives only
 // the names of the tests and their three possible outcomes.
 export const strategies=[
@@ -27,7 +28,7 @@ export function screenFacts(code:string,lang="en"){
     ({p:"pass",f:"fail",x:"missing"} as Record<string,string>)[code[3*i+j]]])}));
 }
 export function screenText(raw:unknown,lang:string){
-  if(typeof raw!=="string"||raw.length<20||raw.length>1200||/[<>$%{}\d]|https?:|www\./i.test(raw))return;
+  if(typeof raw!=="string"||raw.length<20||raw.length>2000||/[<>$%{}\d]|https?:|www\./i.test(raw))return;
   if(lang==="zh"?!/\p{Script=Han}/u.test(raw)||/(?:[a-z]{2,} +){5}/i.test(raw):/\p{Script=Han}/u.test(raw))return;
   return raw.trim();
 }
@@ -35,6 +36,14 @@ export function relativeSignal(value:number,mid:number|null,peer:number|undefine
   const reference=mid!=null&&mid>0?mid:peer;
   if(!Number.isFinite(value)||(!higher&&value<=0)||!reference||!Number.isFinite(reference)||reference<=0)return;
   return higher?value>=reference:value<=reference;
+}
+
+// The thinking behind the two strategies that differ most, for the written commentary.
+export function contrast(facts:NonNullable<ReturnType<typeof screenFacts>>,lang:string){
+  const col=lang==="zh"?1:0;
+  const ranked=facts.map(({style,checks},i)=>({style,id:strategies[i][4][0] as string,n:checks.filter(([,s])=>s!=="missing").length,
+    passed:checks.filter(([,s])=>s==="pass").length})).filter(r=>r.n).sort((a,b)=>b.passed/b.n-a.passed/a.n||b.n-a.n);
+  return [...new Set([ranked[0],ranked.at(-1)!])].map(({style,id})=>({style,idea:strategyGuide[id].idea[col],mistake:strategyGuide[id].trap[col]}));
 }
 
 // Rank on observed checks only. Select examples before generation to keep
@@ -54,4 +63,49 @@ export function comparison(facts:NonNullable<ReturnType<typeof screenFacts>>,lan
   if(weak)parts.push(weak.style+(cn?"中未达标的指标为":" missed on ")+weak.missed.join(cn?"、":", "));
   if(!good||!weak)parts.push(cn?"可评估的各项结论一致。":"All available checks agree.");
   return parts;
+}
+
+
+// The cross-strategy reading: which style fits, why the styles disagree, what that
+// teaches and what to check. Built from pass and fail results only.
+export function assess(code:string,lang:string){
+  const facts=screenFacts(code,lang);
+  if(!facts)return;
+  const cn=lang==="zh",t=(en:string,zh:string)=>cn?zh:en;
+  const pick=(pair:readonly [string,string])=>pair[cn?1:0];
+  const and=(items:string[])=>items.join(t(", ","、"));
+  const rows=facts.map(({style,checks},i)=>({style,id:strategies[i][4][0] as string,checks,
+    missed:checks.filter(([,s])=>s==="fail").map(([name])=>name),
+    passed:checks.filter(([,s])=>s==="pass").length,n:checks.filter(([,s])=>s!=="missing").length})).filter(r=>r.n);
+  const ranked=[...rows].sort((a,b)=>b.passed/b.n-a.passed/a.n||b.n-a.n);
+  const best=ranked[0],worst=ranked.at(-1)!;
+  const fits=rows.filter(r=>r.n===3&&r.passed===3);
+  const gap=best.passed/best.n-worst.passed/worst.n;
+  const g=strategyGuide[best.id],w=strategyGuide[worst.id];
+  const conclusion=gap<.01?(best.passed===best.n?t("Every strategy with data approves. The case does not depend on one way of looking.","有数据的策略都认可它，这个判断不依赖某一种看法。"):
+      best.passed?t("No strategy clearly stands out. The company is average from most angles.","没有哪种策略特别合适，从多数角度看都算中规中矩。"):
+      t("No strategy approves. There is no style under which the current case is strong.","没有一种策略认可它，目前找不到站得住的买入理由。")):
+    fits.length?t("It fits "+and(fits.map(r=>r.style))+" best and "+worst.style+" least.","它最符合"+and(fits.map(r=>r.style))+"，最不符合"+worst.style+"。"):
+      t("No strategy is fully satisfied. "+best.style+" comes closest and "+worst.style+" is furthest away.","没有策略完全满足。最接近的是"+best.style+"，差得最远的是"+worst.style+"。");
+  const points:{label:string;claim:string;why?:string;data?:string}[]=[];
+  if(gap>=.01){
+    points.push({label:t("Why do they disagree?","策略之间为什么看法不同"),
+      claim:t("They ask different questions, so both can be right.","它们问的问题不一样，所以两边可以同时成立。"),
+      why:t(best.style+" leans in favour because "+pick(g.likes)+". "+worst.style+" objects because "+pick(w.doubts)+".",
+        best.style+"更认可它，因为"+pick(g.likes)+"。"+worst.style+"不认可，因为"+pick(w.doubts)+"。")});
+    const lesson=pick(styleLesson(best.id,worst.id)),cut=lesson.search(cn?/。/:/\.\s/)+1;
+    points.push({label:t("What does this teach?","对投资的启示"),claim:lesson.slice(0,cut).trim(),why:lesson.slice(cut).trim()});
+  }
+  const suited=fits.length?fits:best.passed?[best]:[];
+  const alike=suited.some(r=>r.style===worst.style);
+  if(suited.length)points.push({label:t("Who might it suit?","适合什么样的投资者"),
+    claim:t("It is a better match for "+pick(strategyGuide[suited[0].id].suits)+".","更适合"+pick(strategyGuide[suited[0].id].suits)+"。"),
+    why:gap>=.01&&!alike?t("It is a weaker match for "+pick(w.suits)+". Decide first which kind of return you want, then judge the company by that strategy.",
+      "对"+pick(w.suits)+"来说就不太合适。先想清楚自己要哪种回报，再用对应的策略去判断，不要看到哪项达标就用哪项当理由。"):undefined});
+  const target=worst.missed.length?worst:undefined;
+  points.push({label:t("What to check next","下一步查什么"),
+    claim:target?t("Start with the weakest link: "+and(target.missed)+".","先查最弱的一环："+and(target.missed)+"。"):t("Check whether these results can last.","确认这些好结果能不能持续。"),
+    why:pick(strategyGuide[(target??best).id][target?"fix":"trap"]),
+    data:rows.map(r=>r.style+" "+r.passed+"/"+r.n).join(" · ")});
+  return {conclusion,points};
 }

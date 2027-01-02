@@ -2,13 +2,13 @@ import type {Filings} from "./pages-research";
 import {addsDetail} from "./pages-mix.ts";
 
 export type Reading={drivers:string[];strategy?:string[];economics?:string[]};
-export type RiskNote={title:string;exposure:string;impact:string;monitor:string};
+export type RiskNote={title:string;core:string;exposure:string;impact:string;monitor:string};
 export type RiskNotes=Record<string,RiskNote>;
 
 // The original source remains unchanged for citations and digest checks.
 export function investorVoice(value:string,symbol="The business"){
   if(!value)return value;
-  const text=(/高尔夫|球杆|开球木/.test(value)?value.replace(/驱动器/g,"开球木杆"):value).trim().replace(/[；;]/g,s=>s==="；"?"。":". ").replace(/\bthe company\b/gi,(word)=>word[0]==="T"?"The business":"the business").replace(/(?:我们|本集团|本公司|该公司)的?/g,"")
+  const text=(/高尔夫|球杆|开球木|球道木/.test(value)?value.replace(/驱动器/g,"开球木杆"):value).trim().replace(/[；;]/g,s=>s==="；"?"。":". ").replace(/\bthe company\b/gi,(word)=>word[0]==="T"?"The business":"the business").replace(/(?:我们|本集团|本公司|该公司)的?/g,"")
     .replace(/(^|[。！？；，、]\s*)公司(?:的|方面)?/g,"$1")
     .replace(/^(?:公司|我司|本企业|集团)的?/,"").replace(/^是一家/,"一家").replace(/^是以/,"以").replace(/^是通过/,"通过")
     .replace(/^\s*[,，。]\s*/,"");
@@ -24,7 +24,7 @@ export function riskBatches(data:Filings){
   if(!annual||annual.accession!==data.filings.find(f=>f.form==="10-K")?.accession_number)return [];
   const headings=data.detail?.risks?.length?data.detail.risks:annual.topics.risks??[];
   const source=headings.filter(h=>!/^any of (?:the|these) risk factors/i.test(h)).map(heading=>({
-    heading,body:(annual.riskDetails?.[heading]??[]).slice(0,5)
+    heading,body:(annual.riskDetails?.[heading]??[]).slice(0,8)
   }));
   const batches:(typeof source)[]=[];
   for(let i=0;i<source.length;i+=6)batches.push(source.slice(i,i+6));
@@ -44,11 +44,11 @@ export function validateRiskNotes(raw:unknown,batch:RiskBatch,lang:string):RiskN
     const entry=(raw as Record<string,RiskNote>)?.["risk_"+i];
     if(!entry)continue;
     const source=[heading,...body].join(" ");
-    const {title,exposure,impact,monitor}=entry;
-    if(![title,exposure,impact,monitor].every(s=>validNote(s,lang,source)&&!body.includes(s)&&s!==heading)
-      ||[exposure,impact,monitor].some(s=>/[零一二三四五六七八九十百千万亿点\d]+\s*(?:万|亿|百万|千万)?(?:美|加|欧|港)元|百分之[零一二三四五六七八九十百]/.test(s))
-      ||!addsDetail(title,exposure)||!addsDetail(exposure,impact)||!addsDetail(impact,monitor))continue;
-    result[heading]={title:investorVoice(title),exposure:investorVoice(exposure),impact:investorVoice(impact),monitor:investorVoice(monitor)};
+    const {title,core,exposure,impact,monitor}=entry;
+    if(![title,core,exposure,impact,monitor].every(s=>validNote(s,lang,source)&&!body.includes(s)&&s!==heading)
+      ||[core,exposure,impact,monitor].some(s=>/[零一二三四五六七八九十百千万亿点\d]+\s*(?:万|亿|百万|千万)?(?:美|加|欧|港)元|百分之[零一二三四五六七八九十百]/.test(s))
+      ||core===exposure||!addsDetail(title,exposure)||!addsDetail(exposure,impact)||!addsDetail(impact,monitor))continue;
+    result[heading]={title:investorVoice(title),core:investorVoice(core),exposure:investorVoice(exposure),impact:investorVoice(impact),monitor:investorVoice(monitor)};
   }
   return result;
 }

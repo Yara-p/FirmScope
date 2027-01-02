@@ -1,4 +1,6 @@
 import {riskBatches,validateRiskNotes,type RiskNotes} from "./pages-insights";
+import {primerInput,validatePrimer,type Primer,type PrimerPart} from "./pages-primer";
+import {industryInput,validateIndustry,type IndustryView} from "./pages-industry";
 import { productShares } from "./pages-mix";
 import { useEffect, useState } from "react";
 import type { Filings } from "./pages-research";
@@ -6,7 +8,7 @@ import { enrichRows, fingerprint, selectEvidence, validatedRows, withFilings, ty
 import { reviewInput, translationBatches, validateReview, validateTranslations, type Review, type Translations } from "./pages-review";
 
 import { workerOrigin as endpoint } from "./pages-worker-origin";
-type State = { data:Filings; lang:string; summary?:Summary; review?:Review; translations?:Translations;
+type State = { data:Filings; lang:string; summary?:Summary; primer?:Primer; review?:Review; translations?:Translations;
   riskNotes?:RiskNotes;readingRisks?:boolean;detailing?:boolean;profiling:boolean; reviewing:boolean; translating:boolean; incomplete?:boolean };
 // Switching tabs or languages should not discard an already translated report.
 const cache=new WeakMap<Filings,Map<string,State>>();
@@ -40,7 +42,7 @@ export function useReportAnalysis(cik:string, data:Filings|undefined, language:s
     const saved=cache.get(data)??new Map<string,State>();
     cache.set(data,saved);
     const previous=saved.get(lang);
-    let draft:State={...previous,data,lang,profiling:!previous?.summary||attempt>0,reviewing:!previous?.review,translating:lang==="zh",incomplete:false};
+    let draft:State={...previous,data,lang,profiling:!(previous?.primer||previous?.summary)||attempt>0,reviewing:!previous?.review,translating:lang==="zh",incomplete:false};
     function publish(change:Partial<State>){
       if(controller.signal.aborted)return;
       draft={...draft,...change};
@@ -55,7 +57,7 @@ export function useReportAnalysis(cik:string, data:Filings|undefined, language:s
         controller.signal.addEventListener("abort",done,{once:true});
       });
     }
-    async function read(input:unknown,task?:string,retryLimit=true):Promise<{risks?:unknown;rows?:unknown;mix?:unknown;review?:unknown;partial?:boolean}|undefined>{
+    async function read(input:unknown,task?:string,retryLimit=true):Promise<{risks?:unknown;primer?:unknown;rows?:unknown;mix?:unknown;review?:unknown;partial?:boolean}|undefined>{
       if(!online || controller.signal.aborted)return;
       const hash=await fingerprint(input);
       const path=task?["v2",cik,lang,hash,task]:["v1",cik,lang,hash];
@@ -78,14 +80,30 @@ export function useReportAnalysis(cik:string, data:Filings|undefined, language:s
     if(input && !previous?.review)void read(input,"review").then(payload=>publish({review:validateReview(payload?.review,lang,"profileOnly" in input)}))
       .catch(()=>{}).finally(()=>publish({reviewing:false}));
     else publish({reviewing:false});
-    const profileJob=evidence.length && (!previous?.summary||attempt>0)?read(evidence).then(payload=>{
+    // Read the whole business section first. The excerpt summary only fills in when
+    // the filing has no readable Item 1 or a part could not be produced.
+    async function readPrimer(part:PrimerPart){
+      const source=primerInput(data!,part);
+      if(!source)return false;
+      const payload=await read(source,"primer-"+part).catch(()=>undefined);
+      const result=validatePrimer(payload?.primer,source,lang);
+      const found=Object.keys(result).some(k=>k!=="summary");
+      if(found)publish({primer:{...draft.primer,...result}});
+      return found;
+    }
+    async function profile(){
+      if(draft.primer&&!attempt)return;
+      const [business,outlook]=await Promise.all([readPrimer("business"),readPrimer("outlook")]);
+      if(business&&outlook||!evidence.length)return;
+      const payload=await read(evidence);
       const rows=validatedRows(payload?.rows,evidence,lang);
       if(rows.length)publish({summary:{rows,evidence,mix:productShares(payload?.mix,evidence,lang)}});
-    }).catch(()=>{}).finally(()=>publish({profiling:false})):publish({profiling:false});
+    }
+    const profileJob=!draft.profiling?undefined:profile().catch(()=>{}).finally(()=>publish({profiling:false}));
     async function addDetails(){
       await profileJob;
       const summary=draft.summary;
-      if(!summary?.rows.length||controller.signal.aborted||summary.rows.some(r=>r.extraId)&&!attempt)return;
+      if(!summary?.rows.length||draft.primer?.model||controller.signal.aborted||summary.rows.some(r=>r.extraId)&&!attempt)return;
       publish({detailing:true});
       try{
         const result=await read(evidence,"details");
@@ -152,26 +170,48 @@ export function useReportAnalysis(cik:string, data:Filings|undefined, language:s
     retry:()=>retry(n=>n+1)};
 }
 
+// One stored answer for one content hash. Anything that does not match is dropped.
+async function request(cik:string,lang:string,input:unknown,task:string,signal:AbortSignal){
+  const hash=await fingerprint(input);
+  const res=await fetch([endpoint,"v2",cik,lang,hash,task].join("/"),{cache:"no-store",
+    signal:AbortSignal.any([signal,AbortSignal.timeout(120000)]),credentials:"omit",redirect:"error",referrerPolicy:"no-referrer"});
+  if(!res.ok)return;
+  const payload=await res.json();
+  return payload.cik===cik&&payload.lang===lang&&payload.hash===hash?payload:undefined;
+}
+
 // Reuse the filing assessment in Valuation. User-edited assumptions stay local.
 export function useInvestmentReview(cik:string,data:Filings|undefined,lang:string){
   const [state,save]=useState<{data:Filings;lang:string;review?:Review}>();
   useEffect(()=>{
-    if(!data||!endpoint||!navigator.onLine)return;
+    const input=data&&reviewInput(data,selectEvidence(data));
+    if(!input||!endpoint||!navigator.onLine)return;
     const controller=new AbortController();
-    const current=data;
-    async function load(){
-      const input=reviewInput(current,selectEvidence(current));
-      if(!input)return;
-      const hash=await fingerprint(input);
-      const res=await fetch([endpoint,"v2",cik,lang,hash,"review"].join("/"),{cache:"no-store",
-        signal:AbortSignal.any([controller.signal,AbortSignal.timeout(90000)]),credentials:"omit",redirect:"error",referrerPolicy:"no-referrer"});
-      if(!res.ok)return;
-      const payload=await res.json();
-      if(!controller.signal.aborted&&payload.cik===cik&&payload.lang===lang&&payload.hash===hash)
-        save({data:current,lang,review:validateReview(payload.review,lang,"profileOnly" in input)});
-    }
-    void load().catch(()=>undefined);
+    void request(cik,lang,input,"review",controller.signal).then(payload=>{
+      if(payload&&!controller.signal.aborted)save({data,lang,review:validateReview(payload.review,lang,"profileOnly" in input)});
+    }).catch(()=>undefined);
     return ()=>controller.abort();
   },[cik,data,lang]);
   return state&&state.data===data&&state.lang===lang?state.review:undefined;
+}
+
+export function useIndustryReview(cik:string,data:Filings|undefined,sic:string|undefined,lang:string){
+  const [state,save]=useState<{key:string;view?:IndustryView}>();
+  const [attempt,retry]=useState(0);
+  const accession=industryInput(data,sic)?.accession;
+  const key=[cik,lang,accession,attempt].join("/");
+  useEffect(()=>{
+    const input=industryInput(data,sic);
+    if(!input||!endpoint||!navigator.onLine)return;
+    const controller=new AbortController();
+    void request(cik,lang,input,"industry",controller.signal).then(payload=>{
+      const raw=payload?.industry;
+      const sources=Array.isArray(raw?.sources)?raw.sources:[];
+      const trusted=sources.every((s:{label?:unknown;url?:unknown})=>typeof s?.label==="string"&&typeof s.url==="string"&&/^https:\/\/(?:www\.sec\.gov|en\.wikipedia\.org)\//.test(s.url));
+      return trusted?validateIndustry(raw,lang,sources):undefined;
+    }).catch(()=>undefined).then(view=>{if(!controller.signal.aborted)save({key,view})});
+    return ()=>controller.abort();
+  },[cik,data,sic,lang,key]);
+  const done=state?.key===key;
+  return {view:done?state.view:undefined,loading:!!endpoint&&!done&&(!data||!!accession),retry:()=>retry(n=>n+1)};
 }

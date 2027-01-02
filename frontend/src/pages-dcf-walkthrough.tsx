@@ -53,10 +53,11 @@ export function Walkthrough({run,price}:{run:Run;price:number}){
       <div className="min-w-0 flex-1 space-y-1"><b className="text-sm">{title}</b><p className={hint}>{copy}</p><p className="num rounded-lg bg-page px-3 py-2 text-sm leading-6 [overflow-wrap:anywhere]">{math}</p></div>
     </li>)}</ol>
     <div className="space-y-2 border-t border-line pt-3 text-sm leading-6">
-      <b>{names[active]} · {usd(r.value)} {t("per share","/ 股")}</b>
-      {gap!=null&&<p>{t("The value is "+pct(Math.abs(gap))+(gap>=0?" above":" below")+" the close of "+usd(price)+".","相对收盘价 "+usd(price)+"，该情景估值"+(gap>=0?"高出 ":"低于 ")+pct(Math.abs(gap))+"。")}</p>}
-      <p>{t("Cash after year ten accounts for "+pct(r.residual/r.enterprise)+" of enterprise value. The largest one-input swing around the base is "+usd(strongest.spread)+" per share from changing "+variable+" across its range.",
-        "企业价值中有 "+pct(r.residual/r.enterprise)+" 来自第十年之后。固定其他基准参数时，影响最大的是"+variable+"，从区间一端调到另一端会使每股估值相差 "+usd(strongest.spread)+"。")}</p>
+      <p className="text-[15px] font-semibold leading-7">{t("The assumption most worth checking is "+variable+". It moves the value more than any other.","最值得核实的假设是"+variable+"，它对估值的影响最大。")}</p>
+      <p className={hint}>{names[active]} · {usd(r.value)} {t("per share","/ 股")}</p>
+      {gap!=null&&<p className={hint}>{t("The value is "+pct(Math.abs(gap))+(gap>=0?" above":" below")+" the close of "+usd(price)+".","相对收盘价 "+usd(price)+"，该情景估值"+(gap>=0?"高出 ":"低于 ")+pct(Math.abs(gap))+"。")}</p>}
+      <p className={hint}>{t("Cash after year ten accounts for "+pct(r.residual/r.enterprise)+" of enterprise value. Moving "+variable+" across its range changes the value by "+usd(strongest.spread)+" per share.",
+        "企业价值中有 "+pct(r.residual/r.enterprise)+" 来自第十年之后。其他假设不变，把"+variable+"从区间一端调到另一端，每股估值相差 "+usd(strongest.spread)+"。")}</p>
     </div>
   </div>;
 }

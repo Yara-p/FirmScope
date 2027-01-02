@@ -1,12 +1,11 @@
 import {annualReading} from "./pages-annual-reading";
 import type {RiskNotes} from "./pages-insights";
 import type {Review} from "./pages-review";
-import {Term} from "./components/MetricInfo";
-import { useLanguage, useTranslation } from "./i18n/language";
+import {Points} from "./pages-points";
+import { useLanguage } from "./i18n/language";
 import topics from "./i18n/risk-topics.json";
 import { useState } from "react";
 import { Expandable, ExpandScope } from "./components/research/Expand";
-import { formatValue } from "./lib/format";
 import { hint, panel, useLabels } from "./pages-common";
 import type { Translations } from "./pages-review";
 import type { Report } from "./pages-research";
@@ -43,10 +42,10 @@ export function FilingRisks({notes={},retry,form="10-K",titles,headings,year,loa
           <h4 className="border-b border-line pb-1 text-xs font-bold">{group}</h4>
           <ul className={index===6?"grid gap-x-6 md:grid-cols-2":""}>
             {items.map(({original,title,note},i)=><li key={original} hidden={!expanded && !all && i>=(index===6?8:3)} className="py-1 text-sm">
-              <Expandable head={()=><span className="font-medium">{title}</span>}
+              <Expandable head={()=><span><span className="font-medium">{title}</span>{note?.core&&<span className="block text-xs leading-5 text-muted">{note.core}</span>}</span>}
                 body={<div className="mt-2 space-y-2 border-l-2 border-line pl-3">
                   {note&&<dl className="space-y-2 leading-6">
-                    {[[t("Exposure","具体敞口"),note.exposure],[t("Potential impact","影响路径"),note.impact],[t("What to track","下期观察"),note.monitor]].map(([key,line])=><div key={key}>
+                    {[[t("Where the company is exposed","公司哪里受影响"),note.exposure],[t("How it would hurt","会怎么造成损失"),note.impact],[t("What to watch","该盯什么"),note.monitor]].map(([key,line])=><div key={key}>
                       <dt className="text-xs font-semibold text-muted">{key}</dt><dd>{line}</dd></div>)}
                   </dl>}
                     <a className="text-xs text-good hover:underline" href={url+"#:~:text="+encodeURIComponent(original)} target="_blank" rel="noreferrer">
@@ -64,35 +63,19 @@ export function FilingRisks({notes={},retry,form="10-K",titles,headings,year,loa
 }
 
 export function ReportSummary({report,review,loading,retry}:{report:Report;review?:Review;loading:boolean;retry:()=>void}){
-  const t=useLabels(),tr=useTranslation();
-  const fy=report.latest_fiscal_year;
-  if(fy==null) return <p className={hint}>{t("Annual figures unavailable.","暂无年度数据。")}</p>;
-  const text=review?.financial;
+  const t=useLabels();
+  if(report.latest_fiscal_year==null) return <p className={hint}>{t("Annual figures unavailable.","暂无年度数据。")}</p>;
   const facts=annualReading(report,t("en","zh")==="en");
-  const sections=[
-    [t("Growth and profit bridge","营收与利润变化"),review?.profit,facts.profit,["revenue","gross_profit","operating_income","net_income"]],
-    [t("Cash conversion and reinvestment","回款与再投入"),review?.cash,facts.cash,["operating_cash_flow","capex","free_cash_flow"]],
-    [t("Funding and debt service","融资与偿债能力"),review?.balance,facts.balance,["net_debt","total_debt","interest_expense"]]
-  ] as const;
-  const status=!text && <p role="status" className={hint}>
-    {loading?t("Preparing the summary…","正在生成小结…"):t("Summary unavailable. Showing reported figures.","小结暂不可用，以下为财报数据。")}
-    {!loading && <button type="button" className="ml-2 text-good" onClick={retry}>{t("Retry","重试")}</button>}
-  </p>;
+  const text=review?.financial;
   return <div className={panel+" space-y-4"} data-testid="financial-review">
-    {status}{text&&<p className="text-[15px] font-semibold leading-7">{text}</p>}
-    {sections.map(([title,analysis,summary,ids])=>{
-      const rows=ids.flatMap(id=>report.financials?.rows.filter(r=>r.metric_id===id&&r.cells.some(c=>c.value!=null))??[]);
-      if(!rows.length&&!analysis)return null;
-      return <section className="space-y-2 border-t border-line pt-3" key={title}>
-        <h4 className="text-sm font-semibold">{title}</h4>
-        {summary&&<p className="text-sm leading-6">{summary}</p>}
-        {analysis&&<p className="text-sm leading-7">{analysis}</p>}
-        {!!rows.length&&<div className="overflow-auto"><table className="w-full text-right text-xs leading-6">
-          <thead className="text-muted"><tr><th className="text-left font-normal">USD</th>{report.financials!.years.map(y=><th key={y}>FY{y}</th>)}</tr></thead>
-          <tbody>{rows.map(row=><tr key={row.metric_id} className="border-t border-line">
-            <th className="min-w-32 pr-2 text-left font-normal"><Term id={row.metric_id} label={tr(row.name_en)}/></th>
-            {row.cells.map(c=><td key={c.fiscal_year} className="num pl-2">{tr(formatValue(c.value,row.unit))}</td>)}</tr>)}</tbody></table></div>}
-      </section>;
-    })}
+    {text?<p className="text-base font-bold leading-7">{text}</p>:<p role="status" className={hint}>
+      {loading?t("Preparing the explanation…","正在生成原因分析…"):t("The explanation is unavailable. Conclusions below come straight from the statements.","原因分析暂不可用，以下结论直接由财报数据得出。")}
+      {!loading && <button type="button" className="ml-2 text-good" onClick={retry}>{t("Retry","重试")}</button>}
+    </p>}
+    <Points rows={[
+      {label:t("Is it earning more?","赚钱能力"),...facts.profit,why:review?.profit},
+      {label:t("Does the profit arrive as cash?","现金回收与投入"),...facts.cash,why:review?.cash},
+      {label:t("Is the debt manageable?","负债与股东回报"),...facts.balance,why:review?.balance}
+    ]}/>
   </div>;
 }

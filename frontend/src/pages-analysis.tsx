@@ -2,7 +2,8 @@ import {useInvestmentReview,useLatestFilings} from "./pages-ai";
 import {Term} from "./components/MetricInfo";
 import {Strategies} from "./pages-strategies";
 import { QuoteField, type QuoteState } from "./pages-quote";
-import { FilingPrices, Multiples, Simulations, useScenarios, ValuationSummary } from "./pages-scenarios";
+import {Points} from "./pages-points";
+import { FilingPrices, ImpliedGrowth, Multiples, Simulations, useScenarios, ValuationSummary } from "./pages-scenarios";
 import Module from "./components/Module";
 import { useState } from "react";
 import { useTranslation } from "./i18n/language";
@@ -97,6 +98,8 @@ export function Valuation({report:original,cik,ticker,benchmark,year,market,quot
   const money=(v:number)=>Number.isFinite(v)?Math.abs(v)>=1000?formatValue(v*1e6,"USD"):usd(v)+"M":"—";
   const rates=[-1,0,1].map(d=>model.rate+d/100);
   const terminals=[-1,0,1].map(d=>model.terminal+d/100);
+  const grid=rates.flatMap(rate=>terminals.map(terminal=>dcf({...model,rate,terminal})?.value)).filter((v):v is number=>v!=null);
+  const above=grid.filter(v=>v>=price).length;
   return <div className="space-y-8">
     <Module index={1} title={t("Valuation metrics","估值指标")} source="SEC XBRL">
       <section className="space-y-2">
@@ -170,22 +173,15 @@ export function Valuation({report:original,cik,ticker,benchmark,year,market,quot
     {result && <>
     <Module index={4} title={t("Valuation ranges","估值区间汇总")} source="DCF">
       <section className={panel}><h3 className="font-semibold"><Term id="dcf" label={t("Sensitivity · value per share","敏感性分析 · 每股价值")}/></h3>
+        {price>0&&<p className="my-2 text-[15px] font-semibold leading-7">{above===0?t("No reasonable pair of rates in this table supports today’s price.","表里没有一组假设能支撑现在的股价。"):above===grid.length?t("Every pair of rates in this table gives a value above today’s price.","表里每一组假设算出的估值都高于现在的股价。"):
+          above*2<grid.length?t("Only the more generous assumptions support today’s price.","只有比较乐观的假设，才能支撑现在的股价。"):t("Most assumptions support today’s price, but not the strictest ones.","多数假设能支撑现在的股价，最保守的几组不行。")}</p>}
         <table className="fs-data"><thead><tr><th>{t("Rate ↓ / Terminal →","折现率 ↓ / 永续增速 →")}</th>{terminals.map((x,i)=><th key={i}>{pct(x)}</th>)}</tr></thead>
         <tbody>{rates.map((rate,i)=><tr key={i}><th>{pct(rate)}</th>{terminals.map((terminal,j)=>
           <td key={j} className={i===1 && j===1?"bg-good-soft font-bold text-good":""}>{usd(dcf({...model,rate,terminal})?.value)}</td>)}</tr>)}</tbody></table>
       </section>
     </Module>
     <Module index={5} title={t("Implied growth","反推隐含增长")} source="DCF">
-      <div className={panel+" space-y-2"}>
-        <QuoteField state={quote}/>
-        {quote.quote && (implied!=null ? <>
-          <div className="text-xs text-muted"><Term id="implied" label={t("Implied annual growth","隐含年均增速")}/></div><strong className="num text-2xl">{pct(implied)}</strong>
-          <p className="text-sm leading-6">{t(
-            "At the latest available close, this is the annual revenue growth required over the first five years to match the share price, holding other DCF assumptions constant.",
-            "按上方收盘价反推，在其他折现假设不变时，未来五年营收需以这一年均增速增长，模型估值才与收盘价相符。")}</p>
-          <p className={hint}>{t("Base growth assumption","基准增速假设")} {pct(model.growth)} · {t("Difference","相差")} {fmt((implied-model.growth)*100)} {t("pp","个百分点")}</p>
-        </> : <p className={hint}>{t("No solution between −90% and 200% under these assumptions.","按当前假设，在 −90% 至 200% 的增速区间内无解。")}</p>)}
-      </div>
+      <ImpliedGrowth implied={implied} base={model.growth} value={result.value} price={price} history={growth??undefined}/>
     </Module>
     <Module index={6} title={t("Investment conclusion","投资结论")} source={t("Filings · Screens · DCF","财报 · 策略 · 现金流折现")}>
     <ValuationSummary report={report} review={review} relative={relative} signals={signals} implied={implied} model={model} base={result} simulation={scenarios.result} price={price} stamp={quote.quote?.stamp}/>
@@ -193,9 +189,8 @@ export function Valuation({report:original,cik,ticker,benchmark,year,market,quot
     {!result&&!(needsCash&&checking)&&<Module index={6} title={t("Investment conclusion","投资结论")} source="DCF"><div className={panel+" space-y-3 text-sm leading-6"}>
       <h4 className="font-semibold">{t("Insufficient evidence for a price range","暂缺可靠的估值区间")}</h4>
       <p>{t("No rating or trading range. A positive cash margin, revenue, share count and valid discount rate are required. Check the financial inputs before using this model.","暂不判断是否值得买入，也不生成买卖区间。需先核对营收、净债务、股数、正的现金流率及有效折现率等参数。")}</p>
-      {review?.overall&&<p><b>{t("Operating evidence","经营表现")} · </b>{review.overall}</p>}
-      {review?.exposure&&<p><b>{t("Downside","风险传导")} · </b>{review.exposure}</p>}
-      {review?.monitor&&<p><b>{t("What to verify","下期验证")} · </b>{review.monitor}</p>}
+      <Points rows={[{label:t("How good is the business?","这门生意怎么样"),claim:review?.overall},{label:t("What could go wrong?","最大的风险在哪"),...review?.exposure},
+        {label:t("What should I watch next?","接下来盯什么"),...review?.monitor}]}/>
     </div></Module>}
   </div>;
 }

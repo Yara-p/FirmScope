@@ -1,10 +1,17 @@
 import {investorVoice} from "./pages-insights.ts";
+import {annualReading} from "./pages-annual-reading.ts";
 import {definedMix} from "./pages-mix.ts";
 import type { Filings, Report } from "./pages-research";
 import type { Evidence } from "./pages-evidence";
 
 export const reviewKeys=["drivers","exposure","monitor","profit","cash","balance","business","strategy","quality","interim"] as const;
-export type Review = {financial:string;overall:string} & Partial<Record<typeof reviewKeys[number],string>>;
+// Three financial notes explain a conclusion the browser draws from the statements.
+// Every other section states its own conclusion first, then the reasoning.
+export const noteKeys=["profit","cash","balance"] as const;
+type NoteKey=typeof noteKeys[number];
+export type PointKey=Exclude<typeof reviewKeys[number],NoteKey>;
+export type Point={claim:string;why:string};
+export type Review = {financial:string;overall:string} & Partial<Record<NoteKey,string>> & Partial<Record<PointKey,Point>>;
 export type Translations = Record<string,string>;
 
 export function reviewInput(data:Filings, evidence:Evidence[]) {
@@ -46,6 +53,8 @@ export function reviewInput(data:Filings, evidence:Evidence[]) {
     ?annual.context?.discussion??[]:[];
   const passages=report.annualChanged?[]:evidence.filter(e=>e.topic==="intro"||e.topic==="key_dependencies"||e.topic==="growth_focus").slice(0,5);
   return {year,...(!report.annualChanged?supplemental:{}),annualUSD:Object.fromEntries(history),currentRatios:Object.fromEntries(ratios),
+    // The page prints these conclusions. The written reasoning has to explain them.
+    conclusions:Object.fromEntries(Object.entries(annualReading(report,true)).filter(([,r])=>r.claim).map(([k,r])=>[k,r.claim])),
     flags:report.red_flags.filter(f=>f.status==="watch"||f.status==="alert").map(f=>[f.id,f.status]),
     passages,discussion,risks:report.annualChanged?[]:evidence.filter(e=>e.topic==="risks").map(e=>e.line).slice(0,4)};
 }
@@ -60,9 +69,16 @@ function prose(value:unknown,lang:string,limit:number):value is string {
 export function validateReview(value:unknown,lang:string,profileOnly=false):Review|undefined {
   const {financial,overall}=(value??{}) as Partial<Review>;
   function extend(review:Review){
+    const seen=new Set<string>([review.financial,review.overall]);
+    const usable=(part:unknown,limit:number):part is string=>prose(part,lang,limit)&&!/[\d%$￥％{}…]|\.{3}/u.test(part)&&!seen.has(part)&&!!seen.add(part);
     for(const key of reviewKeys){
-      const part=(value as Review)[key];
-      if(prose(part,lang,850)&&!/[\d%$￥％{}…]|\.{3}/u.test(part)&&!Object.values(review).includes(part))review[key]=investorVoice(part);
+      const part:unknown=(value as Review)[key];
+      if((noteKeys as readonly string[]).includes(key)){
+        if(usable(part,850))review[key as NoteKey]=investorVoice(part);
+        continue;
+      }
+      const {claim,why}=(part??{}) as Partial<Point>;
+      if(usable(claim,260)&&usable(why,850))review[key as PointKey]={claim:investorVoice(claim),why:investorVoice(why)};
     }
     return review;
   }

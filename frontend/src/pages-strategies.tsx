@@ -1,4 +1,4 @@
-import {lessons,reasons} from "./strategy-playbook";
+import {Points} from "./pages-points";
 import {strategyGuide} from "./strategy-guide";
 import {useEffect,useState} from "react";
 import {useLanguage} from "./i18n/language";
@@ -6,7 +6,7 @@ import {amount,fmt,hint,panel,useLabels} from "./pages-common";
 import type {Report} from "./pages-research";
 import {workerOrigin} from "./pages-worker-origin";
 import {fingerprint} from "./pages-evidence";
-import {comparison,ids,tests,strategies,screen,screenFacts,screenText} from "./pages-screen";
+import {assess,ids,tests,strategies,screen,screenFacts,screenText} from "./pages-screen";
 import MetricInfo from "./components/MetricInfo";
 
 function Synthesis({code,cik}:{code:string;cik:string}){
@@ -14,8 +14,7 @@ function Synthesis({code,cik}:{code:string;cik:string}){
   const [attempt,retry]=useState(0);
   const [result,save]=useState<{key:string;text?:string}>();
   const key=[code,cik,lang,attempt].join("/");
-  const results=screenFacts(code,lang);
-  const evidence=results?comparison(results,lang):[];
+  const view=assess(code,lang);
   useEffect(()=>{
     const controller=new AbortController();
     async function generate(){
@@ -34,15 +33,16 @@ function Synthesis({code,cik}:{code:string;cik:string}){
     }),850);
     return ()=>{clearTimeout(timer);controller.abort()};
   },[code,cik,lang,key]);
-  return <div className={panel+" space-y-2"} aria-live="polite">
+  return <div className={panel+" space-y-4"} aria-live="polite" data-testid="strategy-synthesis">
     <h3 className="font-semibold">{t("Cross-strategy assessment","多策略综合研判")}</h3>
-    <ul className="space-y-1 text-xs leading-5">
-      {evidence.map((line,i)=><li key={i} className="flex items-start gap-2"><span className="text-muted">•</span>{line}</li>)}
-    </ul>
-    <p className="text-sm leading-6">{result?.key!==key?t("Comparing the screens…","正在对比各策略…"):
-      result.text??t("The assessment is unavailable. Review the tests above.","综合研判暂不可用，可先查看各项结果。")}</p>
-    {result?.key===key&&!result.text&&<button className="text-xs text-good" onClick={()=>retry(n=>n+1)}>{t("Retry","重试")}</button>}
-    <p className={hint}>{t("Only pass, fail or missing results are used for this assessment. Example screens do not predict returns.","综合研判仅依据各指标是否达标或缺数。示例筛选条件可调整，结果不代表未来收益。")}</p>
+    {view&&<p className="text-base font-bold leading-7">{view.conclusion}</p>}
+    {view&&<Points rows={view.points}/>}
+    <div className="border-t border-line pt-3">
+      <h4 className="text-xs font-semibold leading-6 text-muted">{t("Going deeper","再深入一层")}</h4>
+      <p className="text-sm leading-7">{result?.key!==key?t("Comparing the strategies…","正在对比各策略…"):
+        result.text??t("The extra commentary is unavailable. The points above still apply.","补充解读暂不可用，不影响以上结论。")}</p>
+      {result?.key===key&&!result.text&&<button className="text-xs text-good" onClick={()=>retry(n=>n+1)}>{t("Retry","重试")}</button>}
+    </div>
   </div>;
 }
 
@@ -77,40 +77,41 @@ export function Strategies({report,cik,price,cap,ev,onSignals}:{onSignals:(code:
   useEffect(()=>onSignals(code),[code,onSignals]);
   return <div className="space-y-3">
     <div className={"flex justify-between gap-3 "+hint}>
-      <p>FY{report.latest_fiscal_year} · {t("Edit the thresholds. ✓ passes, ✗ misses and — is not assessed. Missing values are excluded.","可修改筛选门槛。✓ 达标，✗ 未达标，— 不适用或缺数据，不计入分母。")}</p>
+      <p>FY{report.latest_fiscal_year} · {t("Default limits are common starting points. Adjust them to the industry. ✓ passes, ✗ misses, — has no data.","默认门槛是常用的起点，可按行业调整。✓ 达标，✗ 未达标，— 缺数据。")}</p>
       <button className="shrink-0 text-good" onClick={()=>set(ids.map(k=>String(tests[k][2])))}>{t("Reset","恢复默认")}</button>
     </div>
     <div className="grid gap-3 lg:grid-cols-2">
-      {strategies.map(([en,zh,explain,cn],i)=>{
+      {strategies.map(([en,zh],i)=>{
         const rows=checks.slice(i*3,i*3+3);
-        const [approach,method,disagreement,conflict]=strategyGuide[rows[0].id];
-        const lesson=lessons[rows[0].id];
+        const guide=strategyGuide[rows[0].id];
         const count=rows.filter(x=>x.status!=="x").length;
         const n=rows.filter(x=>x.status==="p").length;
+        const verdict=!count?t("Not enough data to judge.","数据不足，暂时无法判断。"):
+          n===count?(count===3?t("Fits this strategy: ","符合这个策略：")+t(...guide.likes)+t(".","。"):t("Passes every check that has data.","有数据的指标都达标，但还缺一部分数据。")):
+          n?t("Fits only in part. The weak spot is “","只符合一部分，短板在「")+rows.filter(x=>x.status==="f").map(x=>x.label).join(t(", ","、"))+t("”.","」。"):
+          t("Does not fit: ","不符合这个策略：")+t(...guide.doubts)+t(".","。");
         return <article className="rounded-xl border border-line bg-card p-4" key={en}>
-          <header className="mb-2 flex items-start gap-2"><h3 className="mr-auto text-sm font-semibold">{t(en,zh)}</h3>
-            <span className="num text-xs text-muted">{count?n+" / "+count+" "+t("passed","达标"):"—"}</span>
-            <MetricInfo label={t(en,zh)} description={t(explain,cn)} lesson={<>
-              <section><h4 className="font-semibold">{t("Where this approach works","哪些公司适用")}</h4>{t(...lesson.fit)}</section>
-              <section className="space-y-2">
-                <h4 className="font-semibold">{t("Why these starting thresholds?","默认门槛怎么理解")}</h4>
-                <p className={hint}>{t("These examples use the original settings. Your edited limits apply to the results above.","以下例子沿用初始门槛。上方的实际结果按你当前设置的门槛计算。")}</p>
-                {rows.map(({id,label,unit,higher,status})=><div key={id} className="border-l-2 border-line pl-3">
-                  <div className="font-medium">{label} {higher?"≥":"≤"} {tests[id][2]}{unit}
-                    {status!=="p"&&<span className="ml-2 text-xs text-muted">{status==="x"?t("Check data first","需先核实数据"):t("Misses your limit","未达当前门槛")}</span>}</div>
-                  <p>{t(...reasons[id])}</p></div>)}
-              </section>
-              <section className="rounded-lg bg-page p-3"><h4 className="font-semibold">{t("Stress test · hypothetical figures","情景演算 · 假设数据")}</h4>{t(...lesson.example)}</section>
-              <section><h4 className="font-semibold">{t("What could change the conclusion?","查哪张表，什么情况需要重新判断")}</h4>{t(...lesson.review)}</section>
-            </>} steps={t(approach,method)} conflict={t(disagreement,conflict)} checks={rows.map(explainCheck)}/></header>
+          <header className="mb-3 space-y-1.5">
+            <div className="flex items-start gap-2"><h3 className="mr-auto text-sm font-semibold">{t(en,zh)}</h3>
+              <span className="num text-xs text-muted">{count?n+" / "+count+" "+t("passed","达标"):"—"}</span>
+              <MetricInfo label={t(en,zh)} lesson={<dl className="space-y-3">{([
+                [t("The idea","核心思路"),guide.idea],[t("How the three checks work together","三个指标怎么配合"),guide.how],
+                [t("The common mistake","最容易踩的坑"),guide.trap],[t("What to look up next","下一步查什么"),guide.next]
+              ] as const).map(([title,copy])=><div key={title}><dt className="text-xs font-semibold text-good">{title}</dt><dd className="leading-6">{t(...copy)}</dd></div>)}
+              </dl>}/></div>
+            <p className="text-sm font-medium leading-6">{verdict}</p>
+            <p className={hint}>{t(...guide.idea)}</p>
+          </header>
           {rows.map(({id,i,label,unit,higher,status,value})=><div key={id} className="flex items-start gap-2 border-t border-line py-2 text-xs">
-            <div className="mr-auto min-w-0"><span>{label}</span><b className="num mt-1 block">{Number.isFinite(value)?fmt(value)+unit:"—"}</b></div>
+            <div className="mr-auto min-w-0 space-y-0.5"><span className="font-medium">{t(...guide.tests[id].asks)}</span>
+              <span className="block text-muted">{label} <b className="num text-ink">{Number.isFinite(value)?fmt(value)+unit:"—"}</b></span>
+              {status!=="x"&&<span className={"block "+(status==="p"?"text-up":"text-down")}>{t(...guide.tests[id][status==="p"?"pass":"miss"])}</span>}</div>
             <div className="flex items-center gap-1 self-center">{higher?"≥":"≤"}
               <input type="number" aria-label={label+t(" threshold","门槛")} step="any" className="num w-16 rounded border border-line bg-page p-1 text-sm"
                 value={limits[i]} onChange={e=>set(limits.map((x,j)=>i===j?e.target.value:x))}/>{unit==="×"?t("x","倍"):unit}
               <b className={"w-5 text-center text-base "+(status==="p"?"text-up":status==="f"?"text-down":"text-muted")}>{status==="p"?"✓":status==="f"?"✗":"—"}</b>
             </div>
-            <MetricInfo label={label} id={id} tip={t(en,zh)+" · "+explainCheck(checks[i])+" · "+t("Default rationale · ","默认门槛依据 · ")+t(...reasons[id])}/>
+            <MetricInfo label={label} id={id} tip={explainCheck(checks[i])}/>
           </div>)}
         </article>;
       })}

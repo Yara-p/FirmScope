@@ -6,6 +6,14 @@ The parser scans the filing for operating drivers, commercial terms, reinvestmen
 
 The live parser checks SEC submissions for 10-K, 10-Q, 20-F and 40-F reports. It can follow inline financial statements in 15-series and 99-series exhibits in the same accession and use the annual information form for Canadian business disclosures. The profile and charts link to the respective source documents. Revenue groups must reconcile to the annual consolidated figure in the reported currency. The parser keeps external customer sales separate from gross amounts for equity-accounted investments.
 
+## Business outline and industry assessment
+
+`primer-business` and `primer-outlook` read the whole annual business section, up to 42,000 characters, and return numbered items with paragraph IDs. The browser and the Worker both remove any sentence whose Latin names or figures are missing from the filing. The older `profile` and `details` tasks run only when a filing has no readable business section or a part could not be produced.
+
+`industry` gathers the evidence inside the Worker: the target report, published reports of the five largest issuers with the same SIC code and one [Wikipedia](https://en.wikipedia.org/wiki/Main_Page) article chosen from the fixed list in `industries.mjs`. The answer may not contain figures and must cite its sources. It is kept for 30 days. Wikipedia receives only the article title.
+
+Opening every tab of a new company in one language costs an estimated 1,000 to 1,400 neurons. A cached company costs none.
+
 ## Data and cost
 
 - Keep this account on **Workers Free**. [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) lists a shared daily allowance of 10,000 neurons. Quotas also apply to [Workers](https://developers.cloudflare.com/workers/platform/limits/) and [SQLite-backed Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/). If the account is upgraded, the free-only guarantee no longer applies.
@@ -17,7 +25,7 @@ The live parser checks SEC submissions for 10-K, 10-Q, 20-F and 40-F reports. It
 
 ## Strategy assessment
 
-Valuation sends an 18-character sequence of pass, fail and missing outcomes in the route along with the issuer ID, language and digest. The Worker reconstructs each strategy and test name from the fixed catalog. No edited thresholds, input amounts, portfolios or free text are uploaded. The generated paragraph compares the screens. Changes to outcomes or language invalidate the displayed analysis. A failed generation leaves the screens usable.
+Valuation sends an 18-character sequence of pass, fail and missing outcomes in the route along with the issuer ID, language and digest. The Worker reconstructs each strategy and test name from the fixed catalog. No edited thresholds, input amounts, portfolios or free text are uploaded. The page computes which strategy fits, why they differ and what to check next. The generated paragraph adds commentary. Changes to outcomes or language invalidate the displayed analysis. A failed generation leaves the screens usable.
 
 ## Fiscal year-end prices
 

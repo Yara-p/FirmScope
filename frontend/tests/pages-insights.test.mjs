@@ -24,7 +24,7 @@ test("Risk evidence can be recovered when the heading is a sentence within a par
 });
 test("Only the matching disclosure supports each risk analysis",()=>{
   const batch=riskBatches(sample)[0];
-  const risk={title:"生产基地集中",exposure:"生产环节依靠主要销售地区以外的两座工厂。",impact:"若停工持续，转移生产可能拉长交货周期。",monitor:"观察存货周转放慢时运输费用是否同步上涨。"};
+  const risk={title:"生产基地集中",core:"两座工厂一旦停产，交货就会中断。",exposure:"生产环节依靠主要销售地区以外的两座工厂。",impact:"若停工持续，转移生产可能拉长交货周期。",monitor:"观察存货周转放慢时运输费用是否同步上涨。"};
   const valid=r=>validateRiskNotes({risk_0:r},batch,"zh")[heading];
   assert.deepEqual(valid(risk),risk);
   assert.equal(valid({...risk,impact:"运输成本将上升 46%。"}),undefined);
@@ -56,16 +56,20 @@ test("Only complete validated review fields survive interrupted model output",()
   assert.equal(validateReview(result,"en").profit,undefined);
   assert.equal(result.cash,undefined);
 });
-test("Annual bridges reconcile operating expenses, cash and cash returns without assuming missing facts",()=>{
-  const entries={gross_profit:[77,80],operating_income:[40,39],revenue:[100,110],operating_cash_flow:[40,35],capex:[10,8],free_cash_flow:[30,27],dividends_paid:[4,10],share_repurchases:[20,23]};
-  const rows=Object.entries(entries).map(([metric_id,values])=>({metric_id,cells:values.map((value,i)=>({fiscal_year:2024+i,value}))}));
-  const report={latest_fiscal_year:2025,red_flags:[],financials:{rows}};
-  const out=annualReading(report,false);
-  assert.match(out.profit,/净费用增加 4/);
-  assert.match(out.cash,/自由现金流减少 3/);
-  assert.match(out.balance,/缺口为 6/);
-  rows.pop();
-  assert.equal(annualReading(report,false).balance,"");
+test("Statement conclusions state a direction in words and keep the figures apart",()=>{
+  const entries={gross_profit:[77,80],operating_income:[40,39],revenue:[100,110],net_income:[30,28],operating_cash_flow:[40,35],capex:[10,8],free_cash_flow:[30,27],dividends_paid:[4,10],share_repurchases:[20,23]};
+  const build=over=>({latest_fiscal_year:2025,red_flags:[],financials:{rows:Object.entries({...entries,...over}).map(([metric_id,values])=>({metric_id,cells:values.map((value,i)=>({fiscal_year:2024+i,value}))}))}});
+  const out=annualReading(build(),false);
+  assert.match(out.profit.claim,/赚得却更少/);
+  assert.match(out.cash.claim,/收回来的现金比去年少/);
+  assert.match(out.balance.claim,/发给股东的钱超过/);
+  assert.match(out.quality.claim,/利润仍有现金支撑，但/);
+  for(const en of [true,false])for(const {claim} of Object.values(annualReading(build(),en)))assert.doesNotMatch(claim,/\d/);
+  assert.match(annualReading(build({net_debt:[5,-3]}),false).balance.claim,/现金比借款还多/);
+  assert.match(annualReading(build({operating_income:[-5,-9]}),true).profit.claim,/loss widened/);
+  assert.match(annualReading(build({capex:[10,20],operating_cash_flow:[40,41],free_cash_flow:[30,21]}),false).cash.claim,/投资加大/);
+  const empty=annualReading({latest_fiscal_year:2025,red_flags:[],financials:{rows:[]}},true);
+  assert.ok(Object.values(empty).every(r=>r.claim===""&&r.data===""));
 });
 
 test("Channel and execution details prefer evidence beyond the summary and reject unrelated dependencies",()=>{

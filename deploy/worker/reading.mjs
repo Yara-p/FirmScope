@@ -31,13 +31,13 @@ export function riskSections(marked,preferred=[],fallback=[]){
     const norm=key(s),h=targets.find(([k])=>norm.includes(k))?.[1];
     if(!h)continue;
     const body=norm===key(h)?[]:split(s).filter(line=>!key(line).includes(key(h))&&!key(h).includes(key(line)));
-    for(let j=i+1;j<Math.min(i+18,lines.length);j++){
+    for(let j=i+1;j<Math.min(i+26,lines.length);j++){
       if(isTitle[j]||!isTitle[i]&&norm!==key(h)&&body.length>0||candidates.has(key(lines[j]))||/^item\s*\d|^[•▪]/i.test(marked[j]))break;
       body.push(...split(lines[j]));
-      if(body.length>=18)break;
+      if(body.length>=26)break;
     }
     const selected=[...new Set(body)].map((text,index)=>({text,index,score:specificity(text)+(index===0?2:0)}))
-      .sort((a,b)=>b.score-a.score).slice(0,5).sort((a,b)=>a.index-b.index).map(x=>x.text);
+      .sort((a,b)=>b.score-a.score).slice(0,9).sort((a,b)=>a.index-b.index).map(x=>x.text);
     if(selected.length>(result.get(h)?.length??0))result.set(h,selected);
   }
   const selected=preferred.slice();

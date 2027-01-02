@@ -39,7 +39,8 @@ test("Strategy analysis uses localized tests, updates when results change and re
   assert.equal((await query(code)).status,200);
   assert.equal((await query("p".repeat(18))).status,409);
   assert.equal(calls.length,1);
-  assert.deepEqual(calls[0],["质量投资中达标的指标为投入资本回报率、营业利润率、经营现金流 / 净利润","价值投资中未达标的指标为市盈率、市现率（自由现金流）"]);
+  assert.deepEqual(calls[0].strategies.map(r=>r.style),["质量投资","价值投资"]);
+  assert.deepEqual(calls[0].results,["质量投资中达标的指标为投入资本回报率、营业利润率、经营现金流 / 净利润","价值投资中未达标的指标为市盈率、市现率（自由现金流）"]);
 });
 test("Expanded risks require the same filing and translated dates retain amounts",()=>{
   const heading="One disruption at a manufacturing or distribution center could adversely affect our ability to serve customers.";

@@ -1,6 +1,9 @@
 import {researchPassages,riskSections} from "./reading.mjs";
 import {financialNotes} from "./financial-notes.mjs";
 import {annualSegments} from "./segments.mjs";
+import {primerPassages} from "./primer.mjs";
+// Raise this when a filing has to be read again to fill new fields.
+export const parserVersion=10;
 // Retrieve only regulator-selected primary documents, never client-supplied URLs.
 const annual=new Set(["10-K","20-F","40-F"]);
 // Even without a normalized statement table, use actual annual reporting
@@ -51,17 +54,19 @@ function plain(html){
 }
 const sentences=blocks=>[...new Set(blocks.flatMap(s=>s.split(/(?<!Inc\.|Corp\.|U\.S\.)(?<=[.!?]) +(?=[A-Z])/))
   .filter(s=>s.length>=38&&s.length<=880&&/[a-z]{3}/i.test(s)&&!/(?:table of contents|forward.looking statements|incorporated by reference|see note |refer to note |the following table)/i.test(s)))];
-function section(blocks,start,end){
+function sectionBlocks(blocks,start,end,running=false){
   let best=[],part;
   for(const line of blocks){
-    if(start.test(line)){part=[];continue;}
+    // Page headers can repeat the item title within a section.
+    if(start.test(line)){if(!part||!running)part=[];continue;}
     if(!part)continue;
     if(end.test(line)){part=undefined;continue;}
     part.push(line);
     if(part.length>best.length)best=part;
   }
-  return sentences(best);
+  return best;
 }
+const section=(...args)=>sentences(sectionBlocks(...args));
 function select(lines,patterns,count=2){
   const out=new Set();
   for(const re of patterns)for(const line of lines.filter(s=>re.test(s)).slice(0,count))out.add(line);
@@ -82,7 +87,13 @@ export function extractDocument(html,doc,cik,preferred=[]){
   const foreign=doc.reportedForm==="20-F",quarter=doc.form==="10-Q";
   const md=section(blocks,foreign?/^item\s*5\b/i:quarter?/^item\s*2\b/i:/^item\s*7\b/i,
     foreign?/^item\s*6\b/i:quarter?/^item\s*3\b/i:/^item\s*(7a|8)\b/i);
-  let lines=quarter?md:section(blocks,foreign?/^item\s*4\b/i:/^item\s*1\b/i,foreign?/^item\s*(4a|5)\b/i:/^item\s*(1a|2)\b/i);
+  const item1=quarter?[]:sectionBlocks(blocks,foreign?/^item\s*4\b/i:/^item\s*1\b/i,foreign?/^item\s*(4a|5)\b/i:/^item\s*(1a|2)\b/i,true);
+  let lines=quarter?md:sentences(item1);
+  let primer=primerPassages(item1);
+  // Some issuers drop the item numbers. Use descriptive paragraphs from the whole
+  // report and let the relevance ranking choose among them.
+  if(!quarter&&primer.length<8)primer=primerPassages(blocks.filter(s=>s.length<=90||s.length>110&&/\b(?:we|our|the company)\b/i.test(s)&&/\b(?:customers?|franchis|products?|services?|brands?|compet|suppl|strateg|distribut|revenue)/i.test(s)&&
+    !/\b(?:fair value|accounting|auditor|impairment|lawsuit|deferred|derivative|lease liabilit|share.based|goodwill|could|may not)\b/i.test(s)));
   if(!lines.length)lines=sentences(blocks).filter(s=>/\b(?:we (?:are|develop|sell|produce|operate|provide|market|offer)|our (?:business|products?|customers|services)|reportable segments|the company (?:is|designs|provides|offers|operates))\b/i.test(s));
   const risks=section(blocks,foreign?/^(item\s*3\b|(?:d\.\s*)?risk factors)/i:/^item\s*1a\b/i,foreign?/^item\s*4\b/i:/^item\s*(1b|1c|2)\b/i);
   if(doc.reportedForm==="40-F"&&!risks.length){
@@ -137,7 +148,7 @@ export function extractDocument(html,doc,cik,preferred=[]){
     }
   }
   return {accession:doc.accession_number,groups:!quarter&&cik?annualSegments(html,cik,doc).map(g=>({...g,source:doc.document})):[],topics:{intro:business.slice(0,1),risks:headings},riskDetails,
-    context:{business,discussion,research,shares,...(Object.keys(regions).length?{regions}:{})}};
+    context:{business,discussion,research,shares,...(quarter?{}:{primer}),...(Object.keys(regions).length?{regions}:{})}};
 }
 
 async function get(env,url,json=false){
@@ -215,8 +226,8 @@ export async function refreshFilings(env,cik,base,prior){
   let incomplete=false;
   for(const doc of filings){
     const kind=doc.form;
-    const saved=[!prior?.issues?.[kind]&&prior?.parser===9?prior?.narratives?.[kind]:undefined,base.narratives?.[kind]].find(x=>x?.accession===doc.accession_number);
-    if((doc.reportedForm!=="10-K"||saved?.notes)&&saved?.context?.business?.length&&saved.context.research&&saved.context.shares&&(!prior||prior.parser===9)){
+    const saved=[!prior?.issues?.[kind]&&prior?.parser===parserVersion?prior?.narratives?.[kind]:undefined,base.narratives?.[kind]].find(x=>x?.accession===doc.accession_number);
+    if((doc.reportedForm!=="10-K"||saved?.notes)&&saved?.context?.business?.length&&saved.context.research&&saved.context.shares&&(kind!=="10-K"||saved.context.primer)&&(!prior||prior.parser===parserVersion)){
       narratives[kind]=saved;
       const cachedDoc=prior?.filings?.find(x=>x.accession_number===doc.accession_number);
       if(cachedDoc?.primary===doc.primary)Object.assign(doc,{document:cachedDoc.document,accountsDocument:cachedDoc.accountsDocument});
@@ -258,5 +269,5 @@ export async function refreshFilings(env,cik,base,prior){
       }
     }catch{/* No estimate for a year without evidence. */}
   }
-  return {cik,parser:9,annualEnds:ends,filings,narratives,cash,issues,checked:!!recent,incomplete,at:Date.now()};
+  return {cik,parser:parserVersion,annualEnds:ends,filings,narratives,cash,issues,checked:!!recent,incomplete,at:Date.now()};
 }

@@ -4,8 +4,6 @@ import {financialNotes} from "../../deploy/worker/financial-notes.mjs";
 import {detailsFrom} from "../../deploy/worker/details.mjs";
 import {enrichRows} from "../src/pages-evidence.ts";
 import {supplementReport} from "../src/pages-financial-notes.ts";
-import {lessons,reasons} from "../src/strategy-playbook.ts";
-import {strategies} from "../src/pages-screen.ts";
 
 const period="2025-12-31",prior="2024-12-31";
 const doc={period,reportedForm:"10-K",accession_number:"K"};
@@ -66,16 +64,4 @@ test("An expansion requires a cited supporting detail, with or without numbers",
   assert.equal(enrichRows(rows,answer(extra),evidence,"zh")[0].extraId,2);
   assert.deepEqual(answer("精密切割机可用于加工12种钢板。"),[]);
   assert.deepEqual(answer(rows[0].text),[]);
-});
-
-test("All six strategies explain each default, fit, worked stress case and filing checks in both languages",()=>{
-  for(const [,,,,ids] of strategies){
-    const {fit,example,review}=lessons[ids[0]];
-    for(const pair of [fit,example,review,...ids.map(id=>reasons[id])]){
-      assert.match(pair[1],/\p{Script=Han}/u);
-      assert.doesNotMatch(pair[0],/\p{Script=Han}/u);
-      assert.ok(pair[0].length>35);
-    }
-    assert.ok(example.every(s=>/\d/.test(s)));
-  }
 });

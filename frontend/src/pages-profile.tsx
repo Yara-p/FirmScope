@@ -4,7 +4,7 @@ import { companyName,aliases } from "./i18n/public-data";
 import { useLanguage,useTranslation } from "./i18n/language";
 import Module from "./components/Module";
 import { Fragment, useState } from "react";
-import type { Directory, Entry, Profile, Report } from "./pages-research";
+import type { Directory, Entry, Filings, Profile, Report } from "./pages-research";
 import { formatValue } from "./lib/format";
 import { amount, csv, download, field, hint, panel, pct, Stats, useLabels } from "./pages-common";
 import { median } from "./pages-models";
@@ -30,7 +30,7 @@ export function Overview({profile:p,report}:{profile?:Profile;report?:Report}) {
   </section>;
 }
 
-export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
+export function Industry({directory,entry,data}:{directory:Directory;entry:Entry;data?:Filings}) {
   const t=useLabels(),tr=useTranslation();
   const language=useLanguage();
   const {profiles={},peerKeys=[]}=directory;
@@ -128,8 +128,7 @@ export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
         <td>{render(mid,i)}</td><td>{count}</td><td>{pct(rank)}</td></tr>})}</Fragment>)}</tbody></table></div>
       <p className={hint}>{t("Company and SIC peers use annual reports. Industry sources use separate classifications and periods. Revenue in the industry columns is an aggregate.","公司与 SIC 同行使用年报；行业来源的分类与期间不同。行业营收为合计值。")}</p>
     </Module>
-    <PeerSummary growthSample={peers.map(p=>profiles[p[2]]?.values?.[peerKeys.indexOf("revenue_yoy")]).filter((v):v is number=>v!=null&&Number.isFinite(v))} ticker={entry[0]} metrics={Object.fromEntries(peerKeys.map((key,i)=>[key,stats[i]]))} census={census||undefined}
-      trend={industry||undefined} quarter={b?.quarter} year={b?.year} size={peers.length} sameYear={year}/>
+    <PeerSummary directory={directory} cik={cik} ticker={entry[0]} data={data} industry={name?b?.groups[name]:undefined} census={qname?b?.census[qname]:undefined} quarter={b?.quarter} year={b?.year}/>
     <Module index={3} title={t("Industry members","行业成员")+" · "+peers.length} source="SEC SIC">
     <section className={panel+" space-y-3"}>
       <label className={hint}>{t("SEC industry (SIC)","SEC 行业分类 (SIC)")}

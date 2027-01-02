@@ -6,10 +6,11 @@ import { useLanguage, useTranslation } from "./i18n/language";
 import SegmentCharts,{ProductMix} from "./pages-contributions";
 import { BusinessBrief,Assessment } from "./pages-brief";
 import { businessProfile } from "./pages-business";
-import { amount, csv, field, hint, panel, pct, Stats, useLabels } from "./pages-common";
+import { amount, csv, field, hint, panel, pct, useLabels } from "./pages-common";
 import { ClaudeExport, edgar, type Directory, type Entry, type Filings, type Report } from "./pages-research";
 import { Overview } from "./pages-profile";
 import { formatValue } from "./lib/format";
+import { Points } from "./pages-points";
 import Module from "./components/Module";
 import MetricCard, { commonPeriods, PeriodLine } from "./components/MetricCard";
 import FinancialTable from "./components/FinancialTable";
@@ -30,7 +31,7 @@ export function Research({entry,report:original,data:indexed,profile}:Props){
   const filing=annual[0];
   const form=filing?.reportedForm??filing?.form??"10-Q";
   const ai=useReportAnalysis(cik,data,language);
-  const business=businessProfile(data,language,ai.summary,ai.translations,ai.translating);
+  const business=businessProfile(data,language,ai.summary,ai.translations,ai.translating,ai.primer);
   const assessment=language==="en"?ai.review?.overall:data?.narratives?.["10-K"]?.groups?.flatMap(group=>group.rows)
     .reduce((copy,row)=>copy.replaceAll(row.name,ai.translations?.[row.name]??row.name),ai.review?.overall?.replace("游戏机供应商","游戏供应商")??"")??ai.review?.overall;
   const risks=(detail?.risks?.length?detail.risks:business?.risks)?.filter(line=>!/^Any of (?:the|these) risk factors (?:could|may) /i.test(line));
@@ -42,8 +43,6 @@ export function Research({entry,report:original,data:indexed,profile}:Props){
   const table=r?.financials;
   const periods = commonPeriods(r?.cards??[]);
   const groups=Array.from(new Set(r?.cards.map(c=>c.group)));
-  const number=(key:string)=>{const v=amount(r,key);return Number.isFinite(v)?formatValue(v,"USD"):"—";};
-  const metric=(key:string)=>pct(r?.cards.find(c=>c.metric_id===key)?.current.value);
   const assets=amount(r,"total_assets"),liabilities=amount(r,"total_liabilities"),equity=amount(r,"equity");
   const gap=assets-liabilities-equity;
   return <div className="space-y-8">
@@ -102,12 +101,6 @@ export function Research({entry,report:original,data:indexed,profile}:Props){
     {r&&<Module index={6} title={tr("红旗检测")} source="SEC XBRL"><RedFlags flags={r.red_flags} sources={r.sources}/></Module>}
     <Module index={r?7:4} title={tr("未来战略")} source={filing?form:"10-Q"}>
       {business && <BusinessBrief brief={business} strategy loading={ai.profiling} retry={ai.retry}/>}
-      {r&&<div className={panel+" space-y-3"}>
-        <h3 className="text-sm font-semibold">{t("Investment in the business","经营投入")} · FY{r.latest_fiscal_year}</h3>
-        <Stats ids={["capex","capex_to_revenue","research_and_development","rd_to_revenue"]} items={[[t("Capital spending","资本开支"),number("capex")],[tr("Capex / Revenue"),metric("capex_to_revenue")],
-          [t("R&D","研发支出"),number("research_and_development")],[tr("R&D / Revenue"),metric("rd_to_revenue")]]}/>
-        <p className={hint}>{t("Company-wide spending. Allocation to individual initiatives is not inferred.","以上为全公司投入，无法据此分配到各项战略。")} {source}</p>
-      </div>}
     </Module>
     {!r&&business&&<Module index={5} title={tr("综合总结")} source={"SEC · "+form}>
       <div className={panel+" space-y-3 text-sm leading-7"}>
@@ -116,14 +109,15 @@ export function Research({entry,report:original,data:indexed,profile}:Props){
           {t(" revenue would reduce total revenue by ","」收入下降 10%，总营收将下降 ")}<b>{pct(business.sensitivity[0].impact)}</b>
           {t(". The same decline in ","。如果换成「")}{business.sensitivity[1].name}{t(" would reduce it by ","」收入单独下降 10%，总营收将下降 ")}<b>{pct(business.sensitivity[1].impact)}</b>{t(". This is a sensitivity test.","。以上为假设情景。")}</p>}
         {ai.review?<><p className="font-semibold">{assessment}</p>
-          {[[t("Revenue model","商业模式"),ai.review.business],[t("Execution","战略落地"),ai.review.strategy],[t("Downside","下行情景"),ai.review.exposure],[t("Next report","下期验证"),ai.review.monitor]].map(([title,copy])=>copy&&<p key={title}><b>{title} · </b>{copy}</p>)}</>:
+          <Points rows={[{label:t("How good is the business?","这门生意怎么样"),...ai.review.business},{label:t("Will the strategy work?","战略能不能兑现"),...ai.review.strategy},
+            {label:t("What could go wrong?","最大的风险在哪"),...ai.review.exposure},{label:t("What should I watch next?","接下来盯什么"),...ai.review.monitor}]}/></>:
           ai.reviewing?<p role="status">{t("Reading the annual report…","正在分析年报…")}</p>:
           <button className="text-good" onClick={ai.retry}>{t("Retry assessment","重新生成综合分析")}</button>}
         {source}
       </div>
     </Module>}
     {r&&<Module index={8} title={tr("综合总结")} source="SEC XBRL · 10-K / 10-Q">
-      <Assessment report={r} review={ai.review} brief={business} translations={ai.translations} url={url} loading={checking||ai.reviewing} retry={ai.retry}/>
+      <Assessment report={r} review={ai.review} brief={business} url={url} loading={checking||ai.reviewing} retry={ai.retry}/>
       <div className="flex flex-wrap gap-4 text-sm text-good"><ClaudeExport entry={entry} report={r}/></div>
     </Module>}
     </>}

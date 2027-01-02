@@ -1,5 +1,5 @@
-import {example} from "../metric-examples";
-import {practice} from "../metric-practice";
+import {lesson} from "../metric-lessons";
+import {MetricLesson} from "./MetricInfo";
 import {reading} from "../metric-guide";
 import { useLanguage, useTranslation, metricText } from "../i18n/language";
 import type { Card } from "../lib/companyInfo";
@@ -43,6 +43,7 @@ export default function MetricCard({ card, periods, showBenchmark = true }: { ca
   const en = useLanguage()==="en";
   const annual=card.period_type==="FY";
   const annualLabel=periods.year || !current.fiscal_year ? (en?"Fiscal year":"财年") : "FY"+current.fiscal_year;
+  const points=lesson(card.metric_id,en);
   const ttm=annual && card.ttm?.value!=null?card.ttm:null;
   const changeBase=!periods.base && yoy.base_fiscal_year ? " FY"+yoy.base_fiscal_year : "";
 
@@ -105,14 +106,13 @@ export default function MetricCard({ card, periods, showBenchmark = true }: { ca
 
       {open && (
         <div className="mt-2 space-y-2 border-t border-line pt-2 text-xs">
-          {card.meaning && <p className="leading-relaxed text-ink">{metricText(card.metric_id, card.meaning, "meaning")}</p>}
+          {points?<MetricLesson points={points}/>:<>
+            {card.meaning && <p className="leading-relaxed text-ink">{metricText(card.metric_id, card.meaning, "meaning")}</p>}
+            <p className="leading-relaxed">{reading(card.metric_id,en)}</p></>}
           <div>
             <div className="text-[11px] text-muted">{tr("公式")}</div>
             <div className="num">{tr(card.formula)}</div>
           </div>
-          <div><div className="text-[11px] text-muted">{en?"High and low values":"高低解读"}</div>{reading(card.metric_id,en)}</div>
-          {example(card.metric_id,en)&&<div className="rounded-lg bg-page p-2 leading-relaxed"><div className="text-[11px] text-muted">{en?"Worked example · illustrative figures":"示例演算 · 假设数据"}</div>{example(card.metric_id,en)}</div>}
-          {practice(card.metric_id,en)&&<div className="leading-relaxed"><div className="text-[11px] text-muted">{en?"What to check next":"如何结合其他数据判断"}</div>{practice(card.metric_id,en)}</div>}
           {card.caution && (
             <div>
               <div className="text-[11px] text-muted">{tr("注意")}</div>

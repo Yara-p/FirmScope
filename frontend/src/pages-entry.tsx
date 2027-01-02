@@ -114,7 +114,7 @@ function Company({entry,directory,saved,toggle,tab}:{
           : !data && coverage && !error?<p role="status">{tr("加载中…")}</p>
           : <NamesContext.Provider value={report?.names??{}}>
             {active==="info" && <Research entry={entry} report={report} data={data} profile={p}/>}
-            {active==="industry" && <Industry directory={directory} entry={entry}/>}
+            {active==="industry" && <Industry directory={directory} entry={entry} data={data}/>}
             {(visited.includes("valuation")||active==="valuation") && <div hidden={active!=="valuation"}><Valuation cik={cik} quote={quote} market={market} report={report} ticker={ticker} benchmark={benchmark} year={directory.benchmarks?.year}/></div>}
             {active==="notes" && <Notes entry={entry}/>}
             {active==="chat" && <Questions entry={entry} report={report}/>}
