@@ -47,6 +47,7 @@ export function validateRiskNotes(raw:unknown,batch:RiskBatch,lang:string):RiskN
     const {title,core,exposure,impact,monitor}=entry;
     if(![title,core,exposure,impact,monitor].every(s=>validNote(s,lang,source)&&!body.includes(s)&&s!==heading)
       ||[core,exposure,impact,monitor].some(s=>/[零一二三四五六七八九十百千万亿点\d]+\s*(?:万|亿|百万|千万)?(?:美|加|欧|港)元|百分之[零一二三四五六七八九十百]/.test(s))
+      ||[exposure,impact,monitor].some(s=>/^(?:not disclosed|none|n\/a|未披露|暂无)/i.test(s))
       ||core===exposure||!addsDetail(title,exposure)||!addsDetail(exposure,impact)||!addsDetail(impact,monitor))continue;
     result[heading]={title:investorVoice(title),core:investorVoice(core),exposure:investorVoice(exposure),impact:investorVoice(impact),monitor:investorVoice(monitor)};
   }

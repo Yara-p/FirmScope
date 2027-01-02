@@ -43,6 +43,12 @@ export function addsDetail(title:string,detail?:string){
   const clean=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
   const a=clean(title),b=clean(detail);
   if(b.length<7||a.includes(b)||b.includes(a)&&b.length-a.length<10)return false;
+  // English prose reuses the same letter pairs everywhere, so compare its words.
+  if(!/\p{Script=Han}/u.test(detail)){
+    const words=(s:string)=>new Set(s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)??[]);
+    const old=words(title),next=[...words(detail)];
+    return next.length>0&&next.filter(w=>!old.has(w)).length/next.length>.48;
+  }
   const grams=new Set(Array.from({length:b.length-1},(_,i)=>b.slice(i,i+2)));
   return [...grams].filter(g=>!a.includes(g)).length/grams.size>.48;
 }

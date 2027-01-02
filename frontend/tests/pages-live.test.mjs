@@ -65,6 +65,9 @@ test("Ordered shares retain their denominator and are not rescaled",()=>{
 test("Suppress paraphrases and unsupported numbers in disclosures",()=>{
   const text="Branded retail stores.",row={id:1,topic:"channels",text};
   const read=extra=>validatedRows([{...row,extra}],evidence("We sell products through 75 branded retail stores."),"en")[0].extra;
+  // Long English sentences share most letter pairs without repeating each other.
+  assert.equal(addsDetail("Foundries manufacture semiconductor wafers using specific fabrication equipment. Independent subcontractors handle assembly, testing, and packaging.",
+    "Subcontractor failures or yield issues reduce available product quantity. Delays in delivery schedules postpone revenue recognition and increase operational costs."),true);
   assert.equal(addsDetail(text,"Branded retail stores!"),false);
   assert.equal(read("The brand has retail stores."),undefined);
   assert.equal(read("It operates 94 locations."),undefined);
