@@ -1,5 +1,5 @@
-const VERSION = "2fd9b506324ea289";
-const FILES = [".nojekyll","apple-touch-icon.png","assets/index-DCjPp_-h.css","assets/index-DHMSS0Kr.js","assets/pages-translations-DmWTRHI2.js","directory.json","favicon.ico","favicon.svg","icon-192.png","icon-512.png","icon-maskable-512.png","index.html","manifest.webmanifest","reports/0000320193.bin","reports/0000789019.bin","reports/0001045810.bin","reports/0001091667.bin"];
+const VERSION = "a41805bc3b0d77ce";
+const FILES = [".nojekyll","apple-touch-icon.png","assets/index-CF8-pqHk.js","assets/index-DCjPp_-h.css","assets/pages-translations-BlGpF2Lw.js","directory.json","favicon.ico","favicon.svg","icon-192.png","icon-512.png","icon-maskable-512.png","index.html","manifest.webmanifest","reports/0000320193.bin","reports/0000789019.bin","reports/0001045810.bin","reports/0001091667.bin"];
 // VERSION and FILES are injected by build_pages.py.
 const prefix = "firmscope-pages-";
 const cacheName = prefix + VERSION;
