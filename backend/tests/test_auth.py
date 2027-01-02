@@ -22,6 +22,20 @@ def test_disabled_by_default(client):
     assert client.get("/api/auth/status").json() == {"required": False, "authenticated": True}
 
 
+def test_private_serve_restricts_pages_and_login_before_password(client, with_password, monkeypatch):
+    owner = "owner@invalid.test"
+    monkeypatch.setattr(get_settings(), "firmscope_tailscale_login", owner)
+    name = "Tailscale-User-Login"
+    assert client.get("/").status_code == 403
+    assert client.get("/api/auth/status", headers={name: "guest@invalid.test"}).status_code == 403
+    assert client.post("/api/auth/login", json={"password": PW}).status_code == 403
+    assert client.get("/api/auth/status", headers=[(name, owner), (name, owner)]).status_code == 403
+    assert client.get("/api/health", headers={name: owner}).status_code == 401
+    assert client.post("/api/auth/login", headers={name: owner}, json={"password": PW}).status_code == 200
+    assert client.get("/api/health", headers={name: owner}).status_code == 200
+    assert client.get("/api/health").status_code == 403
+
+
 def test_requires_login_when_enabled(client, with_password):
     assert client.get("/api/health").status_code == 401
     assert client.get("/api/auth/status").json() == {"required": True, "authenticated": False}

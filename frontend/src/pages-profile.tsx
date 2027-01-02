@@ -1,3 +1,4 @@
+import MetricInfo,{Term} from "./components/MetricInfo";
 import { companyName,aliases } from "./i18n/public-data";
 import { useLanguage,useTranslation } from "./i18n/language";
 import Module from "./components/Module";
@@ -22,7 +23,7 @@ export function Overview({profile:p,report}:{profile?:Profile;report?:Report}) {
       {p?.location && <span>{tr(p.location)}</span>}
       <span className="text-muted">{t("Year-end (MM–DD)","财年末 (月–日)")} {end}</span>
     </div>
-    {report && <Stats items={[[t("Revenue","营收"),money("revenue")],[t("Net income","净利润"),money("net_income")],
+    {report && <Stats ids={["revenue","net_income","free_cash_flow","eps_diluted"]} items={[[t("Revenue","营收"),money("revenue")],[t("Net income","净利润"),money("net_income")],
       [t("Free cash flow","自由现金流","Free cash flow"),money("free_cash_flow")],
       [t("Diluted EPS","稀释每股收益","Diluted EPS"),formatValue(Number.isFinite(eps)?eps:null,"USD/shares")]]}/>}
   </section>;
@@ -75,8 +76,8 @@ export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
     return <div className="rounded-xl border border-line bg-card p-4">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted">
         <span><a className="font-medium text-ink hover:text-good" target="_blank" rel="noreferrer" href={url}>{title} ↗</a> · {period}</span>{tr(label)}</div>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">{items.map(([key,v])=><div key={key}>
-        <dt className="text-xs text-muted">{key}</dt><dd className="num text-base font-semibold">{v}</dd></div>)}</dl>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">{items.map(([key,v],i)=><div key={key}>
+        <dt className="text-xs text-muted"><Term label={key} id={(title==="Damodaran"?["firms","market_cap","revenue","operating_income","net_income","revenue_cagr_5y","net_income_cagr_5y","expected","age","wacc"]:["revenue","revenue_yoy","operating_margin","net_margin"])[i]}/></dt><dd className="num text-base font-semibold">{v}</dd></div>)}</dl>
     </div>;
   }
   const comparisonGroups=[
@@ -101,26 +102,26 @@ export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
           [t("Average company age","平均公司年龄"),industry.avg_company_age?Math.round(industry.avg_company_age)+t(" years"," 年"):"—"],
           [tr("WACC"),pct(industry.wacc)]
         ]):<div className={panel}><h3 className="mb-3 text-sm font-medium">{t("SEC peer group","SEC 同行业")} · {peers.length}</h3>
-          <Stats items={[[t("Revenue","营收"),total("revenue")],[t("Free cash flow","自由现金流"),total("free_cash_flow")]]}/>
+          <Stats ids={["revenue","free_cash_flow"]} items={[[t("Revenue","营收"),total("revenue")],[t("Free cash flow","自由现金流"),total("free_cash_flow")]]}/>
           <p className={hint+" mt-2"}>{t("Sum of available peer values across the latest fiscal years.","各同行最新财年可用数据之和。")}</p></div>}
         {census?snapshot("Census QFR",b?.quarter,"https://www.census.gov/econ/qfr/",qname!,[
           [t("Net sales (TTM)","销售额 (TTM)"),millions(census.net_sales_ttm)],[t("Net sales YoY (latest quarter)","最近季度销售额同比"),pct(census.revenue_yoy_q)],
           [t("Operating margin (TTM)","营业利润率 (TTM)"),pct(census.operating_margin_ttm)],[t("Net margin (TTM)","净利率 (TTM)"),pct(census.net_margin_ttm)]
         ]):<div className={panel}><h3 className="mb-3 text-sm font-medium">{t("Peer medians","同行中位数")}</h3>
-          <Stats items={[1,2,3,4].filter(i=>!!stats[i]).map(i=>[titles[peerKeys[i]],render(stats[i].mid,i)])}/></div>}
+          <Stats ids={[1,2,3,4].filter(i=>!!stats[i]).map(i=>peerKeys[i])} items={[1,2,3,4].filter(i=>!!stats[i]).map(i=>[titles[peerKeys[i]],render(stats[i].mid,i)])}/></div>}
       </div>
 
     </Module>
     <Module index={2} title={t("Peer comparison","财务横向对比")} source="SEC XBRL">
       <div className="overflow-auto rounded-xl border border-line bg-card [&_td]:!px-3 [&_th]:!px-3"><table className="fs-data"><thead><tr>
-        <th>{t("Metric","指标")}</th><th className="bg-good-soft font-semibold text-ink">{entry[0]}</th>{industry && <th>Damodaran</th>}{census && <th>QFR</th>}<th>{t("SIC median","SIC 中位数")}</th><th>n</th><th>{t("Below","低于")}</th>
+        <th>{t("Metric","指标")}</th><th className="bg-good-soft font-semibold text-ink">{entry[0]}</th>{industry && <th>Damodaran</th>}{census && <th>QFR</th>}<th>{t("SIC median","SIC 中位数")}</th><th><Term id="firms" label="n"/></th><th><Term id="below" label={t("Below","低于")}/></th>
       </tr></thead><tbody>{comparisonGroups.map(([title,indices])=><Fragment key={indices[0]}>
         <tr><th className="bg-page !py-1 text-xs text-muted" colSpan={5+Number(!!industry)+Number(!!census)}>{title}</th></tr>
         {indices.map(i=>{
         if(!stats[i])return null;
         const {n,mid,count,rank}=stats[i];
         return <tr key={i}>
-        <th>{titles[peerKeys[i]]}</th><td className="bg-good-soft text-base font-semibold text-ink">{render(n,i)}</td>
+        <th><Term label={titles[peerKeys[i]]} id={peerKeys[i]}/></th><td className="bg-good-soft text-base font-semibold text-ink">{render(n,i)}</td>
         {industry && <td>{i===0?millions(industry.revenue):render(industry[peerKeys[i]]??null,i)}</td>}
         {census && <td>{i===0?millions(census.net_sales_ttm):render(census[peerKeys[i]+"_ttm"]??census[peerKeys[i]]??null,i)}</td>}
         <td>{render(mid,i)}</td><td>{count}</td><td>{pct(rank)}</td></tr>})}</Fragment>)}</tbody></table></div>
@@ -148,7 +149,7 @@ export function Industry({directory,entry}:{directory:Directory;entry:Entry}) {
         <select aria-label={t("Rank by","排序指标")} value={sort} className={field} onChange={e=>order(Number(e.target.value))}>
           {peerKeys.map((key,i)=><option key={key} value={i}>{titles[key]}</option>)}
         </select>
-        <button className="shrink-0 px-2 text-sm text-good" onClick={()=>reverse(!desc)}>{desc?t("High first ↓","降序 ↓"):t("Low first ↑","升序 ↑")}</button>
+        <MetricInfo id={peerKeys[sort]} label={titles[peerKeys[sort]]}/><button className="shrink-0 px-2 text-sm text-good" onClick={()=>reverse(!desc)}>{desc?t("High first ↓","降序 ↓"):t("Low first ↑","升序 ↑")}</button>
       </div>
       {rows.slice(0,limit).map(([ticker,name,id])=><a href={"#"+ticker} key={id} onClick={()=>window.scrollTo(0,0)}
         className="flex items-center gap-3 border-t border-line pt-3 text-sm">

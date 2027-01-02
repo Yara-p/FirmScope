@@ -1,5 +1,8 @@
+import {useLatestFilings} from "./pages-ai";
+import {Term} from "./components/MetricInfo";
+import {Strategies} from "./pages-strategies";
 import { QuoteField, type QuoteState } from "./pages-quote";
-import { Multiples, Simulations } from "./pages-scenarios";
+import { Multiples, Simulations, useScenarios, ValuationSummary } from "./pages-scenarios";
 import Module from "./components/Module";
 import { useState } from "react";
 import { useTranslation } from "./i18n/language";
@@ -12,14 +15,16 @@ const parse = (v:string) => v.trim() ? Number(v) : NaN;
 const initial = (v:number) => Number.isFinite(v) ? String(+v.toPrecision(8)) : "";
 
 function useFields<T extends Record<string,string>>(defaults:T) {
-  const [values,set] = useState(defaults);
+  const [edits,update]=useState<Partial<T>>({});
+  const values={...defaults,...edits};
+  const set=(patch:Partial<T>)=>update(previous=>({...previous,...patch}));
   function input(key:keyof T,label:string,placeholder="") {
-    return <label className={hint}>{label}
-      <input type="number" step="any" className={field+" num"} value={values[key]} placeholder={placeholder}
-        onChange={e=>set({...values,[key]:e.target.value})}/>
-    </label>;
+    return <div className={hint}><Term label={label} id={({sales:"revenue",shares:"diluted_shares",debt:"net_debt",margin:"fcf_margin"} as Record<string,string>)[String(key)]??String(key)}/>
+      <input aria-label={label} type="number" step="any" className={field+" num"} value={values[key]} placeholder={placeholder}
+        onChange={e=>set({[key]:e.target.value} as Partial<T>)}/>
+    </div>;
   }
-  return {values,input,reset:()=>set(defaults),set};
+  return {values,input,reset:()=>update({}),set};
 }
 
 export const percentInput=(value?:number)=>value==null?"":initial(value*100);
@@ -49,48 +54,23 @@ function CapitalCost({apply,market,benchmark,year}:Assumptions & {apply:(rate:st
       {input("erp",t("Equity premium (%)","股权溢价 (%)"))}{input("cost",t("Pre-tax debt cost (%)","税前债务成本 (%)"))}
       {input("tax",t("Tax rate (%)","税率 (%)"))}{input("weight",t("Debt weight (%)","债务占比 (%)"))}
     </div>
-    <Stats items={[[t("Cost of equity","权益成本"),pct(equity/100)],[t("After-tax cost","税后债务成本"),pct(debt/100)],[tr("WACC"),valid?pct(rate/100):"—"]]}/>
+    <Stats ids={["cost_equity","after_tax","wacc"]} items={[[t("Cost of equity","权益成本"),pct(equity/100)],[t("After-tax cost","税后债务成本"),pct(debt/100)],[tr("WACC"),valid?pct(rate/100):"—"]]}/>
     <button disabled={!valid} className="mt-3 text-good disabled:text-muted" onClick={()=>apply(String(+rate.toFixed(3)))}>
       {t("Use WACC in DCF","将 WACC 用于现金流折现")}</button>
   </details>;
 }
 
-function Strategies({report,price,cap}:{report?:Report;price:number;cap:number}){
-  const t=useLabels(),tr=useTranslation();
-  const metric=(key:string)=>report?.cards.find(c=>c.metric_id===key)?.current.value??NaN;
-  const eps=amount(report,"eps_diluted");
-  const tests:[string,number,string,number,boolean][]=[
-    [tr("P/E"),eps>0 && price>0?price/eps:NaN,"×",20,false],
-    [t("FCF yield","自由现金流收益率"),amount(report,"free_cash_flow")/1e4/cap,"%",4,true],
-    [tr("ROIC"),metric("roic")*100,"%",10,true],
-    [t("Revenue 3Y CAGR","营收三年复合增速"),metric("revenue_cagr_3y")*100,"%",8,true],
-    [tr("Debt / EBITDA"),metric("debt_to_ebitda"),"×",3,false],
-    [t("Interest coverage","利息保障倍数"),metric("interest_coverage"),"×",4,true]
-  ];
-  const [limits,setLimits]=useState(tests.map(x=>String(x[3])));
-  return <div className={panel+" space-y-3"}>
-    <p className={hint}>{t("Edit illustrative screening rules. Each check uses the latest annual figures and your price where needed. A dash means the test lacks inputs.",
-      "可修改示例筛选标准。各项使用最新年报及必要时输入的股价。横线表示缺少数据。")}</p>
-    <div className="grid gap-2 sm:grid-cols-2">
-      {tests.map(([key,value,unit,,higher],i)=>{
-        const limit=parse(limits[i]);
-        const valid=Number.isFinite(limit)&&Number.isFinite(value);
-        const passes=higher?value>=limit:value<=limit;
-        return <label className="flex items-center gap-2 rounded-lg bg-page p-2 text-xs" key={i}>
-          <span className="min-w-0 flex-1">{key}<b className="num block">{Number.isFinite(value)?fmt(value)+unit:"—"}</b></span>
-          {higher?"≥":"≤"}<input type="number" step="any" className="w-20 rounded border border-line bg-card px-2 py-1.5 text-base"
-            value={limits[i]} onChange={e=>setLimits(limits.map((x,j)=>i===j?e.target.value:x))}/>{unit}
-          <strong className={valid?(passes?"text-good":"text-bad"):"text-muted"}>{valid?(passes?"✓":"✗"):"—"}</strong>
-        </label>;
-      })}
-    </div>
-  </div>;
-}
-
-export function Valuation({report,ticker,benchmark,year,market,quote}:Assumptions & {quote:QuoteState;report?:Report;ticker:string}) {
+export function Valuation({report,cik,ticker,benchmark,year,market,quote}:Assumptions & {cik:string;quote:QuoteState;report?:Report;ticker:string}) {
   const t=useLabels(),tr=useTranslation();
   const metric=(id:string)=>report?.cards.find(c=>c.metric_id===id);
   const mm=(id:string)=>amount(report,id)/1e6;
+  const debtCell=report?.financials?.rows.find(row=>row.metric_id==="total_debt")?.cells.at(-1);
+  const needsCash=!Number.isFinite(mm("net_debt"))&&debtCell?.value!=null;
+  const {data:latest,checking}=useLatestFilings(cik,report,needsCash);
+  const bridge=latest?.cash;
+  const cash=needsCash&&bridge&&bridge.period===debtCell?.period_end&&bridge.accession===latest?.filings.find(d=>d.form==="10-K")?.accession_number
+    &&bridge.combined>=bridge.restricted&&bridge.restricted>=0?bridge:undefined;
+  const netDebt=cash?mm("total_debt")-(cash.combined-cash.restricted)/1e6:mm("net_debt");
   const growth=metric("revenue_cagr_3y")?.current.value;
   const margin=median(metric("fcf_margin")?.trend.map(c=>c.value)??[]);
   const afterSbc=median(metric("fcf_margin")?.trend.map(c=>{
@@ -98,7 +78,7 @@ export function Valuation({report,ticker,benchmark,year,market,quote}:Assumption
     return c.value!=null && cost!=null?c.value-cost:null;
   })??[]);
   const {values:v,input,reset,set}=useFields({
-    sales:initial(mm("revenue")), shares:initial(mm("diluted_shares")), debt:initial(mm("net_debt")),
+    sales:initial(mm("revenue")), shares:initial(mm("diluted_shares")), debt:initial(netDebt),
     growth:growth==null?"":String(+Math.min(25,Math.max(-10,growth*100)).toFixed(3)),
     margin:margin!=null && margin>0?String(+(margin*100).toFixed(3)):"", rate:benchmark?.wacc && benchmark.wacc>0.025?percentInput(benchmark.wacc):"10", terminal:"2.5",
   });
@@ -106,9 +86,11 @@ export function Valuation({report,ticker,benchmark,year,market,quote}:Assumption
   const model={sales:parse(v.sales),shares:parse(v.shares),debt:parse(v.debt),growth:parse(v.growth)/100,
     margin:parse(v.margin)/100,rate:parse(v.rate)/100,terminal:parse(v.terminal)/100};
   const result=dcf(model);
+  const scenarios=useScenarios(model);
+  const [signals,setSignals]=useState("");
+  const implied=impliedGrowth(model,price);
   const cap=price>0 && model.shares>0 ? price*model.shares : NaN;
   const ev=cap+model.debt;
-  const multiple=(num:number,den:number)=>den>0 && Number.isFinite(num)?fmt(num/den)+"×":"—";
   const money=(v:number)=>Number.isFinite(v)?Math.abs(v)>=1000?formatValue(v*1e6,"USD"):usd(v)+"M":"—";
   const rates=[-1,0,1].map(d=>model.rate+d/100);
   const terminals=[-1,0,1].map(d=>model.terminal+d/100);
@@ -129,21 +111,21 @@ export function Valuation({report,ticker,benchmark,year,market,quote}:Assumption
       {report?.financials && <Multiples report={report} ticker={ticker} price={price} model={model} benchmark={benchmark} year={year}/>}
       {price>0 && <Stats items={[
         [t("Market cap","市值"),money(cap)],[t("Enterprise value","企业价值"),money(ev)],
-        [tr("P/E"),multiple(price,amount(report,"eps_diluted"))],[tr("P/S"),multiple(cap,model.sales)],
-        [tr("P/B"),multiple(cap,mm("equity"))],[tr("P/FCF"),multiple(cap,mm("free_cash_flow"))],
-        [tr("EV/EBITDA"),multiple(ev,mm("ebitda"))],[tr("EV/Sales"),multiple(ev,model.sales)],
-        [tr("EV/EBIT"),multiple(ev,mm("operating_income"))],[t("FCF yield","自由现金流收益率"),pct(mm("free_cash_flow")/cap)],
-        [t("Dividend yield","股息率"),pct(mm("dividends_paid")/cap)],[t("Earnings yield","盈利收益率"),pct(amount(report,"eps_diluted")/price)]
-      ]}/>}
+      ]} ids={["market_cap","ev"]}/>}
       </section>
     </Module>
     <Module index={2} title={t("Investment strategies","投资策略")} source="SEC XBRL">
-      <Strategies report={report} price={price} cap={cap}/>
+      {report && <Strategies report={report} cik={cik} price={price} cap={cap*1e6} ev={ev*1e6} onSignals={setSignals}/>}
+      {!report&&<p className={hint}>{t("Strategy screens need standardized annual statements.","暂缺标准化年度财务数据，无法筛选策略。")}</p>}
     </Module>
     <Module index={3} title={t("DCF Scenario Analysis","DCF 情景分析")} source={t("10-year discounted cash flow","十年现金流折现")}>
-      {result && <Simulations model={model} price={price}/>}
       <section className={panel+" space-y-4"}>
-      <h3 className="font-semibold">{t("10-year discounted cash flow","十年现金流折现")}</h3>
+      <h3 className="font-semibold">{t("Starting assumptions","估值从哪些假设开始")}</h3>
+      <p className="text-sm leading-6">{t("How much is the cash the business can generate worth today? Start with the last fiscal year, project ten years, then estimate the value of subsequent cash flows. Edit any assumption to recalculate.","这家公司未来能产生的现金，今天值多少钱？从最近财年出发，先预测十年，再估算之后的现金流价值。修改参数后，测算和投资结论会一起更新。")}</p>
+      <Stats ids={["revenue","net_debt","diluted_shares"]} items={[[t("Starting revenue","基期营收"),money(model.sales)],[t("Net debt","净债务"),money(model.debt)],[t("Diluted shares (M)","稀释股数（百万股）"),fmt(model.shares)]]}/>
+      {cash&&<p className={hint}>{t("Estimated net debt · USD millions. Total debt less unrestricted cash","净债务估算 · 单位为百万美元。总债务减去可用现金")} ⟶ {fmt(mm("total_debt"),3)} − ({fmt(cash.combined/1e6,3)} − {fmt(cash.restricted/1e6,3)}) ≈ {fmt(netDebt,3)}。
+        {t("Restricted cash is excluded. No separate short-term investments are deducted.","括号内为现金合计扣除受限现金，未另扣短期投资。")} <a className="text-good" href={latest?.filings.find(d=>d.form==="10-K")?.document} target="_blank" rel="noreferrer">10-K ↗</a></p>}
+      <p className={hint}>{report?.latest_fiscal_year?"FY"+report.latest_fiscal_year+" · ":""}{t("Edit these figures in Valuation metrics → Adjust financial inputs.","如需修改以上三项，请展开「估值指标」下的「调整财务参数」。")}</p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {input("growth",t("Years 1–5 growth (%)","前五年增长率 (%)"))}
         {input("margin",t("FCF margin (%)","自由现金流率 (%)"))}
@@ -152,36 +134,23 @@ export function Valuation({report,ticker,benchmark,year,market,quote}:Assumption
       </div>
       <p className={hint}>{t("Where available, growth starts at 3-year revenue CAGR capped at −10% to 25%. It fades to terminal growth over years 6–10. Margin starts at the positive median of available FCF margins over five years. Operating cash flow less capex approximates firm cash flow and can include interest. The initial discount rate uses industry WACC when above terminal growth, otherwise an illustrative 10%. Review all assumptions.",
       "默认增长率采用三年营收复合增速，限制在 −10% 至 25%，第六至十年线性过渡至永续增速。利润率默认取近五年可用自由现金流率的中位数（须为正）。经营现金流减资本开支近似企业现金流，可能包含利息。行业 WACC 高于默认永续增速时用作初始折现率，否则采用示例值 10%，请核对假设。")}</p>
-      {afterSbc!=null && afterSbc>0 && <button className="mr-4 text-xs text-good" onClick={()=>set({...v,margin:String(+(afterSbc*100).toFixed(3))})}>{t("Use median FCF margin after stock compensation","采用扣除股权激励后的现金流率中位数")} · {pct(afterSbc)}</button>}
-      {benchmark?.wacc && <button className="text-xs text-good" onClick={()=>set({...v,rate:String(+(benchmark.wacc*100).toFixed(3))})}>{t("Use industry WACC","使用行业 WACC")} · {pct(benchmark.wacc)} · Damodaran {year}</button>}
-      <CapitalCost market={market} benchmark={benchmark} year={year} apply={rate=>set({...v,rate})}/>
-      {result ? <div className="rounded-lg border border-good/30 p-2"><Stats items={[
+      {afterSbc!=null && afterSbc>0 && <button className="mr-4 text-xs text-good" onClick={()=>set({margin:String(+(afterSbc*100).toFixed(3))})}>{t("Use median FCF margin after stock compensation","采用扣除股权激励后的现金流率中位数")} · {pct(afterSbc)}</button>}
+      {benchmark?.wacc && <button className="text-xs text-good" onClick={()=>set({rate:String(+(benchmark.wacc*100).toFixed(3))})}>{t("Use industry WACC","使用行业 WACC")} · {pct(benchmark.wacc)} · Damodaran {year}</button>}
+      <CapitalCost market={market} benchmark={benchmark} year={year} apply={rate=>set({rate})}/>
+      {needsCash&&checking&&!result?<p role="status">{t("Checking the annual cash disclosure…","正在核对年报现金附注…")}</p>:result ? <div className="rounded-lg border border-good/30 p-2"><Stats ids={["dcf","gap","implied","terminal_share","pv","residual","model_ev","model_equity"]} items={[
         [t("Model value / share","模型每股价值"),usd(result.value)],
         [t("Gap to price","相对股价差异"),price>0?pct(result.value/price-1):"—"],
-        [t("Implied growth","股价隐含增长率"),pct(impliedGrowth(model,price))],
+        [t("Implied growth","股价隐含增长率"),pct(implied)],
         [t("Terminal share of EV","终值占企业价值"),pct(result.residual/result.enterprise)],
         [t("PV of cash flows","现金流现值"),money(result.pv)],[t("PV of terminal value","终值现值"),money(result.residual)],
         [t("Model EV","模型企业价值"),money(result.enterprise)],[t("Equity value","股权价值"),money(result.equity)]
       ]}/></div> : <p role="status" className="text-sm text-bad">{t("Fill in all DCF inputs. Revenue, shares, margin and discount rate must be positive. Growth rates must exceed −100% and terminal growth must be below the discount rate.",
         "请填完整参数。收入、股数、现金流率、折现率须为正，增长率须超过 −100%，永续增长率须低于折现率。")}</p>}
-      {result && <p className={hint}>{t("Implied growth solves for the first five years at your price between −90% and 200%. A dash indicates missing inputs or no solution in range. Negative equity means modeled EV falls short of net debt.",
-        "隐含增长率按输入股价反推前五年增速，范围 −90% 至 200%。横线表示缺失数据或区间内无解。负股权价值表示模型企业价值低于净债务。")}</p>}
+      {result && result.equity<0 && <p className={hint}>{t("Modeled enterprise value is below net debt.","模型企业价值低于净债务。")}</p>}
       </section>
-    </Module>
-    {result && <>
-    <Module index={4} title={t("Valuation ranges","估值区间汇总")} source="DCF">
-      <section className={panel}><h3 className="font-semibold">{t("Sensitivity · value per share","敏感性分析 · 每股价值")}</h3>
-        <table className="fs-data"><thead><tr><th>{t("Rate ↓ / Terminal →","折现率 ↓ / 永续增速 →")}</th>{terminals.map((x,i)=><th key={i}>{pct(x)}</th>)}</tr></thead>
-        <tbody>{rates.map((rate,i)=><tr key={i}><th>{pct(rate)}</th>{terminals.map((terminal,j)=>
-          <td key={j} className={i===1 && j===1?"bg-good-soft font-bold text-good":""}>{usd(dcf({...model,rate,terminal})?.value)}</td>)}</tr>)}</tbody></table>
-      </section>
-    </Module>
-    <Module index={5} title={t("Implied growth","反推隐含增长")} source="DCF">
-      <div className={panel}><strong className="num text-xl">{pct(impliedGrowth(model,price))}</strong><p className={hint}>{t("First five years of sales growth required to match your share price. Enter a positive share price above.","按输入股价反推前五年的营收增速。请在上方输入正股价。")}</p></div>
-    </Module>
-    <Module index={6} title={t("Summary","总结")} source="DCF">
-    <section className={panel+" min-w-0"}>
-      <p className="mb-3 text-sm font-medium">{t("Model value / share","模型每股价值")} {usd(result.value)} · {t("Discount rate","折现率")} {pct(model.rate)} · {t("Terminal growth","永续增长率")} {pct(model.terminal)}</p>
+      {result && <Simulations price={price} scenarios={scenarios}/>}
+      {result&&    <details className={panel+" min-w-0"}>
+      <summary className="cursor-pointer text-sm font-medium text-good">{t("Ten-year cash flow forecast","基准情景 · 十年现金流预测明细")}</summary>
       <div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{t("Forecast · USD millions","预测 · 百万美元")}</h3>
       <button className="text-sm text-good" onClick={()=>csv(ticker+"-DCF",[
         [t("Sales ($M)","营收（百万美元）"),t("Shares (M)","股数（百万股）"),t("Net debt ($M)","净债务（百万美元）"),t("Growth","增速"),t("Margin","现金流率"),t("Discount","折现率"),t("Terminal","永续增速"),t("Value per share","每股价值")],
@@ -189,10 +158,35 @@ export function Valuation({report,ticker,benchmark,year,market,quote}:Assumption
         [tr("Year"),t("Growth","增速"),t("Revenue ($M)","营收（百万美元）"),t("FCF ($M)","自由现金流（百万美元）"),t("PV ($M)","现值（百万美元）")],...result.years.map(y=>[y.year,y.g,y.revenue,y.cash,y.discounted])
       ])}>{t("Export CSV","导出 CSV")} ↓</button></div>
       <div className="overflow-x-auto"><table className="fs-data"><thead><tr>
-        <th>{t("Year","年份")}</th><th>{t("Growth","增速")}</th><th>{t("Revenue","营收")}</th><th>{tr("FCF")}</th><th>{t("PV of FCF","现金流现值")}</th></tr></thead>
+        <th>{t("Year","年份")}</th><th><Term id="growth" label={t("Growth","增速")}/></th><th><Term id="revenue" label={t("Revenue","营收")}/></th><th><Term id="free_cash_flow" label={tr("FCF")}/></th><th><Term id="pv" label={t("PV of FCF","现金流现值")}/></th></tr></thead>
         <tbody>{result.years.map(y=><tr key={y.year}><th>+{y.year}</th><td>{pct(y.g)}</td><td>{fmt(y.revenue)}</td><td>{fmt(y.cash)}</td><td>{fmt(y.discounted)}</td></tr>)}</tbody>
       </table></div>
-    </section></Module></>}
+    </details>}
+    </Module>
+    {result && <>
+    <Module index={4} title={t("Valuation ranges","估值区间汇总")} source="DCF">
+      <section className={panel}><h3 className="font-semibold"><Term id="dcf" label={t("Sensitivity · value per share","敏感性分析 · 每股价值")}/></h3>
+        <table className="fs-data"><thead><tr><th>{t("Rate ↓ / Terminal →","折现率 ↓ / 永续增速 →")}</th>{terminals.map((x,i)=><th key={i}>{pct(x)}</th>)}</tr></thead>
+        <tbody>{rates.map((rate,i)=><tr key={i}><th>{pct(rate)}</th>{terminals.map((terminal,j)=>
+          <td key={j} className={i===1 && j===1?"bg-good-soft font-bold text-good":""}>{usd(dcf({...model,rate,terminal})?.value)}</td>)}</tr>)}</tbody></table>
+      </section>
+    </Module>
+    <Module index={5} title={t("Implied growth","反推隐含增长")} source="DCF">
+      <div className={panel+" space-y-2"}>
+        <QuoteField state={quote}/>
+        {quote.quote && (implied!=null ? <>
+          <div className="text-xs text-muted"><Term id="implied" label={t("Implied annual growth","隐含年均增速")}/></div><strong className="num text-2xl">{pct(implied)}</strong>
+          <p className="text-sm leading-6">{t(
+            "At the latest available close, this is the annual revenue growth required over the first five years to match the share price, holding other DCF assumptions constant.",
+            "按上方收盘价反推，在其他折现假设不变时，未来五年营收需以这一年均增速增长，模型估值才与收盘价相符。")}</p>
+          <p className={hint}>{t("Base growth assumption","基准增速假设")} {pct(model.growth)} · {t("Difference","相差")} {fmt((implied-model.growth)*100)} {t("pp","个百分点")}</p>
+        </> : <p className={hint}>{t("No solution between −90% and 200% under these assumptions.","按当前假设，在 −90% 至 200% 的增速区间内无解。")}</p>)}
+      </div>
+    </Module>
+    <Module index={6} title={t("Investment conclusion","投资结论")} source="DCF">
+    <ValuationSummary signals={signals} implied={implied} model={model} base={result} simulation={scenarios.result} price={price} stamp={quote.quote?.stamp}/>
+    </Module></>}
+    {!result&&!(needsCash&&checking)&&<Module index={6} title={t("Investment conclusion","投资结论")} source="DCF"><p className={panel}>{t("No rating or trading range. A positive cash margin, revenue, share count and valid discount rate are required. Check the financial inputs before using this model.","暂不判断是否值得买入，也不生成买卖区间。需先核对营收、净债务、股数、正的现金流率及有效折现率等参数。")}</p></Module>}
   </div>;
 }
 
@@ -200,7 +194,7 @@ export function MaturityWall({report}:{report:Report}){
   const t=useLabels();
   const maturities=["y1","y2","y3","y4","y5","after5"].map(k=>amount(report,"debt_principal_maturing_"+k));
   const max=Math.max(1,...maturities.filter(Number.isFinite));
-  return <div className={panel}><h3 className="my-3 text-sm font-semibold">{t("Principal due after fiscal year-end","财年末后到期本金")}</h3>
+  return <div className={panel}><h3 className="my-3 text-sm font-semibold"><Term id="maturity_due" label={t("Principal due after fiscal year-end","财年末后到期本金")}/></h3>
           {maturities.some(Number.isFinite)?maturities.map((n,i)=><div key={i} className="flex items-center gap-3 py-2 text-xs">
             <span className="w-16">{i===5?t("After 5y","五年后"):t("Year ","第 ")+(i+1)+t(""," 年")}</span>
             <div className="h-2 flex-1 rounded bg-page"><div className="h-2 rounded bg-good" style={{width:(Number.isFinite(n)?Math.max(n/max,0)*100:0)+"%"}}/></div>
@@ -222,12 +216,12 @@ export function Bonds({report,treasury}:{report?:Report;treasury?:MarketDefaults
   return <div className="space-y-4">
     {report && <section className={panel+" space-y-3"}>
       <h3 className="font-semibold">{t("Issuer credit","发行人信用")} · FY{report.latest_fiscal_year}</h3>
-      <Stats items={["total_debt","net_debt","cash_and_short_term_investments","free_cash_flow"].map(id=>
+      <Stats ids={["total_debt","net_debt","cash_and_short_term_investments","free_cash_flow"]} items={["total_debt","net_debt","cash_and_short_term_investments","free_cash_flow"].map(id=>
         [tr(report.names[id]),Number.isFinite(amount(report,id))?formatValue(amount(report,id),"USD"):"—"])}/>
       <div className="min-w-0">
         <div className="min-w-0 overflow-auto"><table className="fs-data">
           <thead><tr><th>{t("Credit ratios","信用比率")}</th>{cards[0]?.trend.slice(-3).map(c=><th key={c.fiscal_year}>FY{c.fiscal_year}</th>)}</tr></thead>
-          <tbody>{cards.map(c=><tr key={c.metric_id}><th>{tr(c.name_en)}</th>{c.trend.slice(-3).map(x=><td key={x.fiscal_year}>{formatValue(x.value,c.unit)}</td>)}</tr>)}</tbody>
+          <tbody>{cards.map(c=><tr key={c.metric_id}><th><Term id={c.metric_id} label={tr(c.name_en)}/></th>{c.trend.slice(-3).map(x=><td key={x.fiscal_year}>{formatValue(x.value,c.unit)}</td>)}</tr>)}</tbody>
         </table></div>
       </div>
     </section>}
@@ -244,13 +238,13 @@ export function Bonds({report,treasury}:{report?:Report;treasury?:MarketDefaults
         {input("shock",t("Yield shock (bp)","收益率变动 (基点)"))}{input("benchmark",t("Benchmark yield (%)","基准收益率 (%)")+(treasury?" · "+t("US 10Y","美国十年期国债")+" "+treasury.asOf:""),t("Optional","可选"))}
       </div>
       {base && y!=null ? <>
-        <Stats items={[[t("Price","价格"),fmt(base.price)],[t("Yield to maturity","到期收益率"),pct(y)],
+        <Stats ids={["price","yield","duration","convexity","current_yield","spread","dv01","duration_change"]} items={[[t("Price","价格"),fmt(base.price)],[t("Yield to maturity","到期收益率"),pct(y)],
           [t("Modified duration","修正久期"),fmt(base.duration)],[t("Convexity","凸性"),fmt(base.convexity)],
           [t("Current yield","当期收益率"),pct(coupon*100/base.price)],[t("Spread (bp)","利差 (基点)"),fmt((y-parse(v.benchmark)/100)*10000,0)],
           [t("DV01 per 100","每百元基点价值"),fmt(base.duration*base.price/10000,4)],
           [t("Duration estimate","久期估算变幅"),pct(-base.duration*shock/10000)]]}/>
         <div className="overflow-x-auto"><table className="fs-data"><thead><tr>
-          <th>{t("Shift (bp)","变动 (基点)")}</th><th>{t("Yield","收益率")}</th><th>{t("Price","价格")}</th><th>{t("Change","价格变化")}</th></tr></thead>
+          <th><Term id="shock" label={t("Shift (bp)","变动 (基点)")}/></th><th><Term id="yield" label={t("Yield","收益率")}/></th><th><Term id="price" label={t("Price","价格")}/></th><th><Term id="change" label={t("Change","价格变化")}/></th></tr></thead>
           <tbody>{[...new Set([-200,-100,0,100,200,shock])].filter(Number.isFinite).sort((a,b)=>a-b).map(s=>{
             const rate=y+s/10000;
             const p=bond(coupon,years,freq,rate)?.price;

@@ -1,3 +1,4 @@
+import MetricInfo from "./components/MetricInfo";
 import {useEffect, useState} from "react";
 import {hint, useLabels} from "./pages-common";
 import {dailyClose, lastSession, recent, type LastPrice} from "./pages-session";
@@ -143,7 +144,7 @@ export function QuoteField({state}:{state:QuoteState}){
   const {quote}=state;
   return <div className={"flex flex-wrap items-center gap-x-3 gap-y-1 "+hint}>
     <div className="flex flex-wrap items-baseline gap-x-2">
-      <span>{t("Share price","每股价格")}</span>
+      <span>{t("Share price","每股价格")}<MetricInfo id="close" label={t("Share price","每股价格")}/></span>
       <strong className="num text-lg text-ink">{quote?quoteDollars(quote):"—"}</strong>
       <span>{label}{quote && " · "+quote.stamp}</span>
       <button type="button" className="text-good" onClick={state.refresh}>{t("Refresh","刷新")} ↻</button>

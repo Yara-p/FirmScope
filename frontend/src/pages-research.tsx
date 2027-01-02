@@ -20,7 +20,7 @@ export type FilingDetail = {
   url:string; end:string; accession:string; risks?:string[]; instruments?:Instrument[]; debtSource?:string;
   ratings:{rating:string;scope:string;as_of:string|null}[]; segments?:import("./lib/research").Segments;
 };
-export type Filings = { narratives?:import("./pages-business").Narratives; through: string; filings: (SourceFiling & {document?:string})[]; detail?:FilingDetail };
+export type Filings = { cash?:{period:string;combined:number;restricted:number;accession:string}|null; checked?:boolean; incomplete?:boolean; annualChanged?:boolean; narratives?:import("./pages-business").Narratives; through: string; filings: (SourceFiling & {document?:string;reportedForm?:string;period?:string})[]; detail?:FilingDetail };
 export type Report = Pick<CompanyInfo, "cards" | "names" | "financials" | "red_flags" | "sources" | "latest_fiscal_year"> & Filings;
 export const edgar = (cik: string) => "https://www.sec.gov/edgar/browse/?CIK=" + cik;
 
@@ -79,7 +79,7 @@ export function CompanySearch({ directory }: { directory: Directory }) {
         <span className="shrink-0 text-right text-[11px] text-muted">
           {directory.profiles?.[cik]?.business
             ?<span className="text-good">{language==="en"?"Business profile":"公司画像"}</span>
-            :mode===2?tr("财务报告"):mode?(language==="en"?"Limited data":"有限数据"):(language==="en"?"No 10-K/Q":"无 10-K/Q")}
+            :mode===2?tr("财务报告"):mode?(language==="en"?"Limited data":"有限数据"):(language==="en"?"Check SEC filings":"按需查询财报")}
         </span>
       </button>)}
     </div>

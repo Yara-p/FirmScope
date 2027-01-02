@@ -4,7 +4,7 @@ import AiExtractBar from "../components/research/AiExtractBar";
 import DataChecksModule from "../components/DataChecksModule";
 import ErrorBoundary from "../components/ErrorBoundary";
 import FinancialTable from "../components/FinancialTable";
-import MetricCard from "../components/MetricCard";
+import MetricCard, { commonPeriods, PeriodLine } from "../components/MetricCard";
 import Module from "../components/Module";
 import RedFlags from "../components/RedFlags";
 import ProfileModule from "../components/research/ProfileModule";
@@ -97,6 +97,7 @@ export default function CompanyInfoTab({ info, onChecksRerun }: { info: CompanyI
   const finSum =
     research.data && !isUnavailable(research.data.summaries.financial) ? research.data.summaries.financial : null;
   const pause = research.data?.status.pause;
+  const periods = commonPeriods(info.cards);
 
   return (
     <NamesContext.Provider value={info.names}>
@@ -131,6 +132,7 @@ export default function CompanyInfoTab({ info, onChecksRerun }: { info: CompanyI
             info.price ? `；股价：${info.price.source} ${info.price.day} 收盘${info.price.stale ? "（刷新失败，用旧数据）" : ""}` : ""
           }`)}
         >
+          <PeriodLine periods={periods}/>
           <div className="space-y-4">
             {groupCards(info.cards).map(([group, cards]) => (
               <div key={group}>
@@ -138,7 +140,7 @@ export default function CompanyInfoTab({ info, onChecksRerun }: { info: CompanyI
                 {finSum?.groups?.[group] && <GroupSummaryLine summary={finSum.groups[group]} values={finSum.values} />}
                 <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {cards.map((c) => (
-                    <MetricCard key={c.metric_id} card={c} />
+                    <MetricCard periods={periods} key={c.metric_id} card={c} />
                   ))}
                 </div>
               </div>

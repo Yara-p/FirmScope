@@ -1,3 +1,4 @@
+import {Term} from "../MetricInfo";
 import { useTranslation } from "../../i18n/language";
 import { useState } from "react";
 import { formatMoney, upDown } from "../../lib/format";
@@ -103,7 +104,7 @@ export function Tornado({ rows, base, price }: { rows: TornadoRow[]; base: numbe
         return (
           <div key={r.param} className="grid grid-cols-[7.5rem_1fr] items-center gap-2 sm:grid-cols-[9rem_1fr_9rem]" title={r.note ?? undefined}>
             <div className="text-xs leading-tight">
-              <div>{tr(TORNADO_LABEL[r.param])}</div>
+              <Term id={r.param==="terminal_growth"?"terminal":r.param} label={tr(TORNADO_LABEL[r.param])}/>
               <div className="num text-[10px] text-muted">{`${pct(r.low_input, 1)} → ${pct(r.high_input, 1)}`}</div>
             </div>
             <div className="relative h-5">

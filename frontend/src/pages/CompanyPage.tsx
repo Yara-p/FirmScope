@@ -1,6 +1,7 @@
 import { useTranslation } from "../i18n/language";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Link, NavLink, useParams } from "react-router-dom";
+import { Link, Navigate, NavLink, useParams } from "react-router-dom";
+import { companyTab, companyTabs } from "../company-tabs";
 import SectionNav from "../components/SectionNav";
 import { TopbarPortal } from "../components/Topbar";
 import UpdateNotice from "../components/UpdateNotice";
@@ -16,17 +17,6 @@ const ChatHistoryTab = lazy(() => import("./ChatHistoryTab"));
 const CompanyIndustryTab = lazy(() => import("./CompanyIndustryTab"));
 const NotesTab = lazy(() => import("./NotesTab"));
 const ValuationTab = lazy(() => import("./ValuationTab"));
-const CreditTab = lazy(() => import("./CreditTab"));
-
-// 每个 tab 是独立模块（SPEC 8.2），不是同一页的锚点
-const TABS = [
-  { id: "info", label: "公司信息", stage: 2 },
-  { id: "industry", label: "行业", stage: 5 },
-  { id: "valuation", label: "估值&投资", stage: 6 },
-  { id: "credit", label: "债券与信用", stage: 7 },
-  { id: "chat", label: "AI 对话", stage: 4 }, // 用户 2026-12-04：“我的注释”改为 AI 对话历史
-  { id: "notes", label: "我的笔记", stage: 4 }, // 用户 2026-12-04：AI 对话整理出的笔记
-] as const;
 
 const MONTHS = ["", "1 月", "2 月", "3 月", "4 月", "5 月", "6 月", "7 月", "8 月", "9 月", "10 月", "11 月", "12 月"];
 
@@ -35,7 +25,7 @@ type State = { ticker: string; info: CompanyInfo | null; error: string | null };
 export default function CompanyPage() {
   const tr = useTranslation();
   const { ticker = "", tab = "info" } = useParams();
-  const current = TABS.find((t) => t.id === tab) ?? TABS[0];
+  const current = companyTab(tab);
   // 手机上 tab 横向滚动：当前 tab 滚进可见范围（例如从链接直接进入“AI 对话”）
   useEffect(() => {
     const id = requestAnimationFrame(() =>
@@ -58,6 +48,7 @@ export default function CompanyPage() {
     };
   }, [ticker, version]);
 
+  if (current.id !== tab) return <Navigate replace to={`/company/${encodeURIComponent(ticker)}/info`} />;
   const loaded = state.ticker === ticker;
   const notIngested = loaded && !!state.error && state.error.includes("尚未入库");
   const info = loaded ? state.info : null;
@@ -84,7 +75,7 @@ export default function CompanyPage() {
       </TopbarPortal>
       <TopbarPortal slot="tabs">
         <nav aria-label={tr("公司页")} className="fs-tabs flex w-max max-w-full gap-0.5 overflow-x-auto rounded-[11px] p-[3px]">
-          {TABS.map((t) => (
+          {companyTabs.map((t) => (
             <NavLink
               key={t.id}
               to={`/company/${ticker}/${t.id}`}
@@ -163,10 +154,8 @@ export default function CompanyPage() {
         <ChatHistoryTab ticker={ticker.toUpperCase()} />
       ) : current.id === "notes" ? (
         <NotesTab ticker={ticker.toUpperCase()} />
-      ) : current.id === "valuation" ? (
-        <ValuationTab ticker={ticker.toUpperCase()} />
       ) : (
-        <CreditTab ticker={ticker.toUpperCase()} />
+        <ValuationTab ticker={ticker.toUpperCase()} />
       )}
       </Suspense>
       </ErrorBoundary>

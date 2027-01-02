@@ -1,3 +1,5 @@
+import {useLanguage} from "../../i18n/language";
+import MetricInfo from "../MetricInfo";
 import { useTranslation } from "../../i18n/language";
 import { useInfoOpen } from "../InfoExpand";
 import { InfoButton } from "../valuation/Section";
@@ -147,6 +149,7 @@ function ItemRow({ item, color, scale }: { item: SegmentItem; color: string; sca
 /** 一个维度一张卡：饼图 + 可展开的逐项列表 */
 function GroupCard({ group, title, filing, size = 180 }: { group: SegmentGroup; title: string; filing: FilingRef; size?: number }) {
   const tr = useTranslation();
+  const en=useLanguage()==="en";
   const values = group.items.map((s) => s.revenue?.value ?? null);
   const scale = moneyScale(values);
   const total = values.reduce<number>((a, v) => a + (v ?? 0), 0);
@@ -159,6 +162,10 @@ function GroupCard({ group, title, filing, size = 180 }: { group: SegmentGroup; 
             <span>
               <span className="font-medium text-ink">{title}</span> · FY{filing.fiscal_year}{tr("（截至")} {group.period_end}{tr("）")}
             </span>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {([["revenue","Revenue"],["segment",en?"Share":"占比"],["revenue_yoy",en?"YoY":"同比"],["operating_margin","Operating Margin"]]).map(([id,label])=>
+                (id!=="operating_margin"||group.items.some(s=>s.margin.value!==null))&&<span key={id}>{tr(label)}<MetricInfo id={id} label={tr(label)}/></span>)}
+            </div>
             {hasDetail && toggle}
           </div>
           <div className="flex flex-col items-center gap-6 md:flex-row md:items-start">
@@ -180,12 +187,13 @@ function GroupCard({ group, title, filing, size = 180 }: { group: SegmentGroup; 
 
 function SmallGroup({ group, title }: { group: SegmentGroup; title: string }) {
   const tr = useTranslation();
+  const en=useLanguage()==="en";
   if (!group.complete) return null;
   return (
     <div className="flex items-center gap-4 rounded-lg border border-line bg-card p-4">
       <Donut group={group} size={110} />
       <div className="min-w-0 flex-1">
-        <div className="mb-1 text-xs font-medium text-muted">{title} · {tr("Revenue")}</div>
+        <div className="mb-1 text-xs font-medium text-muted">{title} · {tr("Revenue")}<MetricInfo id="revenue" label={tr("Revenue")}/><MetricInfo id="segment" label={en?"Share":"占比"}/><MetricInfo id="revenue_yoy" label={en?"YoY":"同比"}/></div>
         <ul className="space-y-0.5 text-xs">
           {group.items.map((s, i) => (
             <li key={s.member} className="flex items-center gap-1.5">

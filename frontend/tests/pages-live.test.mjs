@@ -1,0 +1,134 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {latestDocuments,refreshFilings} from "../../deploy/worker/filings.mjs";
+import {annualSegments,cashBridge} from "../../deploy/worker/segments.mjs";
+import {ProfileCache} from "../../deploy/worker/index.mjs";
+import {withFilings,selectEvidence,validatedRows,fingerprint} from "../src/pages-evidence.ts";
+import {definedMix,productShares,addsDetail} from "../src/pages-mix.ts";
+import {known} from "../src/pages-translations.ts";
+
+const cik="0000000001",acc="0000000001-26-000003";
+const recent={form:["20-F","10-Q","10-K"],filingDate:["2026-04-07","2025-11-03","2025-04-01"],
+  primaryDocument:["filing.htm","interim.htm","prior.htm"],accessionNumber:[acc,"0000000001-25-000008","0000000001-25-000001"]};
+const html="<p>Item 4. Information on the Company</p><p>We manufacture silicon wafers and sell them to semiconductor companies.</p><p>Item 5.</p>";
+const env={readSEC:async(url,json)=>json?{cik:1,filings:{recent}}:html};
+test("Unindexed company uses its latest annual filing and calls the model once per fingerprint",async()=>{
+  const store=new Map();let calls=0;
+  const obj=new ProfileCache({storage:{get:k=>store.get(k),put:(k,v)=>store.set(k,v),delete:k=>store.delete(k)}},{
+    ...env,GENERATIONS:{limit:async()=>({success:true})},AI:{run:async()=>{calls++;return {response:{intro:[
+      {id:1,quote:"We manufacture silicon wafers and sell",text:"The company manufactures silicon wafers."}]}};}}});
+  obj.loadReport=async()=>undefined;
+  const get=path=>obj.fetch(new Request("https://example.com/"+path));
+  const update=await (await get("v3/"+cik+"/filings")).json();
+  assert.equal(update.filings.length,1);
+  assert.equal(update.filings[0].reportedForm,"20-F");
+  const evidence=selectEvidence(withFilings(undefined,update));
+  assert.equal(evidence[0].accession,acc);
+  const path="v1/"+cik+"/en/"+await fingerprint(evidence);
+  assert.equal((await (await get(path)).json()).rows[0].text,"The company manufactures silicon wafers.");
+  assert.equal((await get(path)).status,200);
+  assert.equal(calls,1);
+});
+
+test("New filing replaces older passages and detail even when its body is unavailable",async()=>{
+  const prior={filings:[latestDocuments(cik,{...recent,form:["other","other","10-K"]})[0]],detail:{risks:["Old risk"]},
+    narratives:{"10-K":{accession:recent.accessionNumber[2],topics:{intro:["Old company description."]}}}};
+  const update=await refreshFilings({readSEC:async(url,json)=>{if(json)return env.readSEC(url,json);throw Error();}},cik,prior);
+  const visible=withFilings(prior,update);
+  assert.ok(visible.incomplete);
+  assert.equal(visible.detail,undefined);
+  assert.deepEqual(selectEvidence(visible),[]);
+  assert.equal(latestDocuments(cik,{...recent,primaryDocument:["../wrong.htm","bad/filing.htm","bad.pdf"]}).length,0);
+});
+
+const evidence=line=>[{line,topic:"products",form:"10-K",accession:acc,date:"2026-02-01"}];
+test("Product mix keeps estimates and bounds, including without a model label",()=>{
+  const source=evidence("Consumable products, including filters, represented nearly 40% of net sales in 2025 and durable goods, including appliances, represented over 60% of net sales in 2025.");
+  const rows=definedMix(source,"zh",{filters:"滤芯",appliances:"家电"});
+  assert.deepEqual(rows.map(x=>[x.value,x.qualifier,x.examples]),[[40,"near","滤芯"],[60,"over","家电"]]);
+  assert.equal(productShares([{...rows[0],value:98}],source,"zh")[0].value,40);
+  const bad=evidence("U.S. operations comprised 86% and 83% of net sales and operating income in 2025.");
+  assert.deepEqual(productShares(rows,bad,"zh"),[]);
+});
+
+test("Ordered shares retain their denominator and are not rescaled",()=>{
+  const line="In 2025, the 3-nanometer, 5-nanometer and 7-nanometer revenues represented 24%, 36% and 14% of total wafer revenue, respectively.";
+  const rows=definedMix(evidence(line),"zh",known);
+  assert.deepEqual(rows.map(x=>x.value),[24,36,14]);
+  assert.equal(rows[0].basis,"晶圆收入");
+  assert.deepEqual(definedMix(evidence(line.replace("36% and ","")),"en"),[]);
+  assert.deepEqual(definedMix(evidence(line.replace("2025","2023")),"en"),[]);
+});
+
+test("Suppress paraphrases and unsupported numbers in disclosures",()=>{
+  const text="Branded retail stores.",row={id:1,topic:"channels",text};
+  const read=extra=>validatedRows([{...row,extra}],evidence("We sell products through 75 branded retail stores."),"en")[0].extra;
+  assert.equal(addsDetail(text,"Branded retail stores!"),false);
+  assert.equal(read("The brand has retail stores."),undefined);
+  assert.equal(read("It operates 94 locations."),undefined);
+  assert.equal(read("It operates 75 locations."),"It operates 75 locations.");
+});
+
+test("Corporate nonsegment row reconciles revenue including a negative profit",()=>{
+  let raw='<xbrli:unit id="usd"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit>';
+  for(const [id,member,sales,profit] of [["all","",100,10],["a","ex:ToolsMember",88,12],["b","us-gaap:CorporateNonSegmentMember",12,-2]]){
+    const axis=id==="b"?"srt:ConsolidationItemsAxis":"us-gaap:StatementBusinessSegmentsAxis";
+    const dim=member?'<xbrldi:explicitMember dimension="'+axis+'">'+member+'</xbrldi:explicitMember>':"";
+    raw+='<xbrli:context id="'+id+'"><xbrli:identifier>1</xbrli:identifier>'+dim+'<xbrli:startDate>2025-01-01</xbrli:startDate><xbrli:endDate>2025-12-31</xbrli:endDate></xbrli:context>';
+    for(const [name,n] of [["Revenues",sales],["OperatingIncomeLoss",profit]])
+      raw+='<ix:nonFraction name="us-gaap:'+name+'" unitRef="usd" contextRef="'+id+'" '+(n<0?'sign="-"':'')+'>'+Math.abs(n)+'</ix:nonFraction>';
+  }
+  const parse=src=>annualSegments(src,cik,{filing_date:"2026-02-01"});
+  assert.deepEqual(parse(raw)[0].rows.map(x=>x.profit),[12,-2]);
+  assert.deepEqual(parse(raw.replace("CorporateNonSegmentMember","OperatingSegmentsMember")),[]);
+  assert.deepEqual(parse(raw.replace("iso4217:USD","iso4217:EUR")),[]);
+});
+
+test("Foreign annual reports preserve the reported currency and avoid counting product subtotals twice",()=>{
+  let raw='<xbrli:unit id="br"><xbrli:measure>iso4217:BRL</xbrli:measure></xbrli:unit>';
+  let table="";
+  for(const [member,n] of [["",100],["Goods",10],["Other",5],["Products",15],["Services",85]]){
+    const id=member||"company";
+    const dim=member?'<xbrldi:explicitMember dimension="ifrs-full:ProductsAndServicesAxis">ex:'+member+'Member</xbrldi:explicitMember>':"";
+    raw+='<xbrli:context id="'+id+'"><xbrli:identifier>1</xbrli:identifier>'+dim+'<xbrli:startDate>2025-01-01</xbrli:startDate><xbrli:endDate>2025-12-31</xbrli:endDate></xbrli:context>';
+    table+='<ix:nonFraction name="ifrs-full:Revenue" unitRef="br" contextRef="'+id+'">'+n+'</ix:nonFraction>';
+  }
+  const [group]=annualSegments(raw+"<table>"+table+"</table>",cik,{filing_date:"2026-03-08",reportedForm:"20-F"});
+  assert.equal(group.currency,"BRL");
+  assert.deepEqual(group.rows.map(r=>r.revenue),[15,85]);
+});
+
+test("A transaction is not a service and a bare brand is not a company overview",()=>{
+  const rows=validatedRows([{topic:"services",id:1,text:"TIS 交易"},{topic:"intro",id:1,text:"Vivo 品牌"}],evidence("The objective of the TIS Transaction was to expand the portfolio of services."),"zh");
+  assert.deepEqual(rows,[]);
+  assert.deepEqual(definedMix(evidence("These services accounted for 40% of total revenues in 2025."),"en"),[]);
+});
+
+test("Live-only profile uses a commercial description ahead of recognition policy and computes the sales impact",async()=>{
+  const {businessProfile}=await import("../src/pages-business.ts");
+  const {reviewInput,validateReview}=await import("../src/pages-review.ts");
+  const filings=[{form:"10-K",reportedForm:"20-F",accession_number:acc}];
+  const groups=[{axis:"product",sales:100,rows:[{name:"A",revenue:80},{name:"B",revenue:20}]}];
+  const data={filings,narratives:{"10-K":{accession:acc,topics:{},groups}}};
+  const lines=evidence("The company sells energy and records revenue on delivery.");
+  const brief=businessProfile(data,"en",{evidence:lines,rows:[
+    {topic:"intro",id:1,text:"The company sells energy."},{topic:"revenue_model",id:1,text:"Revenue is recorded upon delivery."}]});
+  assert.equal(brief.fields[0][0],"Business model");
+  assert.equal(brief.fields[0][1][0].text,"The company sells energy.");
+  assert.deepEqual(brief.sensitivity.map(r=>r.impact),[.08,.02]);
+  assert.equal(reviewInput(data,lines).profileOnly,true);
+  assert.ok(validateReview({overall:"Check product revenue and volumes."},"en",true));
+  assert.equal(validateReview({overall:"Sales went up 12%."},"en",true),undefined);
+});
+
+test("Restricted cash is subtracted only with same-date undimensioned USD figures",()=>{
+  const period="2025-12-31";
+  const html='<xbrli:unit id="u"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit>'+
+    '<xbrli:context id="c"><xbrli:identifier>1</xbrli:identifier><xbrli:instant>'+period+'</xbrli:instant></xbrli:context>'+
+    '<ix:nonFraction unitRef="u" contextRef="c" scale="3" name="us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents">50,088</ix:nonFraction>';
+  const restricted='<ix:nonFraction unitRef="u" contextRef="c" scale="6" name="us-gaap:RestrictedCashAndCashEquivalents">1.4</ix:nonFraction>';
+  assert.deepEqual(cashBridge(html+restricted,cik,period),{period,combined:50088000,restricted:1400000});
+  assert.equal(cashBridge(html,cik,period),undefined);
+  assert.equal(cashBridge(html+restricted,cik,"2024-12-31"),undefined);
+  assert.equal(cashBridge(html+restricted+restricted.replace("1.4","2.4"),cik,period),undefined);
+});

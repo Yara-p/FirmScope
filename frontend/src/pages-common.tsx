@@ -1,3 +1,4 @@
+import {Term} from "./components/MetricInfo";
 import { useLanguage } from "./i18n/language";
 import type { Report } from "./pages-research";
 
@@ -23,10 +24,10 @@ export const pct = (v:number|null|undefined) => v!=null && Number.isFinite(v)?fm
 export const usd = (v:number|null|undefined) => v!=null && Number.isFinite(v)?"$"+fmt(v):"—";
 export const amount = (r:Report|undefined, id:string) =>
   r?.financials?.rows.find(x=>x.metric_id===id)?.cells.at(-1)?.value ?? NaN;
-export function Stats({items}:{items:[string,string][]}) {
+export function Stats({items,ids}:{ids:string[];items:[string,string][]}) {
   return <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-    {items.map(([key,value])=><div className="rounded-lg bg-page px-3 py-2.5" key={key}>
-      <dt className={hint}>{key}</dt><dd className="num break-words text-base font-semibold sm:text-lg">{value}</dd>
+    {items.map(([key,value],i)=><div className="rounded-lg bg-page px-3 py-2.5" key={key}>
+      <dt className={hint}><Term label={key} id={ids[i]}/></dt><dd className="num break-words text-base font-semibold sm:text-lg">{value}</dd>
     </div>)}
   </dl>;
 }

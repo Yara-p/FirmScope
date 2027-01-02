@@ -1,54 +1,50 @@
+import {Walkthrough} from "./pages-dcf-walkthrough";
+import {screenFacts} from "./pages-screen";
+import MetricInfo,{Term} from "./components/MetricInfo";
+import {relativeSignal} from "./pages-screen";
 import { useTranslation } from "./i18n/language";
 import { useMemo, useState } from "react";
 import { Histogram,Tornado } from "./components/valuation/DcfPanel";
-import { median, simulate, type Inputs } from "./pages-models";
+import { median, simulate, priceBands, projectedShareValue, type dcf, type Inputs } from "./pages-models";
 import { field,fmt,hint,panel,pct,usd,useLabels } from "./pages-common";
 import type { Report } from "./pages-research";
-import { useSaved } from "./pages-profile";
+import { useFiscalCloses } from "./pages-history";
 
-export function Simulations({model,price}:{model:Inputs;price:number}){
-  const t=useLabels();
+export function useScenarios(model:Inputs){
   const [widths,set]=useState(["3","2","1","0.5"]);
   const {sales,growth,margin,rate,terminal,debt,shares}=model;
   const result=useMemo(()=>simulate({sales,growth,margin,rate,terminal,debt,shares},widths.map(w=>w?Number(w)/100:NaN)),
     [sales,growth,margin,rate,terminal,debt,shares,widths]);
+  return {widths,set,result};
+}
+
+export function Simulations({price,scenarios}:{price:number;scenarios:ReturnType<typeof useScenarios>}){
+  const t=useLabels();
+
+  const {widths,set,result}=scenarios;
   const quote=price>0?price:null;
   return <div className="space-y-3">
-    {result?<><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {[result.bear,result.base,result.bull,result.dist.p50].map((val,i)=>
-        <div key={i} className={"rounded-xl border bg-card p-3 "+(i===1?"border-good":"border-line")}>
-          <div className={hint}>{[t("Bear","悲观"),t("Base","基准"),t("Bull","乐观"),t("Simulated median P50","模拟中位数 P50")][i]}</div>
-          <b className="num text-xl">{usd(val)}</b> {quote && <span className={"text-sm "+(val>=quote?"text-up":"text-down")}>{pct(val/quote-1)}</span>}
-          {i===3 && <p className={hint}>80% · {usd(result.dist.p10)} – {usd(result.dist.p90)}</p>}
-        </div>)}
+    {result?<><Walkthrough run={result} price={price}/>
+    <div className={panel+" space-y-2"}>
+      <Term id="dist" label={t("What if the inputs move together?","如果多个假设同时变化呢？")}/>
+      <p className="text-sm leading-6">{t("The midpoint of 10,000 simulated values is ","一万次模拟的每股估值中位数为 ")}<b>{usd(result.dist.p50)}</b>
+        {t(". The middle 80% range from ","，中间 80% 的结果落在 ")}{usd(result.dist.p10)} – {usd(result.dist.p90)}{t(". These describe the inputs you chose and cannot predict market prices.","。这个范围只反映假设的不确定性，不能据此推断股价有八成概率落在区间内。")}</p>
     </div>
-    <p className={hint}>{t("Bear and bull scenarios combine the extremes of the selected assumptions.","悲观与乐观情景分别组合所选假设的极端值。")}</p>
     <div className="grid gap-3 md:grid-cols-2">
-      <div className="rounded-xl border border-line bg-card p-3"><h3 className="mb-2 text-sm font-semibold">{t("Simulation distribution","模拟分布")}</h3>
+      <div className="rounded-xl border border-line bg-card p-3"><h3 className="mb-2 text-sm font-semibold"><Term id="dist" label={t("Simulation distribution","模拟分布")}/></h3>
         <Histogram dist={result.dist} price={quote}/>
         <p className={hint}>{t("10,000 simulations. Illustrative values only.","10,000 次模拟，仅作示例。")}
-          {quote && " "+pct(result.values.filter(x=>x>quote).length/result.values.length)+t(" exceed the entered price."," 高于输入的价格。")}</p>
+          {quote && " "+pct(result.values.filter(x=>x>quote).length/result.values.length)+t(" exceed the closing price."," 高于收盘价。")}</p>
       </div>
       <div className="rounded-xl border border-line bg-card p-3"><h3 className="mb-2 text-sm font-semibold">{t("Most influential assumptions","关键敏感因素")}</h3>
         <Tornado rows={result.rows} base={result.base} price={quote}/></div>
     </div></>:<p role="status" className="text-sm text-bad">{t("Narrow the ranges to keep margins positive and the lowest WACC above the highest terminal growth. Use at least one nonzero range.",
       "请缩小区间以保持现金流率为正且最低折现率高于最高永续增速。至少一个区间需非零。")}</p>}
-    <section className="rounded-xl border border-line bg-card p-3 text-xs leading-5">
-      <h3 className="mb-1 text-sm font-semibold">{t("About discounted cash flow","什么是现金流折现")}</h3>
-      <p>{t("The model discounts ten years of projected free cash flow and a terminal value to today. It then subtracts net debt and divides by diluted shares to estimate a value per share.",
-        "模型将未来十年的自由现金流与终值折算为现值，减去净债务，再除以稀释后股数，估算每股价值。")}</p>
-      <h3 className="mt-3 mb-1 text-sm font-semibold">{t("How the ranges are set","情景区间的设定")}</h3>
-      <ol className="list-decimal space-y-1 pl-5">
-        <li>{t("Revenue growth","营收增长")} · {pct(growth)} {t("for years 1–5, fading to","用于前五年，第六至十年逐步过渡至")} {pct(terminal)}{t(" by year 10.","。")}</li>
-        <li>{t("FCF margin","自由现金流率")} · {pct(margin)} {t("of revenue converts to free cash flow.","，即每单位营收中转化为自由现金流的比例。")}</li>
-        <li>{t("Discount rate","折现率")} · {pct(rate)} · {t("Terminal growth","永续增长率")} · {pct(terminal)}</li>
-      </ol>
-    </section>
     <details className={panel}>
       <summary className="cursor-pointer text-sm font-medium">{t("Scenario ranges · ± percentage points","情景区间 · ± 百分点")}</summary>
       <div className="my-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[t("Growth","增速"),t("FCF margin","现金流率"),t("WACC","加权平均资本成本","WACC"),t("Terminal growth","永续增长率")].map((label,i)=>
-          <label key={i} className={hint}>{label} ±<input className={field} min="0" type="number" step="any" value={widths[i]} onChange={e=>set(widths.map((w,j)=>i===j?e.target.value:w))}/></label>)}
+          <div key={i} className={hint}><Term label={label+" ±"} id={["growth","fcf_margin","wacc","terminal"][i]}/><input aria-label={label} className={field} min="0" type="number" step="any" value={widths[i]} onChange={e=>set(widths.map((w,j)=>i===j?e.target.value:w))}/></div>)}
       </div>
       <p className={hint}>{t("Independent triangular distributions centered on your assumptions. Bear combines lower growth, margin and terminal growth with a higher discount rate. Bull reverses these changes. A fixed seed makes repeated runs comparable.",
         "使用以基准假设为中心的独立三角分布。悲观情景采用较低增速、现金流率和永续增速，搭配较高折现率，乐观情景相反。随机种子固定，便于比较。")}</p>
@@ -58,42 +54,48 @@ export function Simulations({model,price}:{model:Inputs;price:number}){
 
 export function Multiples({report,ticker,price,model,benchmark,year}:{report:Report;ticker:string;price:number;model:Inputs;benchmark?:Record<string,number>;year?:string}){
   const t=useLabels();
-  const history=useSaved("firmscope.public.price-history."+ticker);
+  const {prices,loading,retry}=useFiscalCloses(report,ticker);
   const table=report.financials!;
-  const saved=history.text.split(",");
-  const prices=table.years.map(y=>saved.find(s=>s.startsWith(y+"="))?.split("=")[1]??"");
   function values(p:number,i:number){
     const at=(key:string)=>table.rows.find(r=>r.metric_id===key)?.cells.at(i)?.value??NaN;
     const cap=p*(i===-1?model.shares*1e6:at("diluted_shares"));
     const ev=cap+(i===-1?model.debt*1e6:at("net_debt"));
     const divide=(n:number,d:number)=>d>0 && p>0?n/d:NaN;
     return [divide(p,at("eps_diluted")),divide(cap,i===-1?model.sales*1e6:at("revenue")),divide(cap,at("equity")),
-      divide(ev,at("ebitda")),divide(ev,at("operating_income")),divide(cap,at("free_cash_flow")),divide(at("free_cash_flow"),cap),divide(ev,i===-1?model.sales*1e6:at("revenue")),divide(at("operating_income"),ev)];
+      divide(ev,at("ebitda")),divide(ev,at("operating_income")),divide(cap,at("free_cash_flow")),divide(at("free_cash_flow"),cap),divide(ev,i===-1?model.sales*1e6:at("revenue")),divide(at("operating_income"),ev),divide(at("dividends_paid"),cap),divide(at("eps_diluted"),p)];
   }
   const tr=useTranslation();
   const current=values(price,-1);
-  const past=prices.map((p,i)=>values(Number(p),i));
-  const names=["P/E","P/S","P/B","EV/EBITDA","EV/EBIT","P/FCF","FCF Yield","EV/Sales","EBIT / EV"];
-  const display=(n:number,i:number)=>!Number.isFinite(n)?"—":i===6||i===8?pct(n):fmt(n)+"×";
+  const past=prices.map((p,i)=>values(p?.price??NaN,i));
+  const names=["P/E","P/S","P/B","EV/EBITDA","EV/EBIT","P/FCF","FCF Yield","EV/Sales","EBIT / EV",t("Dividend yield","股息率"),t("Earnings yield","盈利收益率")];
+  const ids=["pe","ps","pb","ev_ebitda","ev_ebit","pfcf","fcf_yield","ev_sales","ebit_ev","dividend_yield","earnings_yield"];
+  const display=(n:number,i:number)=>!Number.isFinite(n)?"—":i===6||i>=8?pct(n):fmt(n)+"×";
   return <div className="space-y-3">
-    <details><summary className="cursor-pointer text-xs text-good">{t("Compare with historical prices","与历史价格比较")}</summary>
-      <p className={hint}>{t("Optional fiscal year-end prices for comparison. Check for stock splits. Edits stay in this browser.","可选填历年财年末收盘价进行比较。请核对拆股情况。修改保存在本机。")}</p>
-      <div className="grid grid-cols-3 gap-2">{table.years.map((y,i)=><label key={y} className={hint}>FY{y} ($)
-        <input type="number" step="any" className={field} value={prices[i]} onChange={e=>history.save([...saved.filter(s=>s && !s.startsWith(y+"=")),y+"="+e.target.value].join(","))}/></label>)}</div>
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="text-muted">{t("Fiscal year-end closes","财年末收盘价")}<MetricInfo label={t("Fiscal year-end closes","财年末收盘价")} id="close" formula={t("Last available close on or before fiscal year end","财年截止日或此前最近交易日的收盘价")}/></span>
+      {table.years.map((year,i)=><span key={year} className="num rounded-md bg-neutral-soft px-2 py-1">
+        FY{year} <b>{loading?"…":usd(prices[i]?.price)}</b>
+      </span>)}
+      {!loading && prices.some(p=>!p) && <button type="button" className="text-good" onClick={retry}>{t("Retry missing prices","重试缺失行情")} ↻</button>}
+    </div>
+    <details><summary className="cursor-pointer text-xs text-good">{t("Historical multiples and price source","历年估值倍数与行情来源")}</summary>
+      <p className={hint+" my-2"}><a href={"https://finance.yahoo.com/quote/"+encodeURIComponent(ticker)+"/history/"} target="_blank" rel="noreferrer" className="text-good">Yahoo Finance ↗</a>
+        {t(" · Split-adjusted close on or before the fiscal year end. Check for changes to the share basis."," · 按财年末或之前最近交易日的拆股调整收盘价计算。请留意股本口径变化。")}</p>
       <div className="overflow-x-auto"><table className="fs-data">
         <thead><tr><th>{t("Metric","指标")}</th>{table.years.map(y=><th key={y}>FY{y}</th>)}</tr></thead>
-        <tbody>{names.map((name,i)=><tr key={name}><th>{tr(name)}</th>
+        <tbody>{names.map((name,i)=><tr key={name}><th><Term id={ids[i]} label={tr(name)}/></th>
           {past.map((row,j)=><td key={j}>{display(row[i],i)}</td>)}</tr>)}</tbody>
       </table></div>
     </details>
+    <p className={hint}>{t("Green supports buying on this metric, red does not. Multiples must be at or below the positive historical median, yields at or above it. When fewer than two years qualify or the median is nonpositive, a positive industry reference is used if available. Gray is unrated.","绿字表示该指标支持买入，红字表示不支持，灰字表示无法判断。倍数不高于历史中位数、收益率不低于历史中位数时达标。可用历史不足两年或中位数非正时，改用可用的正行业基准。单项信号仅供参考。")}</p>
     <div className="overflow-x-auto rounded-xl border border-line bg-card">
       <table className="fs-data min-w-[540px] [&_td]:px-3 [&_th]:px-3">
         {[
-          {title:t("Earnings multiples","盈利倍数"),indices:[0,8]},
+          {title:t("Earnings multiples","盈利倍数"),indices:[0,8,10]},
           {title:t("Enterprise value multiples","企业价值倍数"),indices:[7,3,4]},
-          {title:t("Cash flow and assets","现金流与资产"),indices:[6,5,1,2]}
+          {title:t("Cash flow and assets","现金流与资产"),indices:[6,5,9,1,2]}
         ].map(({title,indices})=><tbody key={indices[0]}>
-          <tr className="bg-neutral-soft text-xs text-muted"><th>{title}</th><th>{t("Input","输入值")}</th>
+          <tr className="bg-neutral-soft text-xs text-muted"><th>{title}</th><th>{t("Current","当前")}</th>
             <th className="w-[39%] text-left">{t("Company history","公司历史")} · {table.years.length} {t("years","年")}</th>
             <th className="text-left">{t("Industry comparison","行业对比")}{benchmark?" · "+year:""}</th></tr>
           {indices.map(i=>{
@@ -102,14 +104,19 @@ export function Multiples({report,ticker,price,model,benchmark,year}:{report:Rep
             const lo=Math.min(...xs),hi=Math.max(...xs),mid=median(xs);
             const position=(v:number)=>Math.min(100,Math.max(0,hi>lo?(v-lo)/(hi-lo)*100:50))+"%";
             const peer=benchmark?.[["pe","ps","pb","ev_ebitda","ev_ebit","","","ev_sales",""][i]];
-            return <tr key={i}><th>{tr(name)}</th><td className="text-base font-bold">{display(current[i],i)}</td>
+            const signal=relativeSignal(current[i],xs.length>=2?mid:null,peer,i===6||i>=8);
+            const tone=signal==null?"text-muted":signal?"text-up":"text-down";
+            return <tr key={i}><th><Term id={ids[i]} label={tr(name)}/></th><td className={"font-bold whitespace-nowrap "+tone}>
+              <span className="text-base">{display(current[i],i)}</span>
+              <span className="block text-[11px]">{signal==null?t("Unrated","未评级"):signal?t("Buy signal","支持买入"):t("No buy","不支持买入")}</span>
+            </td>
               <td className="text-left text-[11px] text-muted">{xs.length>=2?<>
                 <div className="relative my-1 h-1 rounded bg-neutral-soft">
                   <span className="absolute -top-1 h-3 w-px bg-muted" style={{left:position(mid!)}}/>
-                  {Number.isFinite(current[i]) && <span className="absolute -top-1 size-3 -translate-x-1/2 rounded-full bg-good" style={{left:position(current[i])}}/>}
+                  {Number.isFinite(current[i]) && <span className={"absolute -top-1 size-3 -translate-x-1/2 rounded-full bg-current "+tone} style={{left:position(current[i])}}/>}
                 </div>
                 <div className="flex justify-between gap-2"><span>{t("Min","最低")} {display(lo,i)}</span><span>{t("Median","中位数")} {display(mid!,i)}</span><span>{t("Max","最高")} {display(hi,i)}</span></div>
-              </>:t("Enter at least two year-end prices","请至少输入两年年末股价")}</td>
+              </>:loading?"…":xs.length===1?t("One year available","仅一年可用")+" · "+display(xs[0],i):"—"}</td>
               <td className="text-left">{peer!=null?"Damodaran "+display(peer,i):"—"}</td>
             </tr>;
           })}
@@ -117,4 +124,68 @@ export function Multiples({report,ticker,price,model,benchmark,year}:{report:Rep
       </table>
     </div>
   </div>;
+}
+
+export function ValuationSummary({model,base,simulation,price,stamp,signals,implied}:{
+  signals:string;implied:number|null;
+  model:Inputs;base:NonNullable<ReturnType<typeof dcf>>;simulation:ReturnType<typeof simulate>;price:number;stamp?:string
+}){
+  const t=useLabels();
+  const dist=simulation?.dist;
+  const bands=dist&&priceBands(dist,price,true);
+  const projected=projectedShareValue(model,base);
+  const quoted=price>0 && Number.isFinite(price);
+  const zones=[t("Buy zone","买入参考区"),t("Watch zone","观望区"),t("Sell zone","卖出参考区")];
+  const facts=screenFacts(signals,t("en","zh"));
+  const passed=facts?.filter(f=>f.checks.every(([,s])=>s==="pass")).map(f=>f.style)??[];
+  const failed=facts?.flatMap(f=>f.checks.filter(([,s])=>s==="fail").map(([name])=>name))??[];
+  const risk=facts?.at(-1)?.checks.filter(([,s])=>s==="fail").map(([name])=>name)??[];
+  const decision=bands?.zone==null?t("No rating","暂无法判断"):bands.zone===0?
+    (risk.length?t("Within the buy range · check debt first","进入买入区，先核实偿债风险"):t("Within the buy range · consider staged entry","进入买入区，可考虑分批建仓")):
+    bands.zone===1?t("Watch · wait for a larger discount","观望，等待更有吸引力的价格"):t("Above the sell threshold · avoid adding","达到卖出参考线，暂不宜追买");
+  const gap=dist && quoted?dist.p50/price-1:null;
+  return <section className={panel+" space-y-4"}>
+    <div className="space-y-2 border-b border-line pb-4" aria-live="polite">
+      <h3 className={"text-lg font-bold "+(bands?.zone===2?"text-down":bands?.zone===0&&!risk.length?"text-up":"")}>{decision}</h3>
+      {bands&&quoted&&<p className="text-sm leading-6">{t("Close ","收盘价 ")}<b>{usd(price)}</b> · {t("Base value ","基准估值 ")}{usd(base.value)}
+        {bands.zone===1&&t(". A decline of "+pct(1-bands.buy/price)+" would reach the buy threshold.","。股价还需回落 "+pct(1-bands.buy/price)+" 才达到买入参考线。")}
+        {bands.zone===2&&t(". If already invested, reassess the growth assumptions and consider reducing exposure.","。已有持仓可复核增长预期，若基本面不足以支撑当前价格，可考虑减仓。")}
+        {bands.zone===0&&t(". The discount meets the margin-of-safety rule. Check whether cash flow is sustainable before acting.","。当前折价符合安全边际要求，买入前仍需确认现金流能否持续。")}</p>}
+      {facts&&<p className="text-sm leading-6">{passed.length?t("All three checks pass in ","三项指标全部达标的策略有 ")+passed.join(t(", ","、"))+t(". ","。"):t("No strategy passes all three checks. ","没有策略同时满足三项筛选条件。")}
+        {failed.length>0&&t("Recheck ","重点复核 ")+[...new Set([...risk,...failed])].slice(0,3).join(t(", ","、"))+t(".","。")}
+        {t(" Screens add context. Only DCF sets the price bands.","筛选结果用于检查风险，价格区间仅由 DCF 模拟得出。")}</p>}
+      {implied!=null&&<p className={hint}>{t("The close implies annual sales growth of ","当前收盘价隐含的前五年营收年均增速为 ")}{pct(implied)}{t(" for five years vs. ","，基准假设为 ")}{pct(model.growth)}{t(". Monitor sales growth and cash margins together.","。后续重点看营收增速和自由现金流率能否同时达到假设。")}</p>}
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="text-sm font-semibold">{t("12-month base value · unchanged assumptions","12 个月后每股估值 · 假设不变")} <MetricInfo id="forecast" label={t("12-month estimate","十二个月估值")}/></h3>
+      {quoted && <span className={hint}>{stamp} · {t("Close","收盘价")} {usd(price)}</span>}
+    </div>
+    <div className="flex flex-wrap items-baseline gap-3">
+      <strong className="num text-3xl">{usd(projected)}</strong>
+      {projected!=null && quoted && <span className={"num text-sm font-semibold "+(projected>=price?"text-up":"text-down")}>
+        {projected>price?"+":""}{pct(projected/price-1)} {t("vs. close","相对收盘价")}
+      </span>}
+    </div>
+    {bands && dist ? <>
+      <p className="text-sm leading-6">
+        {t("The current DCF median is ","当前 DCF 每股估值中位数为 ")}<b>{usd(dist.p50)}</b>
+        {t(". The middle 80% of simulations span ","，中间 80% 的模拟结果落在 ")}{usd(dist.p10)} – {usd(dist.p90)}{t(".","。")}
+        {gap!=null && bands.zone!=null && t(
+          " The median is "+pct(Math.abs(gap))+(gap>=0?" above":" below")+" the close, which falls in the "+zones[bands.zone].toLowerCase()+".",
+          "中位数较收盘价"+(gap>=0?"高 ":"低 ")+pct(Math.abs(gap))+"，当前股价位于"+zones[bands.zone]+"。")}
+      </p>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {["≤ "+usd(bands.buy),"> "+usd(bands.buy)+" "+t("and","且")+" < "+usd(bands.sell),"≥ "+usd(bands.sell)].map((range,i)=>
+          <div key={i} className={"rounded-lg border p-3 "+(bands.zone===i?(i===2?"border-down bg-page":"border-good bg-good-soft"):"border-line bg-page")}>
+            <div className="flex justify-between gap-2 text-xs text-muted">{zones[i]}
+              {bands.zone===i && <b className={i===2?"text-down":"text-good"}>{t("Current","当前")}</b>}<MetricInfo id="band" label={zones[i]}/></div>
+            <div className="num mt-1 font-semibold">{range}</div>
+          </div>)}
+      </div>
+      <p className={hint}>{t("The buy threshold is 20% below today's simulated median. The sell threshold is the 90th percentile. These model signals depend on the assumptions above.",
+        "买入线为模拟中位数打八折后向下取到美分，留出至少 20% 安全边际。卖出线为模拟估值的第 90 百分位，向上取到美分。区间随上方假设变化，仅供参考。")}</p>
+    </> : <p className={hint}>{t("Price bands require a valid simulation with a positive median.","模拟结果缺失或中位数不为正，暂不划分买卖区间。")}</p>}
+    <p className={hint}>{t("The 12-month estimate rolls the base DCF forward at the discount rate, subtracts first-year free cash flow and holds net debt and shares constant. Actual trading prices may differ.",
+      "12 个月估值以基准情景为基础，将企业价值按折现率推算一年，扣除第一年自由现金流，假设净债务和股数不变。实际交易价格可能偏离模型估值。")}</p>
+  </section>;
 }

@@ -1,3 +1,4 @@
+import MetricInfo from "../MetricInfo";
 import { useTranslation } from "../../i18n/language";
 import type { ReactNode } from "react";
 import { formatChange, formatValue, upDown } from "../../lib/format";
@@ -58,6 +59,7 @@ function PointList({ points, values, marker }: { points: SummaryPoint[]; values:
         const tone = p.tone ? TONE[p.tone] : null;
         return (
           <li key={i}>
+            {"metricId" in p && typeof p.metricId==="string" && <span className="float-right"><MetricInfo label={p.title} id={p.metricId}/></span>}
             <Expandable
               body={<Filled text={p.text} values={values} />}
               head={() => (

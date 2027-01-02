@@ -94,6 +94,27 @@ export function simulate(model:Inputs, widths:number[], n=10000) {
     const a=dcf({...model,[k]:low[k]})!.value,b=dcf({...model,[k]:high[k]})!.value;
     return {param:labels[k],low_input:low[k],high_input:high[k],value_at_low:a,value_at_high:b,spread:Math.abs(a-b),note:null};
   }).sort((a,b)=>b.spread-a.spread);
-  return {values,rows,dist:{unavailable_reason:null,n,n_valid:n,histogram:{edges,counts},p10:q(.1),p50:q(.5),p90:q(.9)},
-    bear:dcf({...low,rate:high.rate})!.value,base:base.value,bull:dcf({...high,rate:low.rate})!.value};
+  const assumptions=[{...low,rate:high.rate},model,{...high,rate:low.rate}];
+  const cases=assumptions.map(inputs=>({inputs,result:dcf(inputs)!}));
+  if(cases.some(c=>!c.result))return null;
+  return {values,rows,cases,dist:{unavailable_reason:null,n,n_valid:n,histogram:{edges,counts},p10:q(.1),p50:q(.5),p90:q(.9)},
+    bear:cases[0].result.value,base:base.value,bull:cases[2].result.value};
+}
+
+// Same price bands as backend/app/analysis/valuation_page.py::_price_signal.
+export function priceBands(dist:{p10:number;p50:number;p90:number},price:number,roundToCents=false){
+  const {p10,p50,p90}=dist;
+  if(![p10,p50,p90].every(Number.isFinite)||p50<=0||p10>p50||p90<p50)return null;
+  const buy=roundToCents?Math.floor(p50*80+1e-9)/100:p50*0.8;
+  const sell=roundToCents?Math.ceil(p90*100-1e-9)/100:p90;
+  const zone=Number.isFinite(price)&&price>0?(price<=buy?0:price>=sell?2:1):null;
+  return {buy,sell,zone};
+}
+
+// Roll enterprise value forward one year, excluding year one's distributed
+// cash flow. Net debt and diluted shares are held constant.
+export function projectedShareValue(model:Inputs,result:NonNullable<ReturnType<typeof dcf>>){
+  const ev=result.enterprise*(1+model.rate)-result.years[0].cash;
+  const value=(ev-model.debt)/model.shares;
+  return Number.isFinite(value)&&value>0?value:null;
 }

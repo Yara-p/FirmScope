@@ -1,3 +1,4 @@
+import MetricInfo from "./MetricInfo";
 import { useTranslation } from "../i18n/language";
 import { Fragment, useState } from "react";
 import type { CompanyInfo, SourceFiling } from "../lib/companyInfo";
@@ -40,7 +41,7 @@ export default function FinancialTable({ data, sources }: { data: Financials; so
               )}
               <tr className="border-b border-line last:border-0">
                 <td className="sticky left-0 z-10 bg-card px-4 py-2 max-sm:max-w-32 max-sm:px-2">
-                  <button
+                  <div className="flex items-start justify-between gap-1"><button
                     type="button"
                     className="text-left hover:underline"
                     onClick={() => setOpenRow(openRow === row.metric_id ? null : row.metric_id)}
@@ -48,7 +49,7 @@ export default function FinancialTable({ data, sources }: { data: Financials; so
                     title={tr("查看口径与出处")}
                   >
                     {tr(row.name_en)}
-                  </button>
+                  </button><MetricInfo id={row.metric_id} label={tr(row.name_en)}/></div>
                 </td>
                 {row.cells.map((c) => {
                   const ud = upDown(c.yoy.value);

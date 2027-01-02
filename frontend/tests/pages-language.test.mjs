@@ -13,6 +13,17 @@ test("Switching languages localizes report content without changing XBRL tags",a
   });
   try {
     const {translate}=await server.ssrLoadModule("/src/i18n/language.ts");
+    const {annualSignals}=await server.ssrLoadModule("/src/pages-brief.tsx");
+    const row=(metric_id,prior,now)=>({metric_id,cells:[{fiscal_year:2024,value:prior},{fiscal_year:2025,value:now}]});
+    const signals=annualSignals({latest_fiscal_year:2025,financials:{rows:[row("revenue",100,120),row("net_income",12,12),row("operating_income",null,10)]}});
+    assert.deepEqual(signals.map(s=>[s.id,Math.round(s.delta)]),[["revenue_yoy",20],["net_margin",-2]]);
+    const {commonPeriods}=await server.ssrLoadModule("/src/components/MetricCard.tsx");
+    const card={period_type:"FY",current:{fiscal_year:2026},yoy:{value:0,base_fiscal_year:2025},
+      ttm:{value:0,period_end:"2026-09-30"},trend:[{fiscal_year:2022},{fiscal_year:2026}]};
+    assert.deepEqual(commonPeriods([card,{...card,ttm:null},{period_type:"PRICE"}]),
+      {year:2026,base:2025,end:"2026-09-30",trend:"FY2022–FY2026"});
+    const mixed=commonPeriods([card,{...card,yoy:{value:0,base_fiscal_year:2024},ttm:{value:0,period_end:"2026-06-30"},trend:card.trend.slice().reverse()}]);
+    assert.deepEqual(mixed,{year:2026,base:null,end:null,trend:null});
     for(const [source,zh] of [
       ["Intelligent Cloud","智能云"],["Software (System & Application)","系统与应用软件"],
       ["Services-Prepackaged Software","套装软件服务"],["FCF Yield","自由现金流收益率"],
@@ -57,39 +68,44 @@ test("Expandable rows use only matching filings in each language",()=>{
     narratives:{"10-K":{accession:"annual",topics:{intro:["Business."],customers:["We serve retail customers."]}},
                 "10-Q":{accession:"quarter",topics:{sales:["Sales grew 5%."]}}}};
   for(const lang of ["en","zh","mix"]){
-    const {profile,evidence}=businessProfile(data,lang);
-    assert.match(profile.customers[0].detail,/We serve retail customers/);
-    assert.match(evidence[0].items[0].detail,/Sales grew 5%/);
-    assert.equal(profile.channels.length,0);
-    if(lang!=="en")assert.match(profile.customers[0].text,/客户/);
+    const translations={"Business.":"业务概况。","We serve retail customers.":"我们为零售客户提供服务。","Sales grew 5%.":"销售额增长了 5%。"};
+    const evidence=[{form:"10-K",accession:"annual",date:"2026-01-01",line:"We serve retail customers."}];
+    const text=lang==="en"?"Retail buyers":"零售客户";
+    const summary={rows:[{topic:"customers",id:1,text}],evidence};
+    const brief=businessProfile(data,lang,summary,translations);
+    assert.equal(brief.fields.length,1);
+    assert.equal(brief.fields[0][1][0].text,text);
+    assert.match(brief.fields[0][1][0].detail,lang==="en"?/We serve retail customers/:/零售客户/);
+    assert.equal(brief.intro,undefined);
+    assert.deepEqual(businessProfile(data,lang).fields,[]);
+    data.filings[0].accession_number="replaced";
+    assert.deepEqual(businessProfile(data,lang,summary).fields,[]);
+    data.filings[0].accession_number="annual";
   }
-  data.filings[0].accession_number="replaced";
-  assert.equal(businessProfile(data,"en").profile.customers.length,0);
   assert.equal(businessProfile(undefined,"en"),undefined);
 });
 
-
-test("An unfeatured issuer exposes products, customers and its own quarterly source",()=>{
+test("A 10-Q can support a profile without guessing categories for uncovered fields",()=>{
   const data={filings:[{form:"10-Q",accession_number:"first-quarter"}],
-    narratives:{"10-Q":{accession:"first-quarter",topics:{
-      intro:["We operate a network of clinics."],products:["We manufacture dental products."],
-      services:["We deliver dental services."],customers:["We serve patients."],risks:["We may lose key staff."]}}}};
-  const result=businessProfile(data,"en");
-  assert.equal(result.profile.tagline.text,"We operate a network of clinics.");
-  assert.equal(result.offeringCard.items.length,2);
-  assert.match(result.profile.customers[0].detail,/^10-Q/);
-  assert.match(result.cards[0].items[0].detail,/^10-Q/);
+    narratives:{"10-Q":{accession:"first-quarter",topics:{products:["We manufacture dental products."],
+      services:["Our marketing team provides product education."],customers:["We serve patients."]}}}};
+  const summary={rows:[{topic:"products",id:1,text:"Dental supplies"}],
+    evidence:[{accession:"first-quarter",form:"10-Q",date:"2026-04-01",line:"We manufacture dental products."}]};
+  const result=businessProfile(data,"en",summary);
+  assert.equal(result.fields.length,1);
+  assert.equal(result.fields[0][1][0].text,"Dental supplies");
+  assert.match(result.fields[0][1][0].label,/^10-Q/);
   data.filings[0].accession_number="second-quarter";
-  assert.equal(businessProfile(data,"en"),undefined);
+  assert.equal(businessProfile(data,"en",summary),undefined);
 });
 
-
-test("Revenue model prefers how the issuer earns money over customer benefits",()=>{
-  const topics={revenue_model:["Our software helps customers avoid lost revenue.","Our sales team serves four revenue-generating areas."],
-    recognition:["The company generates revenue from the sale of subscriptions to its software."]};
-  const data={filings:[{form:"10-K",accession_number:"a"}],narratives:{"10-K":{accession:"a",topics}}};
-  const result=businessProfile(data,"en");
-  assert.equal(result.profile.revenue_model.length,1);
-  assert.match(result.profile.revenue_model[0].detail,/sale of subscriptions/);
-  assert.equal(result.cards[1].items.length,0);
+test("A product tag on a channel disclosure never becomes a product or a fallback service",()=>{
+  const line="We sell online through our website and third-party distributors.";
+  const data={filings:[{form:"10-K",accession_number:"a"}],narratives:{"10-K":{accession:"a",
+    topics:{products:[line],services:["We advertise our products."]}}}};
+  const result=businessProfile(data,"en",{evidence:[{form:"10-K",accession:"a",line}],
+    rows:[{topic:"channels",id:1,text:"Website and distributors"}]});
+  assert.deepEqual(result.fields.map(([label])=>label),["Sales channels"]);
+  assert.equal(result.fields[0][1][0].detail,line);
+  assert.equal(result.strategy.length,0);
 });

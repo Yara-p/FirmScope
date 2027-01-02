@@ -15,7 +15,7 @@ import { CompanySearch, edgar } from "./pages-research";
 import type { Directory, Entry, Filings, Report } from "./pages-research";
 import { CompanyIcon, QuoteBadge, useQuote } from "./pages-quote";
 import { Valuation } from "./pages-analysis";
-import { Credit } from "./pages-credit";
+import { companyTab, companyTabs } from "./company-tabs";
 import { Industry, Notes, useSaved } from "./pages-profile";
 import { Research, Questions } from "./pages-overview";
 import { useLabels } from "./pages-common";
@@ -29,16 +29,16 @@ function Company({entry,directory,saved,toggle,tab}:{
 }) {
   const t=useLabels(),tr=useTranslation();
   const [ticker,name,cik,coverage]=entry;
+  const displayName=companyName(ticker,name,useLanguage());
   const body=useRef<HTMLDivElement>(null);
   const p=directory.profiles?.[cik];
   const market=directory.market;
   const group=directory.benchmarks?.mapping[ticker]?.[0];
   const benchmark=group?directory.benchmarks?.groups[group]:undefined;
-  const tabs=[
-    ["info",tr("公司信息")],["industry",tr("行业")],["valuation",tr("估值&投资")],["credit",tr("债券与信用")],
-    ["chat",tr("AI 对话")],["notes",tr("我的笔记")]
-  ];
-  const active=tabs.some(([key])=>key===tab)?tab:"info";
+  const active=companyTab(tab).id;
+  useEffect(()=>{
+    if(tab && tab!==active)window.history.replaceState(null,"","#"+ticker+"/"+active);
+  },[active,tab,ticker]);
   const quote=useQuote(ticker,p?.exchange);
   const [visited,visit]=useState<string[]>([]);
   useEffect(()=>{
@@ -87,15 +87,15 @@ function Company({entry,directory,saved,toggle,tab}:{
     <TopbarPortal slot="quote"><QuoteBadge state={quote}/></TopbarPortal>
     <TopbarPortal slot="tabs">
       <nav aria-label={tr("公司页")} className="fs-tabs flex w-max max-w-full gap-0.5 overflow-x-auto rounded-[11px] p-[3px]">
-        {tabs.map(([key,label])=><a key={key} href={link(key)} aria-current={active===key?"page":undefined}
-          className={"fs-tab whitespace-nowrap rounded-lg px-3 py-1 text-[13px] "+(active===key?"fs-tab-on font-semibold":"text-muted")}>{label}</a>)}
+        {companyTabs.map(({id:key,label})=><a key={key} href={link(key)} aria-current={active===key?"page":undefined}
+          className={"fs-tab whitespace-nowrap rounded-lg px-3 py-1 text-[13px] "+(active===key?"fs-tab-on font-semibold":"text-muted")}>{tr(label)}</a>)}
       </nav>
     </TopbarPortal>
     <div className="fs-hero rounded-2xl px-5 py-4">
       <a href="#search" className="text-xs text-muted hover:text-ink">{tr("← 返回")}</a>
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
         <CompanyIcon ticker={ticker}/>
-        <h1 title={name} className="text-xl font-bold md:text-2xl">{name}</h1>
+        <h1 title={name} className="text-xl font-bold md:text-2xl">{displayName}</h1>
         <span className="fs-brand-text font-[family-name:var(--font-brand)] text-xl font-bold tracking-wide">{ticker}</span>
         <button onClick={toggle} aria-pressed={saved} className="rounded-md border border-line bg-card px-2 py-0.5 text-xs text-muted aria-pressed:text-good">{tr(saved?"★ 已收藏":"☆ 收藏")}</button>
       </div>
@@ -110,13 +110,12 @@ function Company({entry,directory,saved,toggle,tab}:{
       <SectionNav root={body} resetKey={ticker+"/"+active+"/"+!!data}/>
       <div ref={body} className="min-w-0 flex-1 [&_h2]:scroll-mt-[calc(var(--topbar-h)+1rem)]">
         <ErrorBoundary resetKey={ticker+"/"+active}>
-          {error?<p role="alert">{tr("无法加载报告，请联网后重试。")} <button className="text-good" onClick={()=>retry(n=>n+1)}>{tr("重试")}</button></p>
-          : !data && coverage?<p role="status">{tr("加载中…")}</p>
+          {error && active!=="info"?<p role="alert">{tr("无法加载报告，请联网后重试。")} <button className="text-good" onClick={()=>retry(n=>n+1)}>{tr("重试")}</button></p>
+          : !data && coverage && !error?<p role="status">{tr("加载中…")}</p>
           : <NamesContext.Provider value={report?.names??{}}>
             {active==="info" && <Research entry={entry} report={report} data={data} profile={p}/>}
             {active==="industry" && <Industry directory={directory} entry={entry}/>}
-            {(visited.includes("valuation")||active==="valuation") && <div hidden={active!=="valuation"}><Valuation quote={quote} market={market} report={report} ticker={ticker} benchmark={benchmark} year={directory.benchmarks?.year}/></div>}
-            {(visited.includes("credit")||active==="credit") && <div hidden={active!=="credit"}><Credit quote={quote} market={market} report={report} entry={entry}/></div>}
+            {(visited.includes("valuation")||active==="valuation") && <div hidden={active!=="valuation"}><Valuation cik={cik} quote={quote} market={market} report={report} ticker={ticker} benchmark={benchmark} year={directory.benchmarks?.year}/></div>}
             {active==="notes" && <Notes entry={entry}/>}
             {active==="chat" && <Questions entry={entry} report={report}/>}
           </NamesContext.Provider>}

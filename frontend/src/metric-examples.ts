@@ -1,0 +1,41 @@
+// Illustrative arithmetic, separate from the issuer's actual observations.
+const examples:Record<string,[string,string]>={
+  pe:["At a $60 price and $3 EPS you pay $20 for $1 of annual earnings. That is 20×. If earnings halve, the same price costs 40×. Exclude losses and check one-off gains.","股价 60 美元、每股年赚 3 美元，市盈率就是 20 倍，相当于花 20 元买 1 元年利润。若利润减半而股价不动，市盈率就变成 40 倍。亏损或有大额一次性收益时要格外小心。"],
+  ps:["A $300m market cap on $100m of sales means 3× sales. At a 5% profit margin this implies 60× earnings. Compare businesses with similar margins.","市值 3 亿、营收 1 亿，市销率为 3 倍。若净利率只有 5%，对应的市盈率就是 60 倍。比较时要看两家公司能把多少收入转为利润。"],
+  pb:["At $80 per share with $40 of book equity per share you pay 2× book. Check asset quality and ROE. Brands built internally may be missing from book value.","股价 80 元、每股净资产 40 元，市净率是 2 倍。账面资产可能减值，自创品牌也可能没有入账。结合净资产收益率判断溢价是否有支撑。"],
+  pfcf:["A market cap of 200 and annual free cash flow of 10 imply 20×. Delaying equipment purchases can make a single year look cheap. Compare several years.","市值 200 亿、自由现金流 10 亿，对应 20 倍。推迟采购设备会让当年现金流暂时好看，建议用多个年度核对。"],
+  ev_ebitda:["With 100 of equity value and 20 of net debt, enterprise value is 120. EBITDA of 15 gives 8×. A factory may need much of this money just to replace equipment.","市值 100 亿加净债务 20 亿，企业价值为 120 亿。若 EBITDA 为 15 亿，倍数为 8。工厂还需更新设备，不能把这 15 亿都当作可分配现金。"],
+  ev_ebit:["Enterprise value of 120 divided by operating profit of 10 gives 12×. Compare it to EV/EBITDA to see the effect of depreciation.","企业价值 120 亿、营业利润 10 亿，结果是 12 倍。与 EV/EBITDA 一起看，可以判断折旧摊销对利润的影响。"],
+  ev_sales:["Enterprise value of 150 on sales of 100 gives 1.5×. This includes debt financing but tells you nothing about costs.","企业价值 150 亿、营收 100 亿，结果是 1.5 倍。它考虑了债务融资，但没有扣成本，低利润率公司未必便宜。"],
+  ebit_ev:["Operating profit of 8 on enterprise value of 100 gives 8%. This is before taxes and reinvestment. Compare businesses with similar capital needs.","企业价值 100 亿、营业利润 8 亿，相当于 8% 的税前经营收益率。还要扣税并再投资，应优先比较资本需求相近的公司。"],
+  peg:["At 20× earnings and 10% annual EPS growth the ratio is 20 ÷ 10 = 2. If a rebound drove past growth, today's PEG can look artificially low.","市盈率 20 倍，每股收益年增 10%，计算时用 20 ÷ 10，得到 2。若增速来自低谷反弹，低 PEG 容易误导。历史增速非正时不评分。"],
+  earnings_yield:["EPS of 3 at $60 is a 5% earnings yield. This is the reciprocal of a positive P/E. The company may retain the earnings.","每股收益 3 元、股价 60 元，盈利收益率是 5%，即正市盈率的倒数。利润可能留在公司，实际拿到的股息通常不同。"],
+  fcf_yield:["Free cash flow of 5 against equity value of 100 gives 5%. The cash may go to debt, acquisitions or buybacks. Check recurring investment needs.","市值 100 亿，每年扣除资本开支后剩下 5 亿，收益率为 5%。这笔现金也可能用于还债、收购或回购，未必都分给股东。"],
+  dividend_yield:["A $2 annual dividend at $50 gives 4%. A fall to $25 lifts it to 8% if the dividend holds. Check the cash available for the next payout.","每股年分红 2 元，股价 50 元时股息率是 4%。若股价跌到 25 元而分红不变，股息率会升至 8%。先核对下一年分红能否维持。"],
+  payout_ratio:["Paying 6 out of 10 of earnings distributes 60%. A payout above 100% uses more than current earnings. Check for special dividends.","赚 10 亿、分红 6 亿，支付率是 60%。超过 100% 表示分红超过当期利润，先排查特别股息和一次性亏损。"],
+  dividend_cover:["Cash flow of 12 and dividends of 10 give 1.2× cover. A 20% decline leaves just 9.6, less than the payout.","自由现金流 12 亿、分红 10 亿，覆盖 1.2 倍。若现金流减少 20%，只剩 9.6 亿，就不足以维持原分红。"],
+  roic:["Earning 12 after tax on 100 invested gives 12%. If capital costs 9%, the spread is 3 percentage points. Check whether new projects can achieve the same return.","投入 100 元，税后经营利润 12 元，回报率是 12%。若资本成本为 9%，多赚了 3 个百分点。还应检查新项目能否保持这个回报。"],
+  roe:["Profit of 15 on equity of 100 gives 15%. Debt or buybacks can shrink equity and raise this ratio without better operations. Check ROIC too.","平均净资产 100 亿、净利润 15 亿，ROE 为 15%。借债回购会缩小净资产，即使业务没改善，ROE 也可能上升。可用 ROIC 交叉核实。"],
+  operating_margin:["A 15% margin means $15 of operating profit per $100 sold, before interest and tax. If gross margin holds while this falls, examine selling and administrative expenses.","营业利润率 15% 表示每卖 100 元，扣除经营成本费用后剩 15 元，还要付利息和税。毛利率稳定而它下滑时，重点检查销售和管理费用。"],
+  gross_margin:["At 100 in sales and 60 in direct cost, 40 is left for overhead, interest and tax. A move from 40% to 38% is a fall of 2 percentage points.","卖出 100 元商品，直接成本 60 元，剩下 40 元支付其他费用，毛利率为 40%。降至 38% 是下降 2 个百分点，可能来自降价或原料涨价。"],
+  net_margin:["Net profit of 8 on sales of 100 means 8 cents per dollar. Compare operating margin to isolate interest, tax and one-time items.","每 100 元收入最终留下 8 元净利润，净利率就是 8%。若营业利润率没变而净利率下降，检查利息、税率和一次性损益。"],
+  ocf_to_net_income:["If earnings are 10 but operations produce 6 in cash, coverage is 0.6×. Check whether customers owe more or inventory rose. A near-zero profit makes the ratio unstable.","账上赚 10 亿，经营现金只流入 6 亿，比例为 0.6 倍。检查应收款或存货是否增加。净利润接近零时，这个比率容易失真。"],
+  fcf_margin:["For 100 in sales, operations produce 18 of cash and equipment costs 8. The remaining 10 means a 10% margin. Distinguish expansion from recurring maintenance.","营收 100 亿，经营现金流 18 亿，购置设备花 8 亿，剩下 10 亿，自由现金流率就是 10%。下降时要区分主动扩张和维持现有业务的必要开支。"],
+  free_cash_flow:["Operating cash of 18 less equipment spending of 8 leaves 10. A large collection or delayed investment can temporarily lift this figure.","经营现金流入 18 亿，资本开支 8 亿，剩余 10 亿。集中收回欠款或推迟投资都可能暂时抬高这个数字。"],
+  fcf_to_debt:["At 20%, five years of unchanged cash flow would equal the debt balance if all cash were used for repayment. Check the actual due dates.","比率为 20% 时，假设现金流不变且全部用来还债，五年才相当于当前债务余额。实际还有分红和投资需求，应再看到期时间。"],
+  debt_to_ebitda:["Debt of 90 and EBITDA of 30 give 3×. If EBITDA falls to 20 the ratio rises to 4.5× even with no new borrowing. EBITDA is not all available for repayment.","总债务 90 亿、EBITDA 30 亿，杠杆是 3 倍。若 EBITDA 降到 20 亿，没新增借款也会变成 4.5 倍。还债还要考虑税和资本开支。"],
+  interest_coverage:["Operating profit of 12 against interest of 3 covers interest 4×. A 50% profit decline cuts that cushion to 2×. Principal payments are separate.","营业利润 12 亿、利息 3 亿，覆盖 4 倍。利润若减半，覆盖只剩 2 倍。这个计算没有考虑偿还本金。"],
+  current_ratio:["Current assets of 150 cover current liabilities of 100 by 1.5×. Slow inventory and overdue receivables may not convert to cash in time.","流动资产 150 亿、流动负债 100 亿，覆盖 1.5 倍。若资产主要是滞销库存或逾期应收款，到期时仍可能缺现金。"],
+  growth:["At 5%, sales of 100 become 105 in year one and about 127.6 in year five. Separate price increases from actual growth in volume.","营收从 100 开始，按年增长 5%，第一年为 105，第五年约 127.6。判断能否持续时，要拆开看提价和销量。"],
+  wacc:["With 80% equity costing 10% and 20% debt costing 4% after tax, WACC is 8.8%. Increasing the rate reduces the value of distant cash flows most.","若 80% 靠股东资金，成本 10%，另 20% 靠借款，税后成本 4%，加权成本为 8.8%。折现率上调时，越远期的现金流受影响越大。"],
+  terminal:["Year 11 cash of 10 at a 9% discount rate and 2% growth implies a year 10 value of 142.86. Raising growth to 3% lifts it to 166.67 with the same year 11 cash.","第十一年现金流为 10，折现率 9%，永续增长率 2%，第十年末终值约 142.86。若保持第十一年现金流不变，把增长率改到 3%，终值就升到 166.67。"],
+  dcf:["If the two present values are 60 and 90, enterprise value is 150. Subtract 30 of net debt and divide by 10 shares for $12 per share. Test a lower cash margin too.","若十年现金流现值为 60，终值现值为 90，企业价值就是 150。扣除 30 的净债务再除以 10 股，每股估值为 12。建议再看现金流率下降时的结果。"],
+  band:["At a median of $100 and P90 of $130, the model marks up to $80 for buying and $130 or more for selling. The 20% cushion is a screening choice, not a floor.","若模拟中位数为 100 美元，P90 为 130 美元，买入参考线是 80 美元，卖出参考线为 130 美元。八折是筛选规则，不能保证不会亏损。"],
+  dist:["A P90 of 130 means about nine in ten simulated values are at or below 130. Changing the assumed ranges changes these percentiles.","P90 为 130，表示约九成模拟估值不超过 130。调整增速、现金流率等参数的波动范围，分位数也会变化。"],
+  segment:["A division earning 30 of 100 in sales contributes 30%. Loss-making divisions can have negative profit shares. A share of one product line uses a narrower base.","公司营收 100 亿，一个分部贡献 30 亿，占比就是 30%。亏损分部的利润占比可能为负。若图表标注某项产品收入为分母，则只在该项内部比较。"]
+};
+const aliases:Record<string,string>={rate:"wacc",pv:"dcf",residual:"terminal",terminal_share:"terminal",model_ev:"dcf",model_equity:"dcf",implied:"growth",forecast:"dcf",gap:"dcf",net_debt:"dcf",net_debt_to_ebitda:"debt_to_ebitda",ebitda_to_interest:"interest_coverage",revenue_yoy:"growth"};
+export function example(id:string,en:boolean){
+  if(id.endsWith("_cagr_3y"))return en?"From 100 to 133.1 in three years is 10% compounded per year. Check for acquisitions, buybacks and unusually weak starting earnings.":"三年间从 100 增到 133.1，等于每年复合增长 10%。检查并购、回购和基期利润异常偏低的影响。";
+  return examples[aliases[id]??id]?.[en?0:1];
+}

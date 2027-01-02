@@ -1,6 +1,6 @@
 # Private FirmScope on Android
 
-This package runs the full web app on an Ubuntu VM. Your computer can stay off. Android connects over a private Tailscale HTTPS address. The public GitHub Pages site remains a separate sample. This guide assumes a fresh VM and an empty library. Nothing from your personal database is bundled.
+This package runs the full web app on an Ubuntu VM. Your computer can stay off. Android connects over a private Tailscale HTTPS address. The public GitHub Pages site remains a separate snapshot. This guide assumes a fresh VM and an empty library. Nothing from your personal database is bundled.
 
 ## 1. Choose a VM
 
@@ -64,6 +64,8 @@ sudo tailscale serve status
 ```
 
 Open the printed HTTPS URL in Chrome on your phone. Sign in with the generated password and search for a ticker to import. Select **Install app** or **Install and create shortcut → Install** in Chrome. Keep Tailscale connected. Use [Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) for private access and leave public Funnel disabled.
+
+To restrict access to your account, set `FIRMSCOPE_TAILSCALE_LOGIN` in `/etc/firmscope.env` to your exact Tailscale login and restart FirmScope before enabling Serve. The app also requires the FirmScope password. This option relies on [Serve identity headers](https://tailscale.com/docs/features/tailscale-serve#identity-headers). Keep Uvicorn bound to loopback with no other reverse proxy. Missing or mismatched identities, including tagged clients and direct local checks without the header, will now receive HTTP 403. Test the login screen over the private HTTPS address from a personal device on your account.
 
 After setup, test over cellular with the computer off. Save a favorite and restart the VM to check persistence. Keep the private app icon separate from the public sample.
 

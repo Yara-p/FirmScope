@@ -219,7 +219,67 @@ def select_topics(out, lines, patterns, quarter=False):
                 used.add(line)
 
 
-def extract(raw, form, *, cik=None, filed=None, groups=None):
+def risk_excerpts(raw, headings):
+    """Attach complete sentences from the same Item 1A block, never the next risk."""
+    from app.pipeline.filing_text import parse_sections
+    from app.analysis.risk_factors import split_risks
+
+    section_1a = next((s for s in parse_sections(raw.decode("utf-8", "replace"), "10-K")
+                       if s.item == "1A"), None)
+    if not section_1a:
+        return {}
+    paragraphs_1a = section_1a.paragraphs
+    blocks = split_risks(paragraphs_1a)
+    result = {}
+    for heading in headings:
+        block = next((b for b in blocks if b.heading == heading), None)
+        if block is None:
+            block = next((b for b in blocks if heading in b.text), None)
+        if block:
+            body = block.text.removeprefix(block.heading).strip()
+        else:
+            body = next((p["text"] for p in paragraphs_1a if heading in p["text"]), "")
+        lines = list(dict.fromkeys(s for s in sentences(body.splitlines())
+                                   if heading not in s and s not in heading and "…" not in s))
+        if lines:
+            # Keep context and prefer a concrete example or an exposure with figures.
+            second = next((s for s in lines[1:6] if re.search(
+                r"\d|for example|for instance|including|such as|in particular", s, re.I)), None)
+            result[heading] = [lines[0], second] if second else lines[:2]
+    return result
+
+
+def research_context(lines, blocks):
+    """Harvest evidence, not labels. Keep the opening business description
+    and management's explanation of performance separate from risk scenarios."""
+    passages = list(dict.fromkeys(lines[:12]))
+    shares = [s for s in lines if "%" in s and re.search(r"net sales|revenues?|total sales", s, re.I)
+              and re.search(r"represent|account|contribut|compris|comprised", s, re.I)][:8]
+    # Sample several parts of Item 1. Selection never determines the visible
+    # category, which is assigned only when a model cites the evidence.
+    for pattern in (
+        r"reportable segments|products? (?:include|consist)|(?:revenue|sales) (?:from|consist|include)|our (?:brands|portfolio)",
+        r"our target market|our customers (?:are|include)|sell (?:directly )?to|customers include|customer base",
+        r"distribution channels?|direct.to.consumer|via our|through (?:a |our )?(?:network|distributors|retailers)",
+        r"(?:we (?:plan|intend|aim|seek|expect) to|we are investing|our (?:growth |marketing )?strategy|we (?:also )?introduce)",
+        r"single.source|sole supplier|rely (?:heavily |primarily )?on|key supplier",
+    ):
+        candidates = [s for s in lines if s not in passages and re.search(pattern, s, re.I)]
+        passages.extend(candidates[:3])
+    discussion = section(blocks, r"item\s*7\b[\s.:–—-]*management", r"item\s*(?:7a|8)\b")
+    explanations = [s for s in discussion if re.search(
+        r"driven by|due (?:primarily )?to|reflect(?:ing|ed)|result(?:ed|ing) from|because of|offset by", s, re.I)]
+    drivers = []
+    for pattern in (r"cash (?:provided|used|from).*operating|operating cash", r"revenue|net sales",
+                    r"gross margin|operating income|operating profit|selling expense|operating expenses",
+                    r"volume|pricing|prices", r"investments? (?:to|in)|capital expenditures"):
+        candidate = next((s for s in explanations if s not in drivers and re.search(pattern, s, re.I)), None)
+        if candidate:
+            drivers.append(candidate)
+    return {"business": passages, "discussion": drivers, "shares": shares}
+
+
+def extract(raw, form, *, cik=None, filed=None, groups=None, context=None):
     if form not in FORMS:
         return {}
     root = html.fromstring(raw, parser=html.HTMLParser(encoding="utf-8", no_network=True))
@@ -268,6 +328,8 @@ def extract(raw, form, *, cik=None, filed=None, groups=None):
             intro = segments
     if intro:
         out["intro"] = [intro]
+    if form == "10-K" and context is not None:
+        context.update(research_context(lines, blocks))
     if form == "10-K" or intro:
         select_topics(out, lines, TOPICS)
     return out
@@ -285,7 +347,9 @@ def current(report, saved):
 def generate(catalog: Path, directory, featured, limit, *, cached=None):
     path = catalog / "narratives.json"
     saved = json.loads(path.read_bytes()) if path.exists() else {}
-    pending, urgent, seen, output = [], [], set(), {}
+    details_path = catalog / "details.json"
+    details = json.loads(details_path.read_bytes()) if details_path.exists() else {}
+    pending, urgent, upgrades, seen, output = [], [], [], set(), {}
     for ticker, _, cik, mode in directory["entries"]:
         if not mode or cik in seen:
             continue
@@ -297,7 +361,7 @@ def generate(catalog: Path, directory, featured, limit, *, cached=None):
             output[cik] = kept
         for form in sorted(FORMS):
             doc = latest(report, form)
-            if not doc or not doc.get("document") or form in kept:
+            if not doc or not doc.get("document") or (form in kept and (form != "10-K" or ("riskDetails" in kept[form] and "shares" in kept[form].get("context", {})))):
                 continue
             acc = doc["accession_number"]
             url = doc["document"]
@@ -311,18 +375,35 @@ def generate(catalog: Path, directory, featured, limit, *, cached=None):
             # Replacements are also urgent so the older accession is never displayed.
             primary = form == "10-K" or not latest(report, "10-K")
             queue = urgent if primary or form in prior or ticker in featured else pending
+            if form in kept:
+                queue = upgrades
             queue.append((cik, form, acc, url, doc["filing_date"]))
     offset = (date.today().toordinal() * 173) % max(1, len(pending))
     # Rotate both queues so one batch of inaccessible URLs cannot starve later issuers.
     first = (date.today().toordinal() * 97) % max(1, len(urgent))
     jobs = urgent[first:] + urgent[:first] + pending[offset:] + pending[:offset]
+    # Backfill previously published annual reports without starving new filings.
+    start = (date.today().toordinal() * 31) % max(1, len(upgrades))
+    upgrades = upgrades[start:] + upgrades[:start]
+    reserve = min(len(upgrades), max(1, limit // 3))
+    jobs = jobs[:limit-reserve] + upgrades + jobs[limit-reserve:]
     for cik, form, acc, url, filed in jobs[:limit]:
         try:
             raw = ((cached / (acc + ".htm")).read_bytes() if cached else
                    get_sec_client().get_bytes(url, cache_key=f"filings/{acc}.htm", max_age_seconds=None))
             groups = []
-            topics = extract(raw, form, cik=cik, filed=filed, groups=groups)
-            output.setdefault(cik, {})[form] = dict(accession=acc, topics=topics, groups=groups)
+            context = {}
+            topics = extract(raw, form, cik=cik, filed=filed, groups=groups, context=context)
+            item = dict(accession=acc, topics=topics, groups=groups)
+            if form == "10-K":
+                item["context"] = context
+                extra = details.get(cik, {})
+                headings = (extra.get("risks") if extra.get("accession") == acc else None) or topics.get("risks", [])
+                try:
+                    item["riskDetails"] = risk_excerpts(raw, headings) if headings else {}
+                except Exception as exc:
+                    print("Risk details unavailable", cik, type(exc).__name__)
+            output.setdefault(cik, {})[form] = item
         except Exception as exc:
             print("Profile unavailable", cik, form, type(exc).__name__)
     path.write_text(json.dumps(output, ensure_ascii=False, separators=(",", ":")), encoding="utf8")

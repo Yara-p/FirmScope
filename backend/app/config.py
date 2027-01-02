@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     # 可选单用户口令：设置后所有 /api（除 /api/auth/*）都要先登录；不设置则不启用（本机开发）。
     # 通过 Tailscale Funnel 对公网开放时必须设置。
     firmscope_password: SecretStr | None = None
+    # Only use behind Tailscale Serve on a loopback-only listener.
+    firmscope_tailscale_login: str | None = None
 
     database_url: str = f"sqlite:///{(BACKEND_DIR / 'data' / 'firmscope.db').as_posix()}"
     data_dir: Path = BACKEND_DIR / "data"

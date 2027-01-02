@@ -1,3 +1,8 @@
+import type {ProductShare} from "./pages-mix";
+import MetricInfo from "./components/MetricInfo";
+import {useState} from "react";
+import SegmentsModule from "./components/research/SegmentsModule";
+import type {Segments} from "./lib/research";
 import {useTranslation} from "./i18n/language";
 import {hint, pct, useLabels} from "./pages-common";
 import {formatMoney} from "./lib/format";
@@ -5,68 +10,105 @@ import {formatMoney} from "./lib/format";
 type Unit={name:string;member:string;revenue:number;profit?:number;derived?:boolean};
 export type ContributionGroup={
   axis:"product"|"segment";end:string;measure:"operating"|"gross"|"revenue";
-  sales:number;total:number;rows:Unit[];
+  currency?:string;sales:number;total:number;rows:Unit[];
 };
 
-const money=(v:number)=>Math.abs(v)<1e6?v.toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}):formatMoney(v);
+const dollar=(v:number)=>Math.abs(v)<1e6?v.toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}):formatMoney(v);
 
-function Breakdown({group:g}:{group:ContributionGroup}){
+type Measure=ContributionGroup["measure"];
+
+function ContributionBars({group:g,measure,label,form}:{form:string;group:ContributionGroup;measure:Measure;label:string}){
   const t=useLabels(),tr=useTranslation();
-  const profit=g.measure!=="revenue";
-  const by=g.axis==="product"?t("Products and services","产品与服务"):t("Business segments","业务分部");
-  const measure=g.measure==="operating"?t("Operating income","营业利润"):t("Gross profit","毛利润");
-  const residual=g.total-g.rows.reduce((n,x)=>n+(x.profit??x.revenue),0);
-  const salesGap=g.sales-g.rows.reduce((n,x)=>n+x.revenue,0);
-  const cell="px-2 py-2 text-right align-top tabular-nums";
-  const share=(v:number,d:number)=>d>0?pct(v/d):"—";
-  const split=(v:number,d:number)=><><div>{money(v)}</div><div className={"text-xs "+(v<0?"text-down":"text-muted")}>{share(v,d)}</div></>;
-  return <section className="min-w-0 rounded-lg border border-line bg-card p-3" data-testid="profit-breakdown">
-    <h4 className="flex flex-wrap items-baseline justify-between gap-1 text-sm font-semibold">
-      {by}<span className="text-xs font-normal text-muted">10-K · {g.end}</span>
-    </h4>
-    <div className="mt-2 overflow-x-auto">
-      <table className="w-full text-xs sm:text-sm">
-        <thead className="bg-neutral-soft text-[11px] text-muted"><tr>
-          <th className="p-2 text-left">{g.axis==="segment"?t("Segment","分部"):t("Category","类别")}</th>
-          <th className={cell}>{t("Revenue","营收")}<br/>{t("% of total","占比")}</th>
-          {profit&&<><th className={cell}>{measure}<br/>{t("% of total","贡献占比")}</th><th className={cell}>{g.measure==="gross"?t("Gross margin","毛利率"):t("Operating margin","营业利润率")}</th></>}
-        </tr></thead>
-        <tbody className="divide-y divide-line">
-          {g.rows.map(x=><tr key={x.member}>
-            <th scope="row" title={x.member} className="py-2 pr-1 text-left font-medium [overflow-wrap:anywhere]">{tr(x.name)}</th>
-            <td className={cell}>{split(x.revenue,g.sales)}</td>
-            {profit&&x.profit!=null&&<><td className={cell}>{split(x.profit,g.total)}</td><td className={cell}>{share(x.profit,x.revenue)}</td></>}
-          </tr>)}
-          {(Math.abs(residual)>.5||Math.abs(salesGap)>.5)&&<tr className="text-muted">
-            <th className="py-2 text-left font-normal">{t("Reconciliation","合并调整")}</th>
-            <td className={cell}>{salesGap?split(salesGap,g.sales):"—"}</td>
-            {profit&&<><td className={cell}>{split(residual,g.total)}</td><td className={cell}>—</td></>}
-          </tr>}
-          <tr className="font-semibold"><th scope="row" className="py-2 text-left">{t("Company total","公司合计")}</th>
-            <td className={cell}>{money(g.sales)}</td>
-            {profit&&<><td className={cell}>{money(g.total)}</td><td className={cell}>{share(g.total,g.sales)}</td></>}
-          </tr>
-        </tbody>
-      </table>
+  const money=(v:number)=>!g.currency||g.currency==="USD"?dollar(v):g.currency+" "+(v/1e6).toLocaleString("en-US",{maximumFractionDigits:1})+"M";
+  const revenue=measure==="revenue";
+  const total=revenue?g.sales:g.total;
+  const rows=g.rows.flatMap(row=>{
+    const value=revenue?row.revenue:row.profit;
+    return value==null?[]:[{key:row.member,name:tr(row.name),value,adjustment:false}];
+  });
+  const gap=total-rows.reduce((sum,row)=>sum+row.value,0);
+  if(Math.abs(gap)>.5)rows.push({key:"adjustment",name:t("Reconciliation","合并调整"),value:gap,adjustment:true});
+  // Losses and corporate adjustments extend left of zero. Positive shares
+  // can exceed 100% when another business reports a loss.
+  const negative=Math.max(0,...rows.map(x=>-x.value));
+  const range=negative+Math.max(0,total,...rows.map(x=>x.value))||1;
+  const zero=negative/range*100;
+  return <section className="rounded-lg border border-line bg-card p-4">
+    <header className="flex flex-wrap items-baseline justify-between gap-2">
+      <h3 className="text-sm font-semibold">
+        {g.axis==="product"?t("By product or service","按产品 / 服务"):t("By reportable segment","按报告分部")}
+      </h3>
+      <span className={hint}>{form} · {g.end}</span>
+    </header>
+    <div className="mt-3 flex items-baseline gap-2 text-xs text-muted">
+      {label}<MetricInfo id={measure==="revenue"?"revenue":measure==="gross"?"gross_profit":"operating_income"} label={label}/><b className="num text-lg text-ink">{money(total)}</b>
+      {total>0 && <span className="ml-auto">{t("Share of total","占合计比例")}<MetricInfo id="segment" label={t("Share of total","占合计比例")}/></span>}
     </div>
-    <p className={hint+" mt-1"}>
-      {!profit?t("A matching profit breakdown is unavailable.","暂无相同口径的利润明细。"):
-       g.total<=0?t("Profit shares are omitted when the company total is zero or negative.","公司合计利润为零或负数时不计算利润占比。"):
-       t("Profit share uses the consolidated total. Losses reduce the total.","各项利润占合并利润的比例，亏损会抵减合计利润。")}
-      {g.rows.some(x=>x.derived)&&t(" Gross profit is calculated from revenue less cost of sales."," 毛利润由营业收入减去营业成本计算。")}
-      {Math.abs(residual)>.5&&t(" Reconciliation is the difference between the company total and the listed rows."," 合并调整为公司合计与各行之和的差额。")}
-    </p>
+    <ul className="mt-3 space-y-3">
+      {rows.map(row=><li key={row.key}>
+        <div className="flex items-baseline gap-2 text-sm">
+          <span className="mr-auto min-w-0 [overflow-wrap:anywhere]">{row.name}</span>
+          <span className="num text-xs text-muted">{money(row.value)}</span>
+          {total>0 && <strong className="num min-w-16 text-right">{pct(row.value/total)}</strong>}
+        </div>
+        <div className="relative mt-1.5 h-2 rounded-full bg-neutral-soft" aria-hidden="true">
+          <div className={"absolute h-full rounded-full "+(row.value<0?"bg-down":row.adjustment?"bg-muted":"bg-good")}
+            style={{left:(zero+Math.min(0,row.value)/range*100)+"%",width:Math.abs(row.value)/range*100+"%"}}/>
+          {zero>0 && <span className="absolute -top-0.5 h-3 w-px bg-muted" style={{left:zero+"%"}}/>}
+        </div>
+      </li>)}
+    </ul>
+    {!revenue && g.rows.some(x=>x.derived) && <p className={hint+" mt-3"}>
+      {t("Gross profit is calculated from revenue less cost of sales.","毛利润由营业收入减去营业成本计算。")}
+    </p>}
   </section>;
 }
 
-export default function Contributions({groups}:{groups:ContributionGroup[]}){
+export default function SegmentCharts({segments,groups,form="10-K"}:{form?:string;segments?:Segments;groups:ContributionGroup[]}){
   const t=useLabels();
-  if(!groups.length)return null;
-  return <div id="profile-contributions" className="space-y-2">
-    <h3 className="text-sm font-semibold">{t("Revenue and profit contribution","营收及利润贡献")}</h3>
-    {groups.length>1&&<p className={hint}>{t("Each table breaks down the same business. Read the tables separately.","以下各表按不同口径拆分同一家公司的数据，不可相加。")}</p>}
-    <div className={"grid items-start gap-3 "+(groups.length>1?"xl:grid-cols-2":"")}>
-      {groups.map(group=><Breakdown key={group.axis} group={group}/>)}
-    </div>
+  const [selected,select]=useState<Measure>("revenue");
+  const labels={revenue:t("Revenue","营收"),operating:t("Operating income","营业利润"),gross:t("Gross profit","毛利润")};
+  const measures=(["revenue","operating","gross"] as const).filter(m=>m==="revenue" ||
+    groups.some(g=>g.measure===m && g.rows.length && g.rows.every(row=>row.profit!=null)));
+  const active=measures.includes(selected)?selected:"revenue";
+  const visible=groups.filter(g=>active==="revenue" || (g.measure===active && g.rows.every(row=>row.profit!=null)));
+  return <div className="space-y-3">
+    {measures.length>1 && <div role="group" aria-label={t("Segment metric","分部指标")}
+      className="inline-flex flex-wrap gap-1 rounded-lg bg-neutral-soft p-1">
+      {measures.map(m=><button key={m} type="button" aria-pressed={active===m} onClick={()=>select(m)}
+        className="rounded-md px-3 py-1.5 text-xs font-medium text-muted hover:text-ink aria-pressed:bg-card aria-pressed:text-good aria-pressed:shadow-sm">
+        {labels[m]}
+      </button>)}
+    </div>}
+    {active==="revenue" && segments?.primary ? <SegmentsModule segments={segments}/> :
+      <div className={"grid items-start gap-3 "+(visible.length>1?"lg:grid-cols-2":"")}>
+        {visible.map(g=><ContributionBars form={form} key={g.axis} group={g} measure={active} label={labels[active]}/>)}
+      </div>}
   </div>;
+}
+
+export function ProductMix({rows,url,form}:{rows:ProductShare[];url:string;form:string}){
+  const t=useLabels();
+  const terms={near:t("Nearly ","接近 "),over:t("Over ","超过 "),under:t("Under ","低于 "),about:t("About ","约 "),
+    exact:"",atLeast:t("At least ","至少 "),atMost:t("At most ","至多 ")};
+  const basis=rows[0].basis;
+  const title=basis?t("Share of "+basis,basis+"占比"):t("Product mix · share of sales","产品组合 · 销售额占比");
+  return <section className="space-y-4 rounded-lg border border-line bg-card p-4">
+    <header className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="text-sm font-semibold">{title} <MetricInfo id="segment" label={title}/></h3>
+      <a className="text-xs text-good" href={url} target="_blank" rel="noreferrer">{form} · {rows[0].year} ↗</a>
+    </header>
+    {rows.map(({value,label,qualifier,examples,index})=><div key={index} className="space-y-1.5">
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <b>{label}</b><strong className="num shrink-0">{terms[qualifier]}{value}%</strong>
+      </div>
+      <div className="relative h-2 rounded-full bg-neutral-soft" aria-hidden="true">
+        <div className="h-full rounded-full bg-good" style={{width:value+"%"}}/>
+        {qualifier!=="exact"&&<span className="absolute -top-1 h-4 border-r-2 border-dashed border-ink" style={{left:value+"%"}}/>}
+      </div>
+      {examples&&examples!==label&&<p className={hint}>{examples}</p>}
+    </div>)}
+    <p className={hint}>{basis?t("Only the listed categories are shown. Their shares may total less than 100%.","只列出原文对应的类别，占比合计可能不足 100%。"):t("Product categories can cross reporting segments. Dashed marks show disclosed estimates or bounds.",
+      "产品分类可跨越报告分部，两种口径不能相加。虚线标出年报披露的近似值或界限。")}</p>
+  </section>;
 }

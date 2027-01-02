@@ -1,3 +1,8 @@
+import { reviewInput, translationBatches, validateReview, validateTranslations } from "../src/pages-review.ts";
+import { known } from "../src/pages-translations.ts";
+import { restoreAmounts, translationPrompt } from "../../deploy/worker/generation.mjs";
+import msft from "../../backend/tests/fixtures/msft_companyfacts_subset.json" with {type:"json"};
+
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parse } from "../../deploy/worker/generation.mjs";
@@ -10,7 +15,7 @@ const doc=(form,accession_number)=>({form,accession_number,filing_date:"2026-08-
 const report={
   filings:[doc("10-K","annual"),doc("10-Q","quarter"),doc("8-K","other")],
   narratives:{
-    "10-K":{accession:"annual",topics:{intro:["We produce steel fasteners."],customers:["We supply industrial factories."],risks:["Input costs may rise."]},groups:[{name:"reported"}]},
+    "10-K":{accession:"annual",topics:{intro:["We produce steel fasteners."],customers:["We supply industrial factories."],risks:["Input costs may rise."]},groups:[{name:"reported",rows:[]}]},
     "10-Q":{accession:"quarter",topics:{sales:["Sales rose 12%."]}},
     "8-K":{accession:"other",topics:{products:["Do not include this."]}}
   }
@@ -45,12 +50,13 @@ test("validate model output against evidence IDs, language and numbers",()=>{
 
 test("the original profile and profit breakdown survive partial AI coverage",()=>{
   const before=businessProfile(report,"en");
-  const after=businessProfile(report,"en",undefined,{evidence,rows});
+  const after=businessProfile(report,"en",{evidence,rows});
   assert.deepEqual(before.groups,after.groups);
-  assert.deepEqual(before.cards,after.cards);
-  assert.equal(after.profile.customers[0].detail,"10-K · 2026-08-05 · We supply industrial factories.");
-  assert.ok(after.profile.tagline.detail.endsWith(evidence[0].line));
-  assert.ok(!before.profile.tagline.text.includes("AI ·"));
+  assert.deepEqual(before.fields,[]);
+  assert.equal(after.fields.length,1);
+  assert.equal(after.fields[0][1][0].detail,"We supply industrial factories.");
+  assert.ok(after.intro.detail.endsWith(evidence[0].line));
+  assert.ok(!after.intro.text.includes("AI ·"));
 });
 
 test("no prompt proxy or unrestricted URLs, and throttle excess requests",async()=>{
@@ -89,4 +95,108 @@ test("concurrent visitors share generation, stale sources are rejected and quota
   assert.equal((await lookup(zh)).status,429);
   assert.equal((await lookup()).status,200);
   assert.equal(calls,2);
+});
+
+test("A single model response supplies both summaries, even without profile excerpts",async()=>{
+  const net=msft.facts["us-gaap"].NetIncomeLoss.units.USD.filter(f=>f.form==="10-K" && f.fp==="FY").at(-1);
+  const data={filings:[],cards:[],latest_fiscal_year:net.fy,red_flags:[],
+    financials:{rows:[{metric_id:"net_income",cells:[{fiscal_year:net.fy,value:net.val}]}]}};
+  const digest=await fingerprint(reviewInput(data,[]));
+  const path="https://example.com/v2/0000789019/zh/"+digest+"/review";
+  const review={financial:"本财年公司实现了正的净利润。",overall:"从盈利表现来看，需要进一步核实现金流。"};
+  let calls=0;
+  const storage=new Map();
+  const obj=new ProfileCache({storage},{GENERATIONS:ok,AI:{run:async(_,input)=>{
+    calls++;
+    assert.match(input.messages[0].content,/Simplified Chinese/);
+    assert.match(input.messages[1].content,/net_income/);
+    return {response:review};
+  }}});
+  obj.loadReport=async()=>data;
+  storage.put=storage.set;
+  for(const res of await Promise.all([obj.fetch(request(path)),obj.fetch(request(path))]))
+    assert.deepEqual((await res.json()).review,review);
+  assert.equal((await obj.fetch(request(path))).status,200);
+  assert.equal(calls,1);
+  assert.equal((await obj.fetch(request(path.replace(digest,hash)))).status,409);
+  assert.equal(validateReview(review,"en"),undefined);
+  assert.equal(validateReview({...review,overall:"增长了 15%。"},"zh"),undefined);
+  assert.equal(validateReview({financial:review.financial},"zh"),undefined);
+});
+
+test("Translated evidence covers expanded AI details and risks without leaking the English source",()=>{
+  const text="公司生产钢制紧固件。";
+  const translated={...known,[evidence[0].line]:text,"Input costs may rise.":"投入成本可能上升。"};
+  const profile=businessProfile(report,"zh",{evidence,rows:[{...rows[0],text},{topic:"risks",id:3,text:"投入成本上升"}]},translated);
+  assert.equal(profile.intro.text,text);
+  assert.ok(profile.intro.detail.endsWith(text));
+  assert.equal(profile.riskTitles.get(evidence[2].line),"投入成本上升");
+  assert.doesNotMatch(JSON.stringify([profile.intro.text,profile.intro.detail]),/We produce|Sales rose|AI ·/);
+  const changed=structuredClone(report);
+  changed.filings[0].accession_number="replacement";
+  // No translations for unused raw sentences or superseded filings.
+  assert.deepEqual(translationBatches(changed,known).flat(),[]);
+  assert.ok(!businessProfile(report,"en",{evidence,rows}).intro.text.includes("AI ·"));
+});
+
+test("Translate new risk headings by exact source and reject unsupported figures",async()=>{
+  const line="Input costs may rise.";
+  const data={filings:[],detail:{risks:[line]}};
+  const lines=translationBatches(data,known)[0];
+  const path="https://example.com/v2/0000789019/zh/"+await fingerprint(lines)+"/lines-0";
+  const storage=new Map();
+  storage.put=storage.set;
+  const rows=[{id:1,text:"投入成本可能上升。"}];
+  const obj=new ProfileCache({storage},{GENERATIONS:ok,AI:{run:async()=>({response:{rows}})}});
+  obj.loadReport=async()=>data;
+  const result=await (await obj.fetch(request(path))).json();
+  assert.equal(validateTranslations(result.rows,lines)[line],rows[0].text);
+  assert.equal(Object.keys(validateTranslations([{id:1,text:"上涨 12%。"},{id:1,text:line}],lines)).length,0);
+  assert.equal((await api.fetch(request(path.replace("/zh/","/en/")),{})).status,403);
+});
+
+test("Currency amounts stay bound to the source and gross profit is not a rate",()=>{
+  const lines=["Gross margin increased $8.9 billion or 17%."];
+  assert.match(translationPrompt(lines).messages[1].content,/\[USD0\]/);
+  const rows=restoreAmounts([{id:1,text:"毛利率增加 [USD0]，增幅为 17%。"}],lines);
+  assert.equal(validateTranslations(rows,lines)[lines[0]],"毛利润增加 8.9 十亿美元，增幅为 17%。");
+  assert.deepEqual(restoreAmounts([{id:1,text:"毛利润增加 8.9 亿美元，增幅为 17%。"}],lines),[]);
+});
+
+test("Structured profile rejects internal promotion as services and keeps risks attached to their own IDs",()=>{
+  const sales="We sell directly to consumers through our online shop.";
+  const marketing="We provide product education to retail partners.";
+  const risk="The loss of a single supplier could interrupt production.";
+  const evidence=[sales,marketing,risk].map((line,i)=>({form:"10-K",topic:i===2?"risks":"products",line}));
+  const result=parse({response:{
+    services:[{id:2,quote:marketing,text:"Education subscriptions."}],
+    channels:[{id:1,quote:sales,text:"Direct online sales."}],
+    risks:{risk_3:"Supplier concentration",risk_1:"Misclassified channel",risk_4:"Missing source"}
+  }},evidence,"en");
+  assert.deepEqual(result,[{id:1,topic:"channels",text:"Direct online sales."},{id:3,topic:"risks",text:"Supplier concentration"}]);
+});
+
+test("Management discussion must belong to the current annual report",()=>{
+  const data=structuredClone(report);
+  data.narratives["10-K"].context={business:["The flagship brand makes industrial valves."],discussion:["Cash fell due to working capital needs."]};
+  Object.assign(data,{cards:[],latest_fiscal_year:2025,red_flags:[],financials:{rows:[{metric_id:"revenue",cells:[{fiscal_year:2025,value:100}]}]}});
+  assert.equal(reviewInput(data,selectEvidence(data)).discussion.length,1);
+  assert.ok(selectEvidence(data).some(e=>e.line.includes("valves")));
+  data.filings[0].accession_number="new";
+  assert.deepEqual(reviewInput(data,selectEvidence(data)).discussion,[]);
+  assert.equal(selectEvidence(data).some(e=>e.line.includes("valves")),false);
+});
+
+test("A conflicting quote must not attach acquisition plans to an e-commerce bullet",()=>{
+  const evidence=[
+    "We offer products direct to consumers via our eCommerce websites.",
+    "We also evaluate acquisition opportunities to grow the business.",
+    "We also introduce new product innovations each year."
+  ].map(line=>({form:"10-K",topic:"products",line}));
+  const row={id:1,topic:"channels",text:"通过电商网站直接向消费者销售部分产品。"};
+  const run=(id,quote)=>parse({response:{rows:[{...row,id,quote}]}},evidence,"zh");
+  assert.deepEqual(run(1,evidence[1].line),[row]);
+  assert.deepEqual(run(2,evidence[1].line),[]);
+  assert.deepEqual(run(2,evidence[2].line),[]);
+  assert.deepEqual(run(1,"Unrelated sentence without verified source."),[]);
 });

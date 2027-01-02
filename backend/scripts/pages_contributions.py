@@ -21,6 +21,8 @@ def dimensions(ctx):
     members = [(m.get("dimension"), m.text_content().strip()) for m in ctx.iter("xbrldi:explicitmember")]
     if not members:
         return ("company", "")
+    if members == [("srt:ConsolidationItemsAxis", "us-gaap:CorporateNonSegmentMember")]:
+        return ("segment", members[0][1])
     # Some segment disclosures also carry the standard operating-segments qualifier.
     members = [p for p in members if p != ("srt:ConsolidationItemsAxis", "us-gaap:OperatingSegmentsMember")]
     if len(members) == 1 and members[0][0] in AXES:
@@ -43,7 +45,8 @@ def amount(fact):
 
 def label(member):
     raw = re.sub(r"(?:Segment|ProductLine)?Member$", "", member.split(":")[-1])
-    names = {"ServiceOther": "Services and other", "Advertisingsales": "Advertising sales",
+    names = {"CorporateNon": "Other and unallocated", "FootjoyGolfWear": "FootJoy golf wear",
+             "ServiceOther": "Services and other", "Advertisingsales": "Advertising sales",
              "CommercialSmallandMediumBusiness": "Small and medium businesses", "IPhone": "iPhone", "IPad": "iPad", "Product": "Products", "Service": "Services",
              "AmazonWebServices": "Amazon Web Services", "AllOtherSegments": "All other segments"}
     pretty = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", raw)

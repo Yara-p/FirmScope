@@ -4,7 +4,7 @@ import type { Cell, Unit } from "../lib/companyInfo";
 import { formatShort } from "../lib/format";
 
 // 5 年 FY 迷你趋势：直线段折线图（不平滑，用户 2026-12-03），颜色按同比涨跌（绿涨红跌，与卡片上的同比标签一致）；缺数据的年份断开不连线
-export default function Sparkline({ trend, unit, direction }: { trend: Cell[]; unit: Unit; direction?: number | null }) {
+export default function Sparkline({ trend, unit, direction, hideYears }: { trend: Cell[]; unit: Unit; direction?: number | null; hideYears?: boolean }) {
   const tr = useTranslation();
   const data = trend.map((c) => ({ fy: `FY${c.fiscal_year}`, value: c.value, reason: c.unavailable_reason }));
   const lastIndex = data.length - 1;
@@ -59,10 +59,10 @@ export default function Sparkline({ trend, unit, direction }: { trend: Cell[]; u
         </LineChart>
       </ResponsiveContainer>
       </div>
-      <div className="num -mt-0.5 flex justify-between text-[10px] text-muted">
+      {!hideYears && <div className="num -mt-0.5 flex justify-between text-[10px] text-muted">
         <span>{data[0]?.fy}</span>
         <span>{data[lastIndex]?.fy}</span>
-      </div>
+      </div>}
     </div>
   );
 }

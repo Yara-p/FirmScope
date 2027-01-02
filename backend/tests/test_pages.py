@@ -90,6 +90,13 @@ def test_operating_contributions_keep_losses_and_ignore_other_contexts():
     group, = contributions(root, "0000000001", "2026-02-01")
     assert group["measure"] == "operating" and group["total"] == 20_000_000
     assert [x["profit"] for x in group["rows"]] == [35_000_000, -10_000_000]
+    other = xml.replace("ex:DevicesMember", "us-gaap:CorporateNonSegmentMember").replace(
+        'dimension="us-gaap:StatementBusinessSegmentsAxis">us-gaap:CorporateNonSegmentMember',
+        'dimension="srt:ConsolidationItemsAxis">us-gaap:CorporateNonSegmentMember').replace(
+        '<xbrldi:explicitmember dimension="srt:ConsolidationItemsAxis">us-gaap:OperatingSegmentsMember</xbrldi:explicitmember>', '')
+    group, = contributions(html.fromstring(other), "0000000001", "2026-02-01")
+    assert group["rows"][1]["name"] == "Other and unallocated"
+    assert group["rows"][1]["profit"] == -10_000_000
     assert not contributions(root, "0000000002", "2026-02-01")
     assert not contributions(html.fromstring(xml.replace("iso4217:USD", "iso4217:EUR")), "1", "2026-02-01")
 
@@ -155,3 +162,31 @@ def test_primary_document_with_dots_is_allowed_but_no_path_traversal():
     enrich("0000000001", {"filings":{"recent":files}}, report)
     assert "document" not in report["filings"][0]
     assert report["filings"][1]["document"].endswith("/issuer_12.31.25.htm")
+
+
+def test_item_1a_risk_context_stops_before_the_next_heading(monkeypatch):
+    from types import SimpleNamespace
+    from scripts.pages_narratives import risk_excerpts
+    from app.pipeline import filing_text
+
+    heading = "Concentration at one facility exposes us to production disruptions."
+    detail = "Our single plant supplies most of our customers in the region."
+    example = "For example, all our gloves come from the same facility."
+    other = "We may experience higher costs when refinancing our debt."
+    paragraphs = [dict(n=i, text=text, bold=bold) for i, (text, bold) in enumerate([
+        (heading, True), (detail, False), (example, False),
+        (other, True), ("Our debt has a floating rate linked to the benchmark.", False)], 1)]
+    monkeypatch.setattr(filing_text, "parse_sections",
+                        lambda *_: [SimpleNamespace(item="1A", paragraphs=paragraphs)])
+    assert risk_excerpts(b"document", [heading, "Unrelated risk"]) == {heading: [detail, example]}
+
+
+def test_context_keeps_business_description_and_management_explanations_separate():
+    from scripts.pages_narratives import research_context
+    customer = "Our target market is independent retailers who sell equipment to industrial buyers."
+    driver = "The decline in cash provided by operating activities was primarily driven by higher inventory."
+    unrelated = "The increase in sales was primarily driven by an acquisition in the next section."
+    context = research_context([customer], ["Item 7. Management discussion", driver,
+                                           "Item 8. Financial statements", unrelated])
+    assert context["business"] == [customer]
+    assert context["discussion"] == [driver]

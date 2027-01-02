@@ -5,6 +5,10 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.datastructures import Headers
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+from app.config import get_settings
 
 from app.api.auth import require_auth, router as auth_router
 from app.api.chat import router as chat_router
@@ -22,6 +26,34 @@ from app.llm.access import LLMNotReady  # noqa: E402
 
 app = FastAPI(title="FirmScope", version="0.0.1")
 log = logging.getLogger("firmscope")
+
+
+class PrivateServe:
+    """Restrict the whole site to one Tailscale Serve identity, in addition to app login.
+
+    Serve replaces incoming identity headers. Never expose this listener off loopback.
+    """
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] in {"http", "websocket"}:
+            owner = get_settings().firmscope_tailscale_login
+            if owner:
+                logins = Headers(scope=scope).getlist("tailscale-user-login")
+                if not owner.strip() or logins != [owner.strip()]:
+                    if scope["type"] == "websocket":
+                        await send({"type": "websocket.close", "code": 1008})
+                    else:
+                        response = JSONResponse({"detail": "Private FirmScope instance"}, status_code=403,
+                                                headers={"Cache-Control": "no-store"})
+                        await response(scope, receive, send)
+                    return
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(PrivateServe)
 
 
 # 阶段 8 错误兜底：统一返回 {detail, retryable}，前端显示中文原因 + 重试按钮，不显示堆栈

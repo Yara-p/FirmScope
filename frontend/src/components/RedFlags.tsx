@@ -1,3 +1,4 @@
+import MetricInfo from "./MetricInfo";
 import { useTranslation, ruleText } from "../i18n/language";
 import { formatMoney } from "../lib/format";
 import { useInfoOpen } from "./InfoExpand";
@@ -84,7 +85,7 @@ function FlagRow({
               {flag.evidence.map((e) => (
                 <li key={`${e.metric_id}-${e.fiscal_year}`} className="text-xs">
                   <div>
-                    <span className="font-medium">{tr(metricLabel(e.metric_id) ?? e.metric_id)}</span> FY{e.fiscal_year}{tr("：")}
+                    <span className="float-right"><MetricInfo id={e.metric_id} label={tr(metricLabel(e.metric_id)??e.metric_id)}/></span><span className="font-medium">{tr(metricLabel(e.metric_id) ?? e.metric_id)}</span> FY{e.fiscal_year}{tr("：")}
                     {e.value === null ? (
                       <span className="text-muted">{tr("暂无（")}{tr(e.unavailable_reason)}{tr("）")}</span>
                     ) : (

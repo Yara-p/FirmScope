@@ -1,15 +1,26 @@
-import { parse, prompt } from "./generation.mjs";
-import { selectEvidence, fingerprint } from "../../frontend/src/pages-evidence.ts";
+import { comparison, screenFacts, screenText } from "../../frontend/src/pages-screen.ts";
+import { editProfile, editedMix, editedRows, parse, prompt, contentOf, restoreAmounts, reviewPrompt, translationPrompt } from "./generation.mjs";
+import { refreshFilings } from "./filings.mjs";
+import { selectEvidence, fingerprint, withFilings } from "../../frontend/src/pages-evidence.ts";
+import { reviewInput, translationBatches, validateReview, validateTranslations } from "../../frontend/src/pages-review.ts";
+import { known } from "../../frontend/src/pages-translations.ts";
+import { historyRoute, historicalCloses } from "./history.mjs";
 
 const site = "https://yara-p.github.io";
 const model = "@cf/google/gemma-4-26b-a4b-it";
+const filingRoute=/^\/v3\/(\d{10})\/filings$/;
 const route = /^\/v1\/(\d{10})\/(en|zh)\/([a-f0-9]{64})$/;
-const versions = {en:4,zh:3};
+const reportRoute = /^\/v2\/(\d{10})\/(en|zh)\/([a-f0-9]{64})\/(screen-[pfx]{18}|review|lines-\d{1,3})$/;
+function matchPath(path){
+  const match=filingRoute.exec(path)??route.exec(path)??reportRoute.exec(path);
+  return match?.[2]==="en" && match[4]?.startsWith("lines-")?null:match;
+}
+const versions = {en:18,zh:18};
 
 function reply(status, data = {}) {
   return Response.json(data, {status, headers:{
     "Access-Control-Allow-Origin":site,
-    "Cache-Control":status===200 ? "private, max-age=3600" : "no-store",
+    "Cache-Control":status===200 ? data.partial?"no-store":"private, max-age=3600" : "no-store",
     "X-Content-Type-Options":"nosniff"
   }});
 }
@@ -17,11 +28,16 @@ function reply(status, data = {}) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const match = route.exec(url.pathname);
-    if(request.method!=="GET" || !match || url.search || request.headers.get("Origin")!==site)return reply(403);
+    const match = matchPath(url.pathname);
+    const history=historyRoute.exec(url.pathname);
+    if(request.method!=="GET" || !(match||history) || url.search || request.headers.get("Origin")!==site)return reply(403);
     try {
       const key = request.headers.get("CF-Connecting-IP");
       if(!key || !(await env.REQUESTS.limit({key})).success)return reply(429);
+      if(history){
+        const result=await historicalCloses(history);
+        return result?reply(200,result):reply(400);
+      }
       const id = env.PROFILES.idFromName(match[1]);
       return await env.PROFILES.get(id).fetch(request);
     } catch { return reply(503); }
@@ -38,10 +54,14 @@ export class ProfileCache {
   }
 
   async fetch(request) {
-    const [,cik,lang,hash] = route.exec(new URL(request.url).pathname);
-    const key = lang+":"+hash;
+    const [,cik,lang,hash,task="profile"] = matchPath(new URL(request.url).pathname);
+    if(!lang){
+      if(!this.pending.has("filings"))this.pending.set("filings",this.latest(cik).finally(()=>this.pending.delete("filings")));
+      return reply(200,await this.pending.get("filings"));
+    }
+    const key = task+":"+lang+":"+hash;
     if(!this.pending.has(key)){
-      const work = this.resolve(cik,lang,hash,request.headers.get("CF-Connecting-IP"))
+      const work = this.resolve(cik,lang,hash,request.headers.get("CF-Connecting-IP"),task)
         .catch(()=>({status:503})).finally(()=>this.pending.delete(key));
       this.pending.set(key,work);
     }
@@ -49,28 +69,93 @@ export class ProfileCache {
     return reply(status,data);
   }
 
-  async resolve(cik, lang, hash, key) {
-    const version = versions[lang];
-    const saved = await this.storage.get(lang);
-    if(saved?.version===version && saved.hash===hash)return {status:200,data:saved};
-    if((await this.storage.get("retry:"+version+lang))>Date.now())return {status:429};
+  async latest(cik){
+    const saved=await this.storage.get("filings-v3");
+    const base=await this.loadReport(cik).catch(()=>undefined)??{filings:[]};
+    const unchanged=base.filings.filter(d=>["10-K","10-Q"].includes(d.form)).every(d=>
+      saved?.filings.some(f=>f.filing_date>=d.filing_date));
+    if(saved && Object.hasOwn(saved,'cash') && unchanged && Date.now()-saved.at<(saved.checked&&!saved.incomplete?300000:30000))return saved;
+    const fresh=await refreshFilings(this.env,cik,base,saved);
+    fresh.cash??=null;
+    await this.storage.put("filings-v3",fresh);
+    return fresh;
+  }
 
+  async loadReport(cik) {
     const url = site+"/FirmScope/reports/"+cik+".bin";
     const raw = await fetch(url,{redirect:"manual",signal:AbortSignal.timeout(10000)});
-    if(!raw.ok || !raw.body)return {status:raw.status===404?404:503};
-    const report = await new Response(raw.body.pipeThrough(new DecompressionStream("gzip"))).json();
+    if(!raw.ok || !raw.body)return;
+    return new Response(raw.body.pipeThrough(new DecompressionStream("gzip"))).json();
+  }
+
+  async resolve(cik, lang, hash, key,task) {
+    const screening=task.startsWith("screen-");
+    const facts=screening?screenFacts(task.slice(7),lang):undefined;
+    if(screening && (!facts || await fingerprint(facts)!==hash))return {status:409};
+    const version = screening?4:task==="profile"?versions[lang]:task==="review"?(lang==="zh"?7:8):2;
+    const slot=screening?"screen:"+lang:task==="profile"?lang:task+":"+lang;
+    const retry="retry:"+version+slot;
+    const saved = await this.storage.get(slot);
+    const cached=saved?.version===version && saved.hash===hash;
+    if(cached&&!saved.partial)return {status:200,data:saved};
+    const blocked=await this.storage.get(retry);
+    if(blocked?.hash===hash && blocked.until>Date.now())return cached?{status:200,data:saved}:{status:429};
+    const base=screening?{filings:[]}:await this.loadReport(cik).catch(()=>undefined);
+    const live=screening?undefined:await this.storage.get("filings-v3");
+    const report=live?withFilings(base,live):base;
+    if(!report)return {status:503};
     const evidence = selectEvidence(report);
-    if(!evidence.length || await fingerprint(evidence)!==hash)return {status:409};
+    const input=screening?facts:task==="profile"?evidence:task==="review"?reviewInput(report,evidence)
+      :translationBatches(report,known)[Number(task.slice(6))];
+    if(!input || input.length===0 || (!screening && await fingerprint(input)!==hash))return {status:409};
     if(!(await this.env.GENERATIONS.limit({key})).success)return {status:429};
 
     // Throttle failed/empty model responses as well as successful generations.
-    await this.storage.put("retry:"+version+lang, Date.now()+120000);
-    const result = await this.env.AI.run(model,prompt(evidence,lang));
-    const rows = parse(result,evidence,lang);
-    if(!rows.length)return {status:503};
-    const data = {version,cik,hash,lang,rows};
-    await this.storage.put(lang,data);
-    await this.storage.delete("retry:"+version+lang);
+    await this.storage.put(retry, {hash,until:Date.now()+120000});
+    const data = {version,cik,hash,lang};
+    const run=options=>this.env.AI.run(model,options);
+    if(screening){
+      const result=await run({messages:[
+        {role:"system",content:'Return JSON {"analysis":"..."} in '+(lang==="zh"?"Simplified Chinese":"English")+
+          ` . Use exactly three short sentences. Use only the supplied evidence. Compare the signals if they differ, otherwise explain their agreement. Explain why the distinction matters and what to monitor. Never list all styles. Only use exact metric names in the input. Missing data conveys no signal and must be omitted. Pass and fail refer to illustrative screens. Do not infer absolute values, prices, causes or future performance. No digits, percentages, headings, markup, advice, semicolons or recommendations. ${lang==="zh"?"请用中文写一段精炼的分析，限一百五十字。只根据给出的筛选结果，解释策略一致或分歧对投资者的意义，最后点名一个具体的跟踪指标及其改善方向。不要给出泛泛的风险偏好建议。不要逐项复述，禁止改写指标名称。":""}`},
+        {role:"user",content:JSON.stringify(comparison(input,lang))}
+      ],max_tokens:450,temperature:0.1,chat_template_kwargs:{enable_thinking:false},response_format:{type:"json_object"}});
+      data.analysis=screenText(contentOf(result)?.analysis,lang);
+      if(!data.analysis)return {status:503};
+    }else if(task==="profile"){
+      const split=input.length>=8;
+      data.rows=parse(await run(prompt(input,lang,split?"business":"all")),input,lang);
+      if(split)data.partial=true;
+      if(split && (await this.env.GENERATIONS.limit({key})).success){
+        try{
+          const outlook=parse(await run(prompt(input,lang,"outlook")),input,lang);
+          data.rows.push(...outlook.filter(r=>["growth_focus","key_dependencies","risks"].includes(r.topic)));
+          if(outlook.length)delete data.partial;
+        }catch{ /* The validated business answers remain usable. */ }
+      }
+      if(!data.rows.length)return {status:503};
+      if(split && (await this.env.GENERATIONS.limit({key})).success){
+        try{
+          const edited=await run(editProfile(data.rows,input,lang));
+          data.rows=editedRows(edited,data.rows,input,lang);
+            data.mix=editedMix(edited,input,lang);
+        }catch{ /* Keep the cited first pass if editorial review is unavailable. */ }
+      }
+    }else if(task==="review"){
+      data.review=validateReview(contentOf(await run(reviewPrompt(input,lang))),lang,!!input.profileOnly);
+      if(!data.review)return {status:503};
+    }else{
+      const prior=validateTranslations(cached?saved.rows:[],input);
+      const missing=input.filter(line=>!prior[line]);
+      const result=contentOf(await run(translationPrompt(missing)));
+      const translations={...prior,...validateTranslations(restoreAmounts(result?.rows,missing),missing)};
+      data.rows=input.flatMap((line,i)=>translations[line]?[{id:i+1,text:translations[line]}]:[]);
+      if(!data.rows.length)return {status:503};
+      data.partial=data.rows.length<input.length;
+    }
+    await this.storage.put(slot,data);
+    if(data.partial)await this.storage.put(retry,{hash,until:Date.now()+15000});
+    else await this.storage.delete(retry);
     return {status:200,data};
   }
 }
